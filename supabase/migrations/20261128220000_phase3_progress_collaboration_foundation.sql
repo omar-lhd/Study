@@ -586,9 +586,12 @@ begin
     or v_user not in (v_bond.member_low,v_bond.member_high) then
   raise exception 'BOND_INVITE_NOT_AVAILABLE' using errcode='42501';
  end if;
+ if not exists(select 1 from public.study_bond_members where bond_id=p_bond_id and user_id=v_bond.created_by and accepted_at is null and left_at is null) then
+  raise exception 'BOND_INVITE_NOT_AVAILABLE';
+ end if;
  insert into public.study_bond_members(bond_id,user_id,accepted_at) values(p_bond_id,v_user,now())
  on conflict(bond_id,user_id) do update set accepted_at=now(),left_at=null;
- update public.study_bond_members set accepted_at=coalesce(accepted_at,now()) where bond_id=p_bond_id;
+ update public.study_bond_members set accepted_at=now() where bond_id=p_bond_id and user_id=v_bond.created_by;
  update public.study_bonds set status='active',updated_at=now(),next_deadline_at=now()+interval '48 hours'
  where id=p_bond_id returning * into v_bond;
  insert into public.study_bond_events(bond_id,actor_id,source_event_type,source_event_id,event_type)
