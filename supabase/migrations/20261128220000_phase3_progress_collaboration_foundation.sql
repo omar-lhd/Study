@@ -49,7 +49,7 @@ begin
     v_page:=old.page_index;
     v_element:=old.id;
     v_actor:=auth.uid();
-    v_client_event:=coalesce(old.client_event_id,gen_random_uuid());
+    v_client_event:=gen_random_uuid();
     v_type:='delete';
     v_payload:=jsonb_build_object('element_id',old.id);
   elsif tg_op='UPDATE' then
@@ -86,6 +86,7 @@ for each row execute function private.log_whiteboard_operation();
 
 -- Legacy writes without an operation id remain readable but are not part of the operation history.
 -- All Phase 3 client inserts must provide one stable client_event_id per pointer gesture.
+update public.study_session_whiteboard_elements set client_event_id=gen_random_uuid() where client_event_id is null;
 alter table public.study_session_whiteboard_elements
   alter column client_event_id set not null;
 
@@ -246,7 +247,7 @@ revoke all on function private.create_shared_study_session_goal(uuid,text) from 
 create or replace function public.create_shared_study_session_goal(p_session_id uuid,p_text text)
 returns public.study_session_goals
 language sql
-security invoker
+security definer
 set search_path=''
 as $function$
   select private.create_shared_study_session_goal(p_session_id,p_text)
@@ -332,6 +333,7 @@ begin
 end;
 $function$;
 revoke all on function private.record_xp_reward(uuid,text,text,uuid,text,uuid,uuid) from public,anon,authenticated;
+grant execute on function private.record_xp_reward(uuid,text,text,uuid,text,uuid,uuid) to service_role;
 
 -- PUBLIC PROGRESS PREFS are per capability; private academic details are not a leaderboard source.
 -- Keep visibility owner-controlled. Column grants are explicit; generic profile UPDATE
@@ -776,10 +778,7 @@ create table if not exists public.study_bond_members (
   left_at timestamptz,
   primary key(bond_id,user_id)
 );
-create unique index if not exists study_bond_members_one_active_invite_idx
-  on public.study_bond_members(bond_id)
-  where accepted_at is null and left_at is null
-    and user_id=(select created_by from public.study_bonds where id=bond_id);
+-- Pair members are restricted by the parent bond's two member UUIDs; no cross-bond invite rows are accepted.
 create table if not exists public.study_bond_missions (
   id uuid primary key default gen_random_uuid(),
   bond_id uuid not null references public.study_bonds(id) on delete cascade,
@@ -827,6 +826,14 @@ grant select on public.study_bonds,public.study_bond_members,public.study_bond_m
 -- Explicit no-write client posture for challenge progress and bond progression.
 -- Dedicated authenticated RPCs will be added in the feature implementation layer.
 grant insert,update,delete on public.study_bond_members,public.study_bond_missions,public.study_bond_events,public.member_achievements,public.member_subject_progress,public.member_streaks,public.member_streak_events,public.xp_ledger,public.progression_rule_configs to service_role;
+
+do $publication$
+begin
+ if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='study_session_whiteboard_operations') then
+  alter publication supabase_realtime add table public.study_session_whiteboard_operations;
+ end if;
+end;
+$publication$;
 
 notify pgrst,'reload schema';
 commit;
