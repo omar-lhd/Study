@@ -8,7 +8,7 @@ import { toast } from 'sonner'
 import { cn } from '@/lib/utils'
 import {
   addSharedWhiteboardElement,deleteSharedWhiteboardElement,updateSharedWhiteboardElement,getSharedWhiteboardPage,
-  listSharedWhiteboardElements,saveSharedWhiteboardPage,subscribeSharedSessionRealtime,
+  listSharedWhiteboardElements,listSharedWhiteboardOperations,saveSharedWhiteboardPage,subscribeSharedSessionRealtime,
   setMyWhiteboardPresence,type WhiteboardElement
 } from './use-sessions'
 
@@ -147,6 +147,8 @@ export function SessionWhiteboard({sessionId,userId,onClose}:{sessionId:string;u
   const lastPointRef=useRef<Point|null>(null)
   const selectionDragRef=useRef<{id:string;start:Point;original:Record<string,unknown>}|null>(null)
   const pendingRefreshRef=useRef(false)
+  const operationCursorRef=useRef(0)
+  const remoteActorsRef=useRef<Map<string,string>>(new Map())
   const selectedDataRef=useRef<Record<string,unknown>|null>(null)
   const elementsRef=useRef<WhiteboardElement[]>([])
   const renderFrameRef=useRef<number|null>(null)
@@ -155,7 +157,13 @@ export function SessionWhiteboard({sessionId,userId,onClose}:{sessionId:string;u
   const authorNamesRef=useRef<Map<string,string>>(new Map())
 
   const refreshBoard=useCallback(async()=>{
-    const [page,rows]=await Promise.all([getSharedWhiteboardPage(sessionId,pageIndex),listSharedWhiteboardElements(sessionId,pageIndex)])
+    const [page,rows,operations]=await Promise.all([
+      getSharedWhiteboardPage(sessionId,pageIndex),
+      listSharedWhiteboardElements(sessionId,pageIndex),
+      listSharedWhiteboardOperations(sessionId,pageIndex,0)
+    ])
+    operationCursorRef.current=operations.reduce((max,operation)=>Math.max(max,Number(operation.sequence_id)||0),0)
+    remoteActorsRef.current=new Map(operations.filter(operation=>operation.actor_id).map(operation=>[operation.actor_id!,operation.actor_id!]))
     const next=page?.settings as Partial<WhiteboardSettings>|undefined
     if(next)setSettings(current=>JSON.stringify(current)===JSON.stringify({...DEFAULT_SETTINGS,...next})?current:{...DEFAULT_SETTINGS,...next})
     elementsRef.current=rows
