@@ -510,9 +510,7 @@ create policy study_challenges_manager_update on public.study_challenges for upd
 drop policy if exists study_challenge_participant_read on public.study_challenge_participants;
 create policy study_challenge_participant_read on public.study_challenge_participants for select to authenticated using(user_id=(select auth.uid()) or exists(select 1 from public.study_challenges c where c.id=challenge_id and c.team_id is not null and private.is_study_team_member(c.team_id)));
 drop policy if exists study_challenge_join_self on public.study_challenge_participants;
-create policy study_challenge_join_self on public.study_challenge_participants for insert to authenticated with check(user_id=(select auth.uid()));
 drop policy if exists study_challenge_progress_update on public.study_challenge_participants;
-create policy study_challenge_progress_update on public.study_challenge_participants for update to authenticated using(false) with check(false);
 revoke all on public.study_teams,public.study_team_members,public.study_challenges,public.study_challenge_participants from anon,authenticated;
 grant select on public.study_teams,public.study_team_members,public.study_challenges,public.study_challenge_participants to authenticated;
 
