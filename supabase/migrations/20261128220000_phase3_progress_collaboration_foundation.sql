@@ -563,6 +563,31 @@ $function$;
 revoke all on function public.join_study_team(uuid),public.leave_study_team(uuid) from public,anon;
 grant execute on function public.join_study_team(uuid),public.leave_study_team(uuid) to authenticated;
 
+create or replace function private.is_study_challenge_member(p_challenge_id uuid)
+returns boolean language sql stable security definer set search_path=''
+as $function$
+ select exists(
+  select 1 from public.study_challenge_participants p
+  where p.challenge_id=p_challenge_id and p.user_id=(select auth.uid())
+ )
+$function$;
+revoke all on function private.is_study_challenge_member(uuid) from public,anon,authenticated;
+
+drop policy if exists study_challenges_team_read on public.study_challenges;
+create policy study_challenges_team_read on public.study_challenges for select to authenticated
+using(
+ (team_id is not null and private.is_study_team_member(team_id))
+ or (team_id is null and (created_by=(select auth.uid()) or private.is_study_challenge_member(id)))
+);
+
+drop policy if exists study_challenge_participant_read on public.study_challenge_participants;
+create policy study_challenge_participant_read on public.study_challenge_participants for select to authenticated
+using(
+ user_id=(select auth.uid())
+ or (exists(select 1 from public.study_challenges c where c.id=challenge_id and c.team_id is not null and private.is_study_team_member(c.team_id)))
+ or private.is_study_challenge_member(challenge_id)
+);
+
 create or replace function public.create_study_challenge(
  p_team_id uuid,p_title text,p_description text,p_goal_config jsonb,p_scoring_config jsonb,
  p_reward_config jsonb,p_starts_at timestamptz,p_ends_at timestamptz
