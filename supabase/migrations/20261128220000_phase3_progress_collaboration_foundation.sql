@@ -74,6 +74,7 @@ begin
     session_id,page_index,element_id,actor_id,client_event_id,operation_type,payload
   ) values(v_session,v_page,v_element,v_actor,v_client_event,v_type,v_payload)
   on conflict(session_id,client_event_id) do nothing;
+  if tg_op='DELETE' then return old; end if;
   return new;
 end;
 $function$;
