@@ -135,6 +135,39 @@ using(
  and private.is_present_session_participant(split_part(name,'/',1)::uuid)
 );
 
+-- Private shared notes, questions and answers. Direct author spoofing is prevented.
+create or replace function public.add_shared_study_session_note(
+  p_session_id uuid,p_body text,p_note_kind text default 'note'
+) returns public.study_session_notes
+language plpgsql
+security definer
+set search_path=''
+as $function$
+declare
+  v_user uuid := auth.uid();
+  v_note public.study_session_notes%rowtype;
+begin
+  if v_user is null then raise exception 'AUTH_REQUIRED' using errcode='42501'; end if;
+  if p_body is null or char_length(btrim(p_body)) not between 1 and 10000 then
+    raise exception 'NOTE_BODY_INVALID' using errcode='22023';
+  end if;
+  if p_note_kind not in ('note','question','answer','resource') then
+    raise exception 'NOTE_KIND_INVALID' using errcode='22023';
+  end if;
+  if not private.is_present_session_participant(p_session_id) then
+    raise exception 'SESSION_PARTICIPANT_REQUIRED' using errcode='42501';
+  end if;
+  insert into public.study_session_notes(session_id,author_id,body,note_kind)
+  values(p_session_id,v_user,btrim(p_body),p_note_kind)
+  returning * into v_note;
+  insert into public.study_session_events(session_id,actor_id,event_type,payload)
+  values(p_session_id,v_user,'collaboration.note_added',jsonb_build_object('note_id',v_note.id,'note_kind',p_note_kind));
+  return v_note;
+end;
+$function$;
+revoke all on function public.add_shared_study_session_note(uuid,text,text) from public,anon;
+grant execute on function public.add_shared_study_session_note(uuid,text,text) to authenticated;
+
 -- SESSION NOTES + GOALS: immutable contributor attribution and RPC-guarded completion.
 alter table public.study_session_goals
   add column if not exists contribution_event_id uuid;
