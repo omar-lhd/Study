@@ -543,9 +543,7 @@ export async function listSharedWhiteboardElements(sessionId:string,pageIndex:nu
   )
 }
 
-export async function addSharedWhiteboardElement(sessionId:string,pageIndex:number,userId:string,elementType:WhiteboardElement['element_type'],data:Record<string,unknown>) {
-  // clientEventId is a stable idempotency key for this completed pointer gesture.
-  const clientEventId=crypto.randomUUID()
+export async function addSharedWhiteboardElement(sessionId:string,pageIndex:number,userId:string,elementType:WhiteboardElement['element_type'],data:Record<string,unknown>,clientEventId:string) {
   return cloudRest<WhiteboardElement[]>(
     'study_session_whiteboard_elements',
     {method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({session_id:sessionId,page_index:pageIndex,created_by:userId,element_type:elementType,data,client_event_id:clientEventId})}
