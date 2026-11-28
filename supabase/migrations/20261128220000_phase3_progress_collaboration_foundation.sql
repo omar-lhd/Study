@@ -170,16 +170,24 @@ as $function$
 declare
   v_user uuid := auth.uid();
   v_note public.study_session_notes%rowtype;
+  v_session_status text;
+  v_group_id uuid;
+  v_member_id uuid;
 begin
   if v_user is null then raise exception 'AUTH_REQUIRED' using errcode='42501'; end if;
   if p_body is null or char_length(btrim(p_body)) not between 1 and 10000 then
     raise exception 'NOTE_BODY_INVALID' using errcode='22023';
   end if;
-  if p_note_kind not in ('note','question','answer','resource') then
+  if p_note_kind is null or p_note_kind not in ('note','question','answer','resource') then
     raise exception 'NOTE_KIND_INVALID' using errcode='22023';
   end if;
   if not private.is_present_session_participant(p_session_id) then
     raise exception 'SESSION_PARTICIPANT_REQUIRED' using errcode='42501';
+  end if;
+  select status,group_id into v_session_status,v_group_id
+  from public.study_sessions where id=p_session_id for update;
+  if v_session_status is null or v_session_status not in ('active','paused') then
+    raise exception 'SESSION_NOT_OPEN_FOR_CONTRIBUTIONS';
   end if;
   insert into public.study_session_notes(session_id,author_id,body,note_kind)
   values(p_session_id,v_user,btrim(p_body),p_note_kind)
@@ -210,6 +218,7 @@ declare
   v_user uuid := auth.uid();
   v_goal public.study_session_goals%rowtype;
   v_session uuid;
+  v_session_status text;
 begin
   if v_user is null then raise exception 'AUTH_REQUIRED' using errcode='42501'; end if;
   select * into v_goal from public.study_session_goals where id=p_goal_id for update;
@@ -217,6 +226,10 @@ begin
   v_session:=v_goal.session_id;
   if not private.is_present_session_participant(v_session) then
     raise exception 'SESSION_PARTICIPANT_REQUIRED' using errcode='42501';
+  end if;
+  select status into v_session_status from public.study_sessions where id=v_session for update;
+  if v_session_status is distinct from 'active' and v_session_status is distinct from 'paused' then
+    raise exception 'SESSION_NOT_OPEN_FOR_CONTRIBUTIONS';
   end if;
   update public.study_session_goals
   set completed=p_completed,
