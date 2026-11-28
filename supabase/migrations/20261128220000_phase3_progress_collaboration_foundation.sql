@@ -515,6 +515,34 @@ revoke all on public.study_teams,public.study_team_members,public.study_challeng
 grant select on public.study_teams,public.study_team_members,public.study_challenges,public.study_challenge_participants to authenticated;
 
 -- STUDY BONDS: explicit pair invite/accept/leave lifecycle, with pair-bound access.
+-- Study Bond state is private to the pair; accepted member rows and read access are
+-- created only by the two authenticated lifecycle functions.
+create or replace function private.is_study_bond_member(p_bond_id uuid)
+returns boolean language sql stable security definer set search_path=''
+as $function$
+ select exists(
+  select 1 from public.study_bond_members m
+  where m.bond_id=p_bond_id and m.user_id=(select auth.uid())
+    and m.accepted_at is not null and m.left_at is null
+ )
+$function$;
+revoke all on function private.is_study_bond_member(uuid) from public,anon,authenticated;
+
+drop policy if exists study_bonds_member_read on public.study_bonds;
+create policy study_bonds_member_read on public.study_bonds for select to authenticated
+using(private.is_study_bond_member(id));
+drop policy if exists study_bond_members_self_read on public.study_bond_members;
+create policy study_bond_members_self_read on public.study_bond_members for select to authenticated
+using(user_id=(select auth.uid()) or private.is_study_bond_member(bond_id));
+drop policy if exists study_bond_missions_member_read on public.study_bond_missions;
+create policy study_bond_missions_member_read on public.study_bond_missions for select to authenticated
+using(private.is_study_bond_member(bond_id));
+drop policy if exists study_bond_events_member_read on public.study_bond_events;
+create policy study_bond_events_member_read on public.study_bond_events for select to authenticated
+using(private.is_study_bond_member(bond_id));
+revoke all on public.study_bonds,public.study_bond_members,public.study_bond_missions,public.study_bond_events from anon,authenticated;
+grant select on public.study_bonds,public.study_bond_members,public.study_bond_missions,public.study_bond_events to authenticated;
+
 create or replace function public.create_study_bond(p_partner_id uuid)
 returns public.study_bonds
 language plpgsql security definer set search_path=''
