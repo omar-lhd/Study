@@ -544,17 +544,24 @@ export async function listSharedWhiteboardElements(sessionId:string,pageIndex:nu
 }
 
 export async function addSharedWhiteboardElement(sessionId:string,pageIndex:number,userId:string,elementType:WhiteboardElement['element_type'],data:Record<string,unknown>) {
+  // clientEventId is a stable idempotency key for this completed pointer gesture.
+  const clientEventId=crypto.randomUUID()
   return cloudRest<WhiteboardElement[]>(
     'study_session_whiteboard_elements',
-    {method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({session_id:sessionId,page_index:pageIndex,created_by:userId,element_type:elementType,data})}
+    {method:'POST',headers:{Prefer:'return=representation'},body:JSON.stringify({session_id:sessionId,page_index:pageIndex,created_by:userId,element_type:elementType,data,client_event_id:clientEventId})}
   )
 }
 
 export async function updateSharedWhiteboardElement(elementId:string,data:Record<string,unknown>) {
-  return cloudRest<WhiteboardElement[]>(
-    `study_session_whiteboard_elements?id=eq.${encodeURIComponent(elementId)}`,
+  // Compare-and-swap prevents a stale device from silently overwriting a newer edit.
+  const current=await cloudRest<WhiteboardElement[]>(`study_session_whiteboard_elements?id=eq.${encodeURIComponent(elementId)}&select=id,updated_at`)
+  if(!current[0])throw new Error('WHITEBOARD_ELEMENT_NOT_FOUND')
+  const response=await cloudRest<WhiteboardElement[]>(
+    `study_session_whiteboard_elements?id=eq.${encodeURIComponent(elementId)}&updated_at=eq.${encodeURIComponent(current[0].updated_at)}`,
     {method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({data,updated_at:new Date().toISOString()})}
   )
+  if(!response.length)throw new Error('WHITEBOARD_EDIT_CONFLICT_RELOAD')
+  return response
 }
 
 export async function deleteSharedWhiteboardElement(elementId:string) {
