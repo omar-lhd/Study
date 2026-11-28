@@ -135,6 +135,52 @@ using(
  and private.is_present_session_participant(split_part(name,'/',1)::uuid)
 );
 
+-- SESSION NOTES + GOALS: immutable contributor attribution and RPC-guarded completion.
+alter table public.study_session_goals
+  add column if not exists contribution_event_id uuid;
+create unique index if not exists study_session_goals_contribution_event_uidx
+  on public.study_session_goals(session_id,contribution_event_id)
+  where contribution_event_id is not null;
+
+create or replace function public.set_shared_study_session_goal_completion(
+  p_goal_id uuid,p_completed boolean
+) returns public.study_session_goals
+language plpgsql
+security definer
+set search_path=''
+as $function$
+declare
+  v_user uuid := auth.uid();
+  v_goal public.study_session_goals%rowtype;
+  v_session uuid;
+begin
+  if v_user is null then raise exception 'AUTH_REQUIRED' using errcode='42501'; end if;
+  select * into v_goal from public.study_session_goals where id=p_goal_id for update;
+  if not found then raise exception 'GOAL_NOT_FOUND'; end if;
+  v_session:=v_goal.session_id;
+  if not private.is_present_session_participant(v_session) then
+    raise exception 'SESSION_PARTICIPANT_REQUIRED' using errcode='42501';
+  end if;
+  update public.study_session_goals
+  set completed=p_completed,
+      completed_by=case when p_completed then v_user else null end,
+      completed_at=case when p_completed then now() else null end,
+      updated_at=now()
+  where id=p_goal_id
+  returning * into v_goal;
+  if p_completed then
+    insert into public.study_session_events(session_id,actor_id,event_type,payload)
+    values(v_session,v_user,'goal.completed',jsonb_build_object('goal_id',p_goal_id,'contributor_id',v_user));
+  else
+    insert into public.study_session_events(session_id,actor_id,event_type,payload)
+    values(v_session,v_user,'goal.reopened',jsonb_build_object('goal_id',p_goal_id));
+  end if;
+  return v_goal;
+end;
+$function$;
+revoke all on function public.set_shared_study_session_goal_completion(uuid,boolean) from public,anon;
+grant execute on function public.set_shared_study_session_goal_completion(uuid,boolean) to authenticated;
+
 -- PROGRESSION RULES: no active weights until they are explicitly decided.
 create table if not exists public.progression_rule_configs (
   rule_key text primary key,
