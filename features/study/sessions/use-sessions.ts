@@ -344,10 +344,10 @@ export async function addSharedSessionGoal(sessionId:string,text:string,userId:s
 }
 
 export async function updateSharedSessionGoal(goalId:string,completed:boolean,userId:string) {
-  return cloudRest<LiveSessionGoal[]>(`study_session_goals?id=eq.${encodeURIComponent(goalId)}`,{
-    method:'PATCH',headers:{Prefer:'return=representation'},
-    body:JSON.stringify({completed,completed_by:completed?userId:null,completed_at:completed?new Date().toISOString():null,updated_at:new Date().toISOString()})
+  const result=await cloudRest<LiveSessionGoal[]>(`rpc/set_shared_study_session_goal_completion`,{
+    method:'POST',body:JSON.stringify({p_goal_id:goalId,p_completed:completed})
   })
+  return result
 }
 
 export async function listSharedSessionNotes(sessionId:string) {
