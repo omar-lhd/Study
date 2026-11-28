@@ -153,8 +153,8 @@ for insert to authenticated with check(
 drop policy if exists study_session_files_delete on public.study_session_files;
 create policy study_session_files_delete on public.study_session_files
 for delete to authenticated using(
- uploader_id=(select auth.uid())
- and private.is_present_session_participant(session_id)
+ (uploader_id=(select auth.uid()) or private.is_session_moderator(session_id))
+ and private.is_session_participant(session_id)
 );
 revoke all on public.study_session_files from anon;
 grant select,insert,delete on public.study_session_files to authenticated;
