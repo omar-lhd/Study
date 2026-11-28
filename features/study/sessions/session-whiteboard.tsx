@@ -234,6 +234,22 @@ export function SessionWhiteboard({sessionId,userId,onClose}:{sessionId:string;u
   const selectedElement=elements.find(element=>element.id===selectedElementId)
   const selectedBounds=selectedElement&&selectedData?elementBounds({...selectedElement,data:selectedData}):null
   const changeZoom=(delta:number)=>setZoom(value=>Math.max(0.25,Math.min(2.5,Math.round((value+delta)*100)/100)))
+  const panRef=useRef<{x:number;y:number;scrollLeft:number;scrollTop:number}|null>(null)
+  const startPan=(event:PointerEvent<HTMLDivElement>)=>{
+    if(tool!=='select'||event.button!==1)return
+    const viewport=event.currentTarget
+    panRef.current={x:event.clientX,y:event.clientY,scrollLeft:viewport.scrollLeft,scrollTop:viewport.scrollTop}
+    viewport.setPointerCapture(event.pointerId)
+    event.preventDefault()
+  }
+  const movePan=(event:PointerEvent<HTMLDivElement>)=>{
+    const pan=panRef.current
+    if(!pan)return
+    event.currentTarget.scrollLeft=pan.scrollLeft-(event.clientX-pan.x)
+    event.currentTarget.scrollTop=pan.scrollTop-(event.clientY-pan.y)
+  }
+  const endPan=()=>{panRef.current=null}
+
   const fitBoard=()=>{
     const viewport=viewportRef.current
     if(!viewport)return
@@ -413,7 +429,7 @@ export function SessionWhiteboard({sessionId,userId,onClose}:{sessionId:string;u
       <label className="flex items-center gap-1 text-xs">W<input type="number" min="400" max="3000" step="100" value={settings.width} onChange={e=>setSettings(s=>({...s,width:Math.max(400,Math.min(3000,Number(e.target.value)||400))}))} className="h-9 w-16 rounded-lg bg-[#10122d] px-1"/></label>
       <label className="flex items-center gap-1 text-xs">H<input type="number" min="400" max="3000" step="100" value={settings.height} onChange={e=>setSettings(s=>({...s,height:Math.max(400,Math.min(3000,Number(e.target.value)||400))}))} className="h-9 w-16 rounded-lg bg-[#10122d] px-1"/></label>
     </div>
-    <div ref={viewportRef} className="relative min-h-0 flex-1 overflow-auto overscroll-contain p-2 sm:p-4">
+    <div ref={viewportRef} className="relative min-h-0 flex-1 overflow-auto overscroll-contain p-2 sm:p-4" onPointerDown={startPan} onPointerMove={movePan} onPointerUp={endPan} onPointerCancel={endPan}>
       <div className="relative mx-auto" style={{width:settings.width*zoom,height:settings.height*zoom}}>
         <canvas ref={canvasRef} className="absolute left-0 top-0 touch-none rounded-xl border border-slate-300/20 shadow-2xl" style={{width:settings.width*zoom,height:settings.height*zoom,backgroundColor:settings.background,cursor:tool==='text'?'text':tool==='select'?'move':tool==='eraser'?'cell':'crosshair'}} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={()=>void onPointerUp()} onPointerCancel={()=>void onPointerUp()}/>
         {tool==='select'&&selectedBounds?<div className="pointer-events-none absolute border-2 border-dashed border-violet-500 shadow-[0_0_0_1px_rgba(255,255,255,.4)]" style={{left:selectedBounds.x*zoom,top:selectedBounds.y*zoom,width:selectedBounds.w*zoom,height:selectedBounds.h*zoom}}/>:null}
