@@ -514,6 +514,86 @@ drop policy if exists study_challenge_progress_update on public.study_challenge_
 revoke all on public.study_teams,public.study_team_members,public.study_challenges,public.study_challenge_participants from anon,authenticated;
 grant select on public.study_teams,public.study_team_members,public.study_challenges,public.study_challenge_participants to authenticated;
 
+-- STUDY BONDS: explicit pair invite/accept/leave lifecycle, with pair-bound access.
+create or replace function public.create_study_bond(p_partner_id uuid)
+returns public.study_bonds
+language plpgsql security definer set search_path=''
+as $function$
+declare
+ v_user uuid:=auth.uid();
+ v_low uuid;
+ v_high uuid;
+ v_bond public.study_bonds%rowtype;
+begin
+ if v_user is null then raise exception 'AUTH_REQUIRED' using errcode='42501'; end if;
+ if p_partner_id is null or p_partner_id=v_user then raise exception 'INVALID_BOND_PARTNER' using errcode='22023'; end if;
+ v_low:=least(v_user,p_partner_id);v_high:=greatest(v_user,p_partner_id);
+ insert into public.study_bonds(member_low,member_high,status,created_by,cycle_hours)
+ values(v_low,v_high,'pending',v_user,48)
+ on conflict(member_low,member_high) do nothing;
+ select * into v_bond from public.study_bonds where member_low=v_low and member_high=v_high for update;
+ if v_bond.status='ended' then raise exception 'BOND_ALREADY_ENDED'; end if;
+ if not exists(select 1 from public.study_bond_members where bond_id=v_bond.id and user_id=v_user) then
+  insert into public.study_bond_members(bond_id,user_id) values(v_bond.id,v_user);
+ end if;
+ if v_bond.status='pending' and v_bond.created_by<>v_user then
+  update public.study_bond_members set accepted_at=now() where bond_id=v_bond.id and user_id=v_user;
+  update public.study_bonds set status='active',updated_at=now() where id=v_bond.id returning * into v_bond;
+  update public.study_bond_members set accepted_at=coalesce(accepted_at,now()) where bond_id=v_bond.id;
+ end if;
+ insert into public.study_bond_events(bond_id,actor_id,source_event_type,source_event_id,event_type,payload)
+ values(v_bond.id,v_user,'bond.member_action',gen_random_uuid(),
+        case when v_bond.status='active' then 'bond.accepted' else 'bond.invited' end,
+        jsonb_build_object('partner_id',p_partner_id))
+ on conflict(bond_id,source_event_type,source_event_id) do nothing;
+ return v_bond;
+end;
+$function$;
+revoke all on function public.create_study_bond(uuid) from public,anon;
+grant execute on function public.create_study_bond(uuid) to authenticated;
+
+create or replace function public.accept_study_bond(p_bond_id uuid)
+returns public.study_bonds language plpgsql security definer set search_path=''
+as $function$
+declare v_user uuid:=auth.uid(); v_bond public.study_bonds%rowtype;
+begin
+ if v_user is null then raise exception 'AUTH_REQUIRED' using errcode='42501'; end if;
+ select * into v_bond from public.study_bonds where id=p_bond_id for update;
+ if not found or v_bond.status<>'pending' or v_bond.created_by=v_user
+    or v_user not in (v_bond.member_low,v_bond.member_high) then
+  raise exception 'BOND_INVITE_NOT_AVAILABLE' using errcode='42501';
+ end if;
+ insert into public.study_bond_members(bond_id,user_id,accepted_at) values(p_bond_id,v_user,now())
+ on conflict(bond_id,user_id) do update set accepted_at=now(),left_at=null;
+ update public.study_bond_members set accepted_at=coalesce(accepted_at,now()) where bond_id=p_bond_id;
+ update public.study_bonds set status='active',updated_at=now(),next_deadline_at=now()+interval '48 hours'
+ where id=p_bond_id returning * into v_bond;
+ insert into public.study_bond_events(bond_id,actor_id,source_event_type,source_event_id,event_type)
+ values(p_bond_id,v_user,'bond.accepted',p_bond_id,'bond.accepted')
+ on conflict(bond_id,source_event_type,source_event_id) do nothing;
+ return v_bond;
+end;
+$function$;
+revoke all on function public.accept_study_bond(uuid) from public,anon;
+grant execute on function public.accept_study_bond(uuid) to authenticated;
+
+create or replace function public.leave_study_bond(p_bond_id uuid)
+returns void language plpgsql security definer set search_path=''
+as $function$
+declare v_user uuid:=auth.uid();
+begin
+ if v_user is null then raise exception 'AUTH_REQUIRED' using errcode='42501'; end if;
+ update public.study_bond_members set left_at=now()
+ where bond_id=p_bond_id and user_id=v_user and left_at is null;
+ if not found then raise exception 'BOND_MEMBERSHIP_REQUIRED' using errcode='42501'; end if;
+ update public.study_bonds set status='ended',ended_by=v_user,ended_at=now(),updated_at=now()
+ where id=p_bond_id and status<>'ended'
+   and exists(select 1 from public.study_bond_members m where m.bond_id=p_bond_id and m.user_id=v_user);
+end;
+$function$;
+revoke all on function public.leave_study_bond(uuid) from public,anon;
+grant execute on function public.leave_study_bond(uuid) to authenticated;
+
 -- TEAM AND CHALLENGE LIFECYCLE: creator/member permissions enforced in server functions.
 create or replace function public.create_study_team(p_name text,p_description text default '')
 returns public.study_teams
