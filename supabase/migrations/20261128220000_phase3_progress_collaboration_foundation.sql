@@ -635,6 +635,9 @@ begin
  if v_challenge.team_id is not null and not private.is_study_team_member(v_challenge.team_id) then
   raise exception 'TEAM_MEMBERSHIP_REQUIRED' using errcode='42501';
  end if;
+ if v_challenge.team_id is null and v_challenge.created_by<>v_user then
+  raise exception 'PRIVATE_CHALLENGE_NOT_AVAILABLE' using errcode='42501';
+ end if;
  insert into public.study_challenge_participants(challenge_id,user_id)
  values(p_challenge_id,v_user) on conflict(challenge_id,user_id) do nothing;
 end;
