@@ -149,6 +149,7 @@ export function SessionWhiteboard({sessionId,userId,onClose}:{sessionId:string;u
   const pendingRefreshRef=useRef(false)
   const operationCursorRef=useRef(0)
   const remoteActorsRef=useRef<Map<string,string>>(new Map())
+  const [remoteContributorCount,setRemoteContributorCount]=useState(0)
   const selectedDataRef=useRef<Record<string,unknown>|null>(null)
   const elementsRef=useRef<WhiteboardElement[]>([])
   const renderFrameRef=useRef<number|null>(null)
@@ -191,6 +192,7 @@ export function SessionWhiteboard({sessionId,userId,onClose}:{sessionId:string;u
     for(const operation of operations){
       if(operation.actor_id&&operation.actor_id!==userId)remoteActorsRef.current.set(operation.actor_id,operation.actor_id)
     }
+    setRemoteContributorCount(remoteActorsRef.current.size)
     await refreshBoard()
   },[sessionId,pageIndex,userId,refreshBoard])
 
@@ -419,6 +421,6 @@ export function SessionWhiteboard({sessionId,userId,onClose}:{sessionId:string;u
       {loading?<div className="absolute inset-0 grid place-items-center bg-black/35 text-sm">جاري تحميل السبورة...</div>:null}
       {error?<div className="absolute inset-0 grid place-items-center bg-black/60 p-4 text-center text-sm text-rose-200">{error}<Button className="mt-3" onClick={()=>void refreshBoard()}>حاول تاني</Button></div>:null}
     </div>
-    <footer className="flex shrink-0 items-center justify-between border-t border-white/10 bg-[#0b0d27] px-3 py-2 text-xs text-slate-400"><span>{elements.length} عنصر محفوظ · محفوظ على الخادم</span><span className="flex items-center gap-1"><span className="size-2 rounded-full bg-emerald-400"/>متصل بالمزامنة</span></footer>
+    <footer className="flex shrink-0 items-center justify-between border-t border-white/10 bg-[#0b0d27] px-3 py-2 text-xs text-slate-400"><span>{elements.length} عنصر محفوظ · محفوظ على الخادم</span><span className="flex items-center gap-1"><span className="size-2 rounded-full bg-emerald-400"/>مزامنة محفوظة · {remoteContributorCount} مشارك آخر</span></footer>
   </div>
 }
