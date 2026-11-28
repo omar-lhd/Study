@@ -180,8 +180,23 @@ export function SessionWhiteboard({sessionId,userId,onClose}:{sessionId:string;u
 
   useEffect(()=>{
     if(!userId)return
+    let active=true
     void setMyWhiteboardPresence(sessionId,true).catch(()=>{})
-    return()=>{void setMyWhiteboardPresence(sessionId,false).catch(()=>{})}
+    const heartbeat=window.setInterval(()=>{
+      if(!active||!navigator.onLine)return
+      void setMyWhiteboardPresence(sessionId,true).catch(()=>{})
+    },20_000)
+    const resume=()=>{
+      if(!navigator.onLine)return
+      void setMyWhiteboardPresence(sessionId,true).then(()=>recoverRemoteOperations()).catch(()=>{})
+    }
+    window.addEventListener('online',resume)
+    return()=>{
+      active=false
+      window.clearInterval(heartbeat)
+      window.removeEventListener('online',resume)
+      void setMyWhiteboardPresence(sessionId,false).catch(()=>{})
+    }
   },[sessionId,userId])
 
   const recoverRemoteOperations=useCallback(async()=>{
