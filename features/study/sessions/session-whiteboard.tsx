@@ -276,12 +276,13 @@ export function SessionWhiteboard({sessionId,userId,onClose}:{sessionId:string;u
       const dx=point.x-selection.start.x,dy=point.y-selection.start.y
       const data=translateData(selection.original,dx,dy)
       selectedDataRef.current=data
+      const canvas=event.currentTarget
       if(renderFrameRef.current!==null)return
       renderFrameRef.current=window.requestAnimationFrame(()=>{
         renderFrameRef.current=null
-        setSelectedData(data)
+        setSelectedData(selectedDataRef.current)
         const selected=elementsRef.current.find(element=>element.id===selection.id)
-        if(selected)renderBoard(event.currentTarget,settings,elementsRef.current.filter(element=>element.id!==selected.id),{element_type:selected.element_type,data})
+        if(selected)renderBoard(canvas,settings,elementsRef.current.filter(element=>element.id!==selected.id),{element_type:selected.element_type,data:selectedDataRef.current??data})
       })
       return
     }
