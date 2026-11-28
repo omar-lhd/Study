@@ -173,9 +173,14 @@ $function$;
 revoke all on function private.record_xp_reward(uuid,text,text,uuid,text,uuid,uuid) from public,anon,authenticated;
 
 -- PUBLIC PROGRESS PREFS are per capability; private academic details are not a leaderboard source.
+-- Keep visibility owner-controlled. Column grants are explicit; generic profile UPDATE
+-- grants intentionally do not include this privacy configuration.
 alter table public.profiles
   add column if not exists progress_visibility jsonb not null default
-    '{"overall_level":true,"xp_summary":true,"leaderboards":true,"streak":false,"achievements":true,"study_bonds":false,"teams":true,"subject_progress":false}'::jsonb;
+    '{"overall_level":true,"xp_summary":true,"leaderboards":true,"streak":false,"achievements":true,"study_bonds":false,"teams":true,"subject_progress":false}'::jsonb
+    check(jsonb_typeof(progress_visibility)='object');
+grant select(progress_visibility) on public.profiles to authenticated;
+grant update(progress_visibility) on public.profiles to authenticated;
 
 -- ACHIEVEMENT DEFINITIONS and unique awards (eligibility evaluation is server-owned).
 create table if not exists public.achievement_definitions (
