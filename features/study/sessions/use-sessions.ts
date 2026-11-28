@@ -497,6 +497,25 @@ export interface WhiteboardElement {
   deleted_at:string|null
 }
 
+export interface WhiteboardOperation {
+  sequence_id:number
+  operation_id:string
+  session_id:string
+  page_index:number
+  element_id:string|null
+  actor_id:string|null
+  client_event_id:string
+  operation_type:'insert'|'update'|'delete'
+  payload:Record<string,unknown>
+  created_at:string
+}
+
+export async function listSharedWhiteboardOperations(sessionId:string,pageIndex:number,afterSequence=0) {
+  return cloudRest<WhiteboardOperation[]>(
+    `study_session_whiteboard_operations?session_id=eq.${encodeURIComponent(sessionId)}&page_index=eq.${pageIndex}&sequence_id=gt.${afterSequence}&select=*&order=sequence_id.asc&limit=500`
+  )
+}
+
 export async function listSharedSessionEvents(sessionId:string) {
   return cloudRest<SessionEvent[]>(
     `study_session_events?session_id=eq.${encodeURIComponent(sessionId)}&select=id,actor_id,event_type,payload,occurred_at&order=occurred_at.desc&limit=100`
