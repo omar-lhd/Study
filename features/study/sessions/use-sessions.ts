@@ -432,6 +432,46 @@ export async function createSharedSessionFileRecord(sessionId:string,uploaderId:
   })
 }
 
+export async function listMyStudyTeams() {
+  return cloudRest<Array<{id:string;name:string;description:string;created_by:string;created_at:string}>>(
+    'study_teams?select=id,name,description,created_by,created_at&order=created_at.desc'
+  )
+}
+export async function createStudyTeam(name:string,description='') {
+  return cloudRest('rpc/create_study_team',{
+    method:'POST',body:JSON.stringify({p_name:name.trim(),p_description:description.trim()})
+  })
+}
+export async function joinStudyTeam(teamId:string) {
+  return cloudRest('rpc/join_study_team',{method:'POST',body:JSON.stringify({p_team_id:teamId})})
+}
+export async function leaveStudyTeam(teamId:string) {
+  return cloudRest('rpc/leave_study_team',{method:'POST',body:JSON.stringify({p_team_id:teamId})})
+}
+export async function listStudyTeamMembers(teamId:string) {
+  return cloudRest<Array<{team_id:string;user_id:string;member_role:string;joined_at:string}>>(
+    `study_team_members?team_id=eq.${encodeURIComponent(teamId)}&select=team_id,user_id,member_role,joined_at&order=joined_at.asc`
+  )
+}
+export async function listStudyTeamChallenges(teamId:string) {
+  return cloudRest<Array<{id:string;team_id:string;created_by:string;title:string;description:string;goal_config:Record<string,unknown>;scoring_config:Record<string,unknown>;reward_config:Record<string,unknown>;starts_at:string;ends_at:string;status:string}>>(
+    `study_challenges?team_id=eq.${encodeURIComponent(teamId)}&select=*&order=starts_at.desc`
+  )
+}
+export async function createStudyChallenge(teamId:string|null,input:{title:string;description:string;goalConfig:Record<string,unknown>;scoringConfig?:Record<string,unknown>;rewardConfig?:Record<string,unknown>;startsAt:string;endsAt:string}) {
+  return cloudRest('rpc/create_study_challenge',{
+    method:'POST',body:JSON.stringify({
+      p_team_id:teamId,p_title:input.title.trim(),p_description:input.description.trim(),
+      p_goal_config:input.goalConfig,p_scoring_config:input.scoringConfig??{},
+      p_reward_config:input.rewardConfig??{points:null,requires_approval:true},
+      p_starts_at:input.startsAt,p_ends_at:input.endsAt
+    })
+  })
+}
+export async function joinStudyChallenge(challengeId:string) {
+  return cloudRest('rpc/join_study_challenge',{method:'POST',body:JSON.stringify({p_challenge_id:challengeId})})
+}
+
 export async function listSharedSessionFiles(sessionId:string) {
   return cloudRest<Array<{id:string;uploader_id:string;storage_path:string;file_name:string;mime_type:string;file_size:number;created_at:string}>>(
     `study_session_files?session_id=eq.${encodeURIComponent(sessionId)}&select=id,uploader_id,storage_path,file_name,mime_type,file_size,created_at&order=created_at.desc&limit=100`
