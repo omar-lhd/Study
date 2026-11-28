@@ -337,9 +337,10 @@ export async function listSharedSessionGoals(sessionId:string) {
 }
 
 export async function addSharedSessionGoal(sessionId:string,text:string,userId:string) {
-  return cloudRest<LiveSessionGoal[]>('study_session_goals',{
-    method:'POST',headers:{Prefer:'return=representation'},
-    body:JSON.stringify({session_id:sessionId,text:text.trim(),created_by:userId})
+  const session=await getValidCloudSession()
+  if(session.user.id!==userId)throw new Error('GOAL_AUTHOR_MISMATCH')
+  return cloudRest<LiveSessionGoal>('rpc/create_shared_study_session_goal',{
+    method:'POST',body:JSON.stringify({p_session_id:sessionId,p_text:text.trim()})
   })
 }
 
