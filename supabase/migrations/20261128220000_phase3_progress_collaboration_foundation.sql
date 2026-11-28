@@ -7,6 +7,9 @@ begin;
 -- WHITEBOARD: stable client operation identity + immutable server ordering.
 alter table public.study_session_whiteboard_elements
   add column if not exists client_event_id uuid;
+update public.study_session_whiteboard_elements
+  set client_event_id=gen_random_uuid()
+  where client_event_id is null;
 
 create unique index if not exists study_session_whiteboard_elements_client_event_uidx
   on public.study_session_whiteboard_elements(session_id,client_event_id)
