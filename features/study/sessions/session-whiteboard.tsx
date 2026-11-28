@@ -153,8 +153,6 @@ export function SessionWhiteboard({sessionId,userId,onClose}:{sessionId:string;u
   const elementsRef=useRef<WhiteboardElement[]>([])
   const renderFrameRef=useRef<number|null>(null)
   const remoteRefreshTimerRef=useRef<number|null>(null)
-  const queuedRemoteRefreshRef=useRef(false)
-  const authorNamesRef=useRef<Map<string,string>>(new Map())
 
   const refreshBoard=useCallback(async()=>{
     const [page,rows,operations]=await Promise.all([
@@ -185,14 +183,25 @@ export function SessionWhiteboard({sessionId,userId,onClose}:{sessionId:string;u
     return()=>{void setMyWhiteboardPresence(sessionId,false).catch(()=>{})}
   },[sessionId,userId])
 
+  const recoverRemoteOperations=useCallback(async()=>{
+    if(drawingRef.current){pendingRefreshRef.current=true;return}
+    const operations=await listSharedWhiteboardOperations(sessionId,pageIndex,operationCursorRef.current)
+    if(!operations.length)return
+    operationCursorRef.current=Math.max(operationCursorRef.current,...operations.map(operation=>Number(operation.sequence_id)||0))
+    for(const operation of operations){
+      if(operation.actor_id&&operation.actor_id!==userId)remoteActorsRef.current.set(operation.actor_id,operation.actor_id)
+    }
+    await refreshBoard()
+  },[sessionId,pageIndex,userId,refreshBoard])
+
   useEffect(()=>subscribeSharedSessionRealtime(sessionId,()=>{
-    if(drawingRef.current||queuedRemoteRefreshRef.current){pendingRefreshRef.current=true;return}
+    if(drawingRef.current){pendingRefreshRef.current=true;return}
     if(remoteRefreshTimerRef.current!==null)window.clearTimeout(remoteRefreshTimerRef.current)
     remoteRefreshTimerRef.current=window.setTimeout(()=>{
       remoteRefreshTimerRef.current=null
-      void refreshBoard().catch(()=>{})
+      void recoverRemoteOperations().catch(()=>{})
     },180)
-  }),[sessionId,refreshBoard])
+  }),[sessionId,recoverRemoteOperations])
 
   useEffect(()=>()=>{if(remoteRefreshTimerRef.current!==null)window.clearTimeout(remoteRefreshTimerRef.current)},[])
 
