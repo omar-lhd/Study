@@ -430,6 +430,44 @@ export async function createSharedSessionFileRecord(sessionId:string,uploaderId:
   })
 }
 
+export async function listSharedSessionFiles(sessionId:string) {
+  return cloudRest<Array<{id:string;uploader_id:string;storage_path:string;file_name:string;mime_type:string;file_size:number;created_at:string}>>(
+    `study_session_files?session_id=eq.${encodeURIComponent(sessionId)}&select=id,uploader_id,storage_path,file_name,mime_type,file_size,created_at&order=created_at.desc&limit=100`
+  )
+}
+
+export async function uploadSharedSessionFile(sessionId:string,uploaderId:string,file:File) {
+  if(file.size===0)throw new Error('SESSION_FILE_EMPTY')
+  if(file.size>50*1024*1024)throw new Error('SESSION_FILE_TOO_LARGE')
+  const safeName=file.name.normalize('NFKC').replace(/[^\p{L}\p{N}._ -]/gu,'_').replace(/\s+/g,'_').slice(0,120)||'study-file'
+  const session=await getValidCloudSession()
+  if(session.user.id!==uploaderId)throw new Error('SESSION_FILE_UPLOADER_MISMATCH')
+  const base=process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/,'')
+  const key=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  if(!base||!key)throw new Error('SUPABASE_ENV_NOT_CONFIGURED')
+  const path=`${sessionId}/${uploaderId}/${crypto.randomUUID()}-${safeName}`
+  const headers={apikey:key,Authorization:`Bearer ${session.access_token}`,'Content-Type':file.type||'application/octet-stream','x-upsert':'false'}
+  const response=await fetch(base+'/storage/v1/object/study-session-files/'+path.split('/').map(encodeURIComponent).join('/'),{method:'POST',headers,body:file})
+  if(!response.ok)throw new Error('SESSION_FILE_UPLOAD_FAILED')
+  try{
+    return await createSharedSessionFileRecord(sessionId,uploaderId,file,path)
+  }catch(error){
+    await fetch(base+'/storage/v1/object/study-session-files',{method:'DELETE',headers:{apikey:key,Authorization:`Bearer ${session.access_token}`,'Content-Type':'application/json'},body:JSON.stringify({prefixes:[path]})}).catch(()=>{})
+    throw error
+  }
+}
+
+export async function getSharedSessionFileUrl(path:string,expiresIn=900) {
+  const session=await getValidCloudSession()
+  const base=process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/,'')
+  const key=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  if(!base||!key)throw new Error('SUPABASE_ENV_NOT_CONFIGURED')
+  const response=await fetch(base+'/storage/v1/object/sign/study-session-files/'+path.split('/').map(encodeURIComponent).join('/'),{method:'POST',headers:{apikey:key,Authorization:`Bearer ${session.access_token}`,'Content-Type':'application/json'},body:JSON.stringify({expiresIn})})
+  const result=await response.json() as {signedURL?:string}
+  if(!response.ok||!result.signedURL)throw new Error('SESSION_FILE_URL_FAILED')
+  return result.signedURL.startsWith('http')?result.signedURL:base+result.signedURL
+}
+
 export async function getSharedSessionSeatAssignments(sessionId:string) {
   return cloudRest<Array<{seat_number:number;participant_id:string;granted_by:string;participant: {user_id:string;profiles:{display_name:string;avatar_url:string|null}|null}}>>(
     `study_session_speaker_seats?session_id=eq.${encodeURIComponent(sessionId)}&select=seat_number,participant_id,granted_by,participant:study_session_participants(user_id,profiles(display_name,avatar_url))&order=seat_number.asc`
