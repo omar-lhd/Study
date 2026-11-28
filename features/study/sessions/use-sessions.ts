@@ -836,6 +836,7 @@ export function subscribeSharedSessionRealtime(sessionId:string,onChange:()=>voi
           {table:'study_session_time_change_votes'},
           {table:'study_session_whiteboard_pages',filter:'session_id=eq.'+sessionId},
           {table:'study_session_whiteboard_elements',filter:'session_id=eq.'+sessionId},
+          {table:'study_session_whiteboard_operations',filter:'session_id=eq.'+sessionId},
           {table:'study_session_events',filter:'session_id=eq.'+sessionId},
           {table:'study_session_chat',filter:'session_id=eq.'+sessionId},
           {table:'study_session_goals',filter:'session_id=eq.'+sessionId},
