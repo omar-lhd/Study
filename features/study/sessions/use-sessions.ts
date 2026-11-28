@@ -497,6 +497,80 @@ export interface WhiteboardElement {
   deleted_at:string|null
 }
 
+export interface ProgressionLedgerEntry {
+  id:string
+  points:number
+  category:'individual_study'|'shared_study'|'group_participation'|'helping'
+  source_event_type:string
+  source_event_id:string
+  source_contribution_id:string|null
+  session_id:string|null
+  reason:string
+  rule_key:string
+  rule_version:number
+  occurred_at:string
+}
+export interface ProgressionRuleConfig {
+  rule_key:string
+  category:ProgressionLedgerEntry['category']
+  enabled:boolean
+  points:number|null
+  eligibility:Record<string,unknown>
+  version:number
+}
+export interface MemberStreak {
+  user_id:string
+  current_streak:number
+  longest_streak:number
+  last_qualified_at:string|null
+  next_deadline_at:string|null
+  timezone:string
+  cycle_hours:48
+  grace_hours:number|null
+  grace_state:'none'|'eligible'|'used'|'expired'
+}
+export interface MemberAchievement {
+  id:string
+  user_id:string
+  achievement_id:string
+  source_event_type:string|null
+  source_event_id:string|null
+  awarded_at:string
+  progress:Record<string,unknown>
+}
+
+export async function listMyXpLedger(limit=100) {
+  return cloudRest<ProgressionLedgerEntry[]>(
+    `xp_ledger?select=id,points,category,source_event_type,source_event_id,source_contribution_id,session_id,reason,rule_key,rule_version,occurred_at&order=occurred_at.desc&limit=${Math.max(1,Math.min(200,Math.floor(limit)))}`
+  )
+}
+export async function listMyProgressionRules() {
+  return cloudRest<ProgressionRuleConfig[]>(
+    'progression_rule_configs?select=rule_key,category,enabled,points,eligibility,version&order=rule_key.asc'
+  )
+}
+export async function getMyStreak() {
+  const rows=await cloudRest<MemberStreak[]>(
+    'member_streaks?select=user_id,current_streak,longest_streak,last_qualified_at,next_deadline_at,timezone,cycle_hours,grace_hours,grace_state&limit=1'
+  )
+  return rows[0]??null
+}
+export async function listMyAchievements() {
+  return cloudRest<MemberAchievement[]>(
+    'member_achievements?select=id,user_id,achievement_id,source_event_type,source_event_id,awarded_at,progress&order=awarded_at.desc'
+  )
+}
+export async function listEnabledAchievementDefinitions() {
+  return cloudRest<Array<{id:string;achievement_key:string;title:Record<string,string>;description:Record<string,string>;eligibility:Record<string,unknown>}>>(
+    'achievement_definitions?enabled=eq.true&select=id,achievement_key,title,description,eligibility&order=achievement_key.asc'
+  )
+}
+export async function updateProgressVisibility(value:Record<string,boolean>) {
+  return cloudRest('profiles?id=eq.'+encodeURIComponent((await getValidCloudSession()).user.id),{
+    method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({progress_visibility:value})
+  })
+}
+
 export interface WhiteboardOperation {
   sequence_id:number
   operation_id:string
