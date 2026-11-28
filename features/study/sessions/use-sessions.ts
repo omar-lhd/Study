@@ -358,9 +358,10 @@ export async function listSharedSessionNotes(sessionId:string) {
 }
 
 export async function addSharedSessionNote(sessionId:string,authorId:string,body:string,noteKind:'note'|'question'|'answer'|'resource'='note') {
-  return cloudRest('study_session_notes',{
-    method:'POST',headers:{Prefer:'return=representation'},
-    body:JSON.stringify({session_id:sessionId,author_id:authorId,body,note_kind:noteKind})
+  const session=await getValidCloudSession()
+  if(session.user.id!==authorId)throw new Error('NOTE_AUTHOR_MISMATCH')
+  return cloudRest('rpc/add_shared_study_session_note',{
+    method:'POST',body:JSON.stringify({p_session_id:sessionId,p_body:body.trim(),p_note_kind:noteKind})
   })
 }
 
