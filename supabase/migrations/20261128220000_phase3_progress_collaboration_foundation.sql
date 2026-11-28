@@ -546,8 +546,8 @@ declare v_user uuid:=auth.uid();
 begin
  if v_user is null then raise exception 'AUTH_REQUIRED' using errcode='42501'; end if;
  if not exists(select 1 from public.study_teams where id=p_team_id) then raise exception 'TEAM_NOT_FOUND'; end if;
- insert into public.study_team_members(team_id,user_id,member_role) values(p_team_id,v_user,'member')
- on conflict(team_id,user_id) do update set left_at=null;
+ insert into public.study_team_members(team_id,user_id,member_role,left_at) values(p_team_id,v_user,'member',null)
+ on conflict(team_id,user_id) do update set left_at=null where public.study_team_members.member_role<>'owner';
 end;
 $function$;
 create or replace function public.leave_study_team(p_team_id uuid)
