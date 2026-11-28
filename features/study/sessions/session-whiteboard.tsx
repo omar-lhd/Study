@@ -235,8 +235,10 @@ export function SessionWhiteboard({sessionId,userId,onClose}:{sessionId:string;u
 
   const saveElement=async(elementType:WhiteboardElement['element_type'],data:Record<string,unknown>)=>{
     if(!userId){toast.error('Sign in to edit the whiteboard');return}
+    // A single idempotency key is retained for transport retries of this one pointer gesture.
+    const clientEventId=crypto.randomUUID()
     try{
-      const rows=await addSharedWhiteboardElement(sessionId,pageIndex,userId,elementType,data)
+      const rows=await addSharedWhiteboardElement(sessionId,pageIndex,userId,elementType,data,clientEventId)
       const created=rows[0]
       if(created){
         elementsRef.current=elementsRef.current.some(element=>element.id===created.id)?elementsRef.current:[...elementsRef.current,created]
