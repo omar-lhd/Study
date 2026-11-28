@@ -499,9 +499,8 @@ create policy study_teams_manager_update on public.study_teams for update to aut
 drop policy if exists study_teams_owner_delete on public.study_teams;
 create policy study_teams_owner_delete on public.study_teams for delete to authenticated using(exists(select 1 from public.study_team_members m where m.team_id=id and m.user_id=(select auth.uid()) and m.member_role='owner'));
 drop policy if exists study_team_members_self_join on public.study_team_members;
-create policy study_team_members_self_join on public.study_team_members for insert to authenticated with check(user_id=(select auth.uid()) and member_role='member');
 drop policy if exists study_team_members_self_leave on public.study_team_members;
-create policy study_team_members_self_leave on public.study_team_members for delete to authenticated using(user_id=(select auth.uid()) or private.is_study_team_manager(team_id));
+drop policy if exists study_team_members_manager_remove on public.study_team_members;
 drop policy if exists study_challenges_team_read on public.study_challenges;
 create policy study_challenges_team_read on public.study_challenges for select to authenticated using(team_id is not null and private.is_study_team_member(team_id));
 drop policy if exists study_challenges_creator_insert on public.study_challenges;
