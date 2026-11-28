@@ -147,11 +147,18 @@ export function SessionWhiteboard({sessionId,userId,onClose}:{sessionId:string;u
   const lastPointRef=useRef<Point|null>(null)
   const selectionDragRef=useRef<{id:string;start:Point;original:Record<string,unknown>}|null>(null)
   const pendingRefreshRef=useRef(false)
+  const selectedDataRef=useRef<Record<string,unknown>|null>(null)
+  const elementsRef=useRef<WhiteboardElement[]>([])
+  const renderFrameRef=useRef<number|null>(null)
+  const remoteRefreshTimerRef=useRef<number|null>(null)
+  const queuedRemoteRefreshRef=useRef(false)
+  const authorNamesRef=useRef<Map<string,string>>(new Map())
 
   const refreshBoard=useCallback(async()=>{
     const [page,rows]=await Promise.all([getSharedWhiteboardPage(sessionId,pageIndex),listSharedWhiteboardElements(sessionId,pageIndex)])
     const next=page?.settings as Partial<WhiteboardSettings>|undefined
     if(next)setSettings(current=>JSON.stringify(current)===JSON.stringify({...DEFAULT_SETTINGS,...next})?current:{...DEFAULT_SETTINGS,...next})
+    elementsRef.current=rows
     setElements(rows)
     setLoading(false)
     setReady(true)
@@ -170,11 +177,21 @@ export function SessionWhiteboard({sessionId,userId,onClose}:{sessionId:string;u
     return()=>{void setMyWhiteboardPresence(sessionId,false).catch(()=>{})}
   },[sessionId,userId])
 
-  useEffect(()=>subscribeSharedSessionRealtime(sessionId,()=>{if(drawingRef.current){pendingRefreshRef.current=true;return}void refreshBoard().catch(()=>{})}),[sessionId,refreshBoard])
+  useEffect(()=>subscribeSharedSessionRealtime(sessionId,()=>{
+    if(drawingRef.current||queuedRemoteRefreshRef.current){pendingRefreshRef.current=true;return}
+    if(remoteRefreshTimerRef.current!==null)window.clearTimeout(remoteRefreshTimerRef.current)
+    remoteRefreshTimerRef.current=window.setTimeout(()=>{
+      remoteRefreshTimerRef.current=null
+      void refreshBoard().catch(()=>{})
+    },180)
+  }),[sessionId,refreshBoard])
+
+  useEffect(()=>()=>{if(remoteRefreshTimerRef.current!==null)window.clearTimeout(remoteRefreshTimerRef.current)},[])
 
   useEffect(()=>{
     const canvas=canvasRef.current
     if(!canvas)return
+    elementsRef.current=elements
     const selected=elements.find(element=>element.id===selectedElementId)
     if(selected&&selectedData){
       renderBoard(canvas,settings,elements.filter(element=>element.id!==selected.id),{element_type:selected.element_type,data:selectedData})
@@ -221,7 +238,10 @@ export function SessionWhiteboard({sessionId,userId,onClose}:{sessionId:string;u
     try{
       const rows=await addSharedWhiteboardElement(sessionId,pageIndex,userId,elementType,data)
       const created=rows[0]
-      if(created)setElements(current=>current.some(element=>element.id===created.id)?current:[...current,created])
+      if(created){
+        elementsRef.current=elementsRef.current.some(element=>element.id===created.id)?elementsRef.current:[...elementsRef.current,created]
+        setElements(elementsRef.current)
+      }
     }catch(e){toast.error(e instanceof Error?e.message:'WHITEBOARD_SAVE_FAILED')}
   }
 
@@ -255,9 +275,14 @@ export function SessionWhiteboard({sessionId,userId,onClose}:{sessionId:string;u
     if(selection){
       const dx=point.x-selection.start.x,dy=point.y-selection.start.y
       const data=translateData(selection.original,dx,dy)
-      setSelectedData(data)
-      const selected=elements.find(element=>element.id===selection.id)
-      if(selected)renderBoard(event.currentTarget,settings,elements.filter(element=>element.id!==selected.id),{element_type:selected.element_type,data})
+      selectedDataRef.current=data
+      if(renderFrameRef.current!==null)return
+      renderFrameRef.current=window.requestAnimationFrame(()=>{
+        renderFrameRef.current=null
+        setSelectedData(data)
+        const selected=elementsRef.current.find(element=>element.id===selection.id)
+        if(selected)renderBoard(event.currentTarget,settings,elementsRef.current.filter(element=>element.id!==selected.id),{element_type:selected.element_type,data})
+      })
       return
     }
     if(strokeRef.current){
@@ -289,11 +314,13 @@ export function SessionWhiteboard({sessionId,userId,onClose}:{sessionId:string;u
     const selection=selectionDragRef.current
     if(selection){
       selectionDragRef.current=null
-      const data=selectedData
+      const data=selectedDataRef.current??selectedData
+      selectedDataRef.current=null
       if(data){
         try{
           await updateSharedWhiteboardElement(selection.id,data)
-          setElements(current=>current.map(element=>element.id===selection.id?{...element,data}:element))
+          elementsRef.current=elementsRef.current.map(element=>element.id===selection.id?{...element,data}:element)
+          setElements(elementsRef.current)
         }catch(e){toast.error(e instanceof Error?e.message:'WHITEBOARD_UPDATE_FAILED')}
       }
       if(pendingRefreshRef.current){pendingRefreshRef.current=false;void refreshBoard().catch(()=>{})}
@@ -316,7 +343,11 @@ export function SessionWhiteboard({sessionId,userId,onClose}:{sessionId:string;u
     if(!userId)return
     const last=[...elements].reverse().find(element=>element.created_by===userId)
     if(!last)return
-    try{await deleteSharedWhiteboardElement(last.id);setElements(current=>current.filter(element=>element.id!==last.id))}
+    try{
+      await deleteSharedWhiteboardElement(last.id)
+      elementsRef.current=elementsRef.current.filter(element=>element.id!==last.id)
+      setElements(elementsRef.current)
+    }
     catch(e){toast.error(e instanceof Error?e.message:'WHITEBOARD_UNDO_FAILED')}
   }
 
@@ -368,6 +399,6 @@ export function SessionWhiteboard({sessionId,userId,onClose}:{sessionId:string;u
       {loading?<div className="absolute inset-0 grid place-items-center bg-black/35 text-sm">جاري تحميل السبورة...</div>:null}
       {error?<div className="absolute inset-0 grid place-items-center bg-black/60 p-4 text-center text-sm text-rose-200">{error}<Button className="mt-3" onClick={()=>void refreshBoard()}>حاول تاني</Button></div>:null}
     </div>
-    <footer className="flex shrink-0 items-center justify-between border-t border-white/10 bg-[#0b0d27] px-3 py-2 text-xs text-slate-400"><span>{elements.length} عنصر محفوظ</span><span className="flex items-center gap-1"><span className="size-2 rounded-full bg-emerald-400"/>تعاون مباشر</span></footer>
+    <footer className="flex shrink-0 items-center justify-between border-t border-white/10 bg-[#0b0d27] px-3 py-2 text-xs text-slate-400"><span>{elements.length} عنصر محفوظ · محفوظ على الخادم</span><span className="flex items-center gap-1"><span className="size-2 rounded-full bg-emerald-400"/>متصل بالمزامنة</span></footer>
   </div>
 }
