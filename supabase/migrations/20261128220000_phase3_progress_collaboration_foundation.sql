@@ -282,11 +282,15 @@ revoke all on function private.create_shared_study_session_goal(uuid,text) from 
 
 create or replace function public.create_shared_study_session_goal(p_session_id uuid,p_text text)
 returns public.study_session_goals
-language sql
+language plpgsql
 security definer
 set search_path=''
 as $function$
-  select private.create_shared_study_session_goal(p_session_id,p_text)
+declare v_goal public.study_session_goals%rowtype;
+begin
+  v_goal:=private.create_shared_study_session_goal(p_session_id,p_text);
+  return v_goal;
+end;
 $function$;
 revoke all on function public.create_shared_study_session_goal(uuid,text) from public,anon;
 grant execute on function public.create_shared_study_session_goal(uuid,text) to authenticated;
