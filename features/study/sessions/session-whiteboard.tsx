@@ -343,7 +343,7 @@ export function SessionWhiteboard({sessionId,userId,onClose}:{sessionId:string;u
           setElements(elementsRef.current)
         }catch(e){toast.error(e instanceof Error?e.message:'WHITEBOARD_UPDATE_FAILED')}
       }
-      if(pendingRefreshRef.current){pendingRefreshRef.current=false;void refreshBoard().catch(()=>{})}
+      if(pendingRefreshRef.current){pendingRefreshRef.current=false;void recoverRemoteOperations().catch(()=>{})}
       return
     }
     if(strokeRef.current){
@@ -356,7 +356,7 @@ export function SessionWhiteboard({sessionId,userId,onClose}:{sessionId:string;u
       await saveElement('shape',{shape:item.shape,x:item.start.x,y:item.start.y,w:item.end.x-item.start.x,h:item.end.y-item.start.y,color,width:lineWidth})
     }
     lastPointRef.current=null
-    if(pendingRefreshRef.current){pendingRefreshRef.current=false;void refreshBoard().catch(()=>{})}
+    if(pendingRefreshRef.current){pendingRefreshRef.current=false;void recoverRemoteOperations().catch(()=>{})}
   }
 
   const undoOwnElement=async()=>{
