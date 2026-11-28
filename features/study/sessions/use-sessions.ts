@@ -442,6 +442,23 @@ export async function createStudyTeam(name:string,description='') {
     method:'POST',body:JSON.stringify({p_name:name.trim(),p_description:description.trim()})
   })
 }
+export async function acceptStudyBond(bondId:string) {
+  return cloudRest('rpc/accept_study_bond',{method:'POST',body:JSON.stringify({p_bond_id:bondId})})
+}
+export async function leaveStudyBond(bondId:string) {
+  return cloudRest('rpc/leave_study_bond',{method:'POST',body:JSON.stringify({p_bond_id:bondId})})
+}
+export async function inviteStudyBondPartner(partnerId:string) {
+  const session=await getValidCloudSession()
+  if(session.user.id===partnerId)throw new Error('INVALID_BOND_PARTNER')
+  return cloudRest('rpc/create_study_bond',{method:'POST',body:JSON.stringify({p_partner_id:partnerId})})
+}
+export async function listMyStudyBonds() {
+  return cloudRest<Array<{id:string;member_low:string;member_high:string;status:string;level:number;xp_total:number;cycle_hours:48;next_deadline_at:string|null;created_by:string;ended_at:string|null}>>(
+    'study_bonds?select=id,member_low,member_high,status,level,xp_total,cycle_hours,next_deadline_at,created_by,ended_at&order=updated_at.desc'
+  )
+}
+
 export async function joinStudyTeam(teamId:string) {
   return cloudRest('rpc/join_study_team',{method:'POST',body:JSON.stringify({p_team_id:teamId})})
 }
