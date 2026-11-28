@@ -550,20 +550,27 @@ export async function addSharedWhiteboardElement(sessionId:string,pageIndex:numb
   )
 }
 
-export async function updateSharedWhiteboardElement(elementId:string,data:Record<string,unknown>) {
-  // Compare-and-swap prevents a stale device from silently overwriting a newer edit.
+export async function updateSharedWhiteboardElement(elementId:string,data:Record<string,unknown>,clientEventId:string) {
   const current=await cloudRest<WhiteboardElement[]>(`study_session_whiteboard_elements?id=eq.${encodeURIComponent(elementId)}&select=id,updated_at`)
   if(!current[0])throw new Error('WHITEBOARD_ELEMENT_NOT_FOUND')
+  const updatedAt=new Date().toISOString()
   const response=await cloudRest<WhiteboardElement[]>(
     `study_session_whiteboard_elements?id=eq.${encodeURIComponent(elementId)}&updated_at=eq.${encodeURIComponent(current[0].updated_at)}`,
-    {method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({data,updated_at:new Date().toISOString()})}
+    {method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({data,updated_at:updatedAt,client_event_id:clientEventId})}
   )
   if(!response.length)throw new Error('WHITEBOARD_EDIT_CONFLICT_RELOAD')
   return response
 }
 
-export async function deleteSharedWhiteboardElement(elementId:string) {
-  return cloudRest<undefined>(`study_session_whiteboard_elements?id=eq.${encodeURIComponent(elementId)}`,{method:'DELETE'})
+export async function deleteSharedWhiteboardElement(elementId:string,clientEventId:string) {
+  const current=await cloudRest<WhiteboardElement[]>(`study_session_whiteboard_elements?id=eq.${encodeURIComponent(elementId)}&select=id,client_event_id`)
+  if(!current[0])return
+  // An update to a tombstone gives the delete a stable idempotency key and records
+  // the deletion in the append-only server operation stream.
+  return cloudRest<WhiteboardElement[]>(
+    `study_session_whiteboard_elements?id=eq.${encodeURIComponent(elementId)}`,
+    {method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({deleted_at:new Date().toISOString(),client_event_id:clientEventId})}
+  )
 }
 
 export interface AgoraRtcTokenResponse {
