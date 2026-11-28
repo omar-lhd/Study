@@ -74,7 +74,7 @@ begin
     session_id,page_index,element_id,actor_id,client_event_id,operation_type,payload
   ) values(v_session,v_page,v_element,v_actor,v_client_event,v_type,v_payload)
   on conflict(session_id,client_event_id) do nothing;
-  return coalesce(new,old);
+  return new;
 end;
 $function$;
 
@@ -82,6 +82,11 @@ drop trigger if exists study_session_whiteboard_operation_log on public.study_se
 create trigger study_session_whiteboard_operation_log
 after insert or update or delete on public.study_session_whiteboard_elements
 for each row execute function private.log_whiteboard_operation();
+
+-- Legacy writes without an operation id remain readable but are not part of the operation history.
+-- All Phase 3 client inserts must provide one stable client_event_id per pointer gesture.
+alter table public.study_session_whiteboard_elements
+  alter column client_event_id set not null;
 
 alter table public.study_session_whiteboard_operations enable row level security;
 drop policy if exists study_session_whiteboard_operations_select on public.study_session_whiteboard_operations;
