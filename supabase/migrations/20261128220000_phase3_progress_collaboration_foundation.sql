@@ -777,7 +777,9 @@ create table if not exists public.study_bond_members (
   primary key(bond_id,user_id)
 );
 create unique index if not exists study_bond_members_one_active_invite_idx
-  on public.study_bond_members(bond_id) where accepted_at is null and left_at is null;
+  on public.study_bond_members(bond_id)
+  where accepted_at is null and left_at is null
+    and user_id=(select created_by from public.study_bonds where id=bond_id);
 create table if not exists public.study_bond_missions (
   id uuid primary key default gen_random_uuid(),
   bond_id uuid not null references public.study_bonds(id) on delete cascade,
