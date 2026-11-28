@@ -182,6 +182,45 @@ revoke all on function public.set_shared_study_session_goal_completion(uuid,bool
 grant execute on function public.set_shared_study_session_goal_completion(uuid,boolean) to authenticated;
 
 -- PROGRESSION RULES: no active weights until they are explicitly decided.
+create or replace function private.create_shared_study_session_goal(
+  p_session_id uuid,p_text text
+) returns public.study_session_goals
+language plpgsql
+security definer
+set search_path=''
+as $function$
+declare
+  v_user uuid := auth.uid();
+  v_goal public.study_session_goals%rowtype;
+begin
+  if v_user is null then raise exception 'AUTH_REQUIRED' using errcode='42501'; end if;
+  if p_text is null or char_length(btrim(p_text)) not between 1 and 300 then
+    raise exception 'GOAL_TEXT_INVALID' using errcode='22023';
+  end if;
+  if not private.is_present_session_participant(p_session_id) then
+    raise exception 'SESSION_PARTICIPANT_REQUIRED' using errcode='42501';
+  end if;
+  insert into public.study_session_goals(session_id,text,created_by)
+  values(p_session_id,btrim(p_text),v_user)
+  returning * into v_goal;
+  insert into public.study_session_events(session_id,actor_id,event_type,payload)
+  values(p_session_id,v_user,'goal.created',jsonb_build_object('goal_id',v_goal.id,'created_by',v_user));
+  return v_goal;
+end;
+$function$;
+revoke all on function private.create_shared_study_session_goal(uuid,text) from public,anon,authenticated;
+
+create or replace function public.create_shared_study_session_goal(p_session_id uuid,p_text text)
+returns public.study_session_goals
+language sql
+security invoker
+set search_path=''
+as $function$
+  select private.create_shared_study_session_goal(p_session_id,p_text)
+$function$;
+revoke all on function public.create_shared_study_session_goal(uuid,text) from public,anon;
+grant execute on function public.create_shared_study_session_goal(uuid,text) to authenticated;
+
 create table if not exists public.progression_rule_configs (
   rule_key text primary key,
   category text not null check(category in ('individual_study','shared_study','group_participation','helping')),
