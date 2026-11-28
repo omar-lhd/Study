@@ -515,7 +515,109 @@ create policy study_challenge_join_self on public.study_challenge_participants f
 drop policy if exists study_challenge_progress_update on public.study_challenge_participants;
 create policy study_challenge_progress_update on public.study_challenge_participants for update to authenticated using(false) with check(false);
 revoke all on public.study_teams,public.study_team_members,public.study_challenges,public.study_challenge_participants from anon,authenticated;
-grant select,insert,update,delete on public.study_teams,public.study_team_members,public.study_challenges,public.study_challenge_participants to authenticated;
+grant select on public.study_teams,public.study_team_members,public.study_challenges,public.study_challenge_participants to authenticated;
+
+-- TEAM AND CHALLENGE LIFECYCLE: creator/member permissions enforced in server functions.
+create or replace function public.create_study_team(p_name text,p_description text default '')
+returns public.study_teams
+language plpgsql security definer set search_path=''
+as $function$
+declare v_user uuid:=auth.uid(); v_team public.study_teams%rowtype;
+begin
+ if v_user is null then raise exception 'AUTH_REQUIRED' using errcode='42501'; end if;
+ if p_name is null or char_length(btrim(p_name)) not between 2 and 60 or char_length(coalesce(p_description,''))>600 then
+  raise exception 'TEAM_DETAILS_INVALID' using errcode='22023';
+ end if;
+ insert into public.study_teams(name,description,created_by) values(btrim(p_name),btrim(coalesce(p_description,'')),v_user) returning * into v_team;
+ insert into public.study_team_members(team_id,user_id,member_role) values(v_team.id,v_user,'owner');
+ return v_team;
+end;
+$function$;
+revoke all on function public.create_study_team(text,text) from public,anon;
+grant execute on function public.create_study_team(text,text) to authenticated;
+
+create or replace function public.join_study_team(p_team_id uuid)
+returns void language plpgsql security definer set search_path=''
+as $function$
+declare v_user uuid:=auth.uid();
+begin
+ if v_user is null then raise exception 'AUTH_REQUIRED' using errcode='42501'; end if;
+ if not exists(select 1 from public.study_teams where id=p_team_id) then raise exception 'TEAM_NOT_FOUND'; end if;
+ insert into public.study_team_members(team_id,user_id,member_role) values(p_team_id,v_user,'member')
+ on conflict(team_id,user_id) do update set left_at=null;
+end;
+$function$;
+-- Membership tracks prior exits so add it before recompiling the RPC.
+alter table public.study_team_members add column if not exists left_at timestamptz;
+create or replace function public.leave_study_team(p_team_id uuid)
+returns void language plpgsql security definer set search_path=''
+as $function$
+declare v_user uuid:=auth.uid();
+begin
+ if v_user is null then raise exception 'AUTH_REQUIRED' using errcode='42501'; end if;
+ if exists(select 1 from public.study_team_members where team_id=p_team_id and user_id=v_user and member_role='owner' and left_at is null) then
+  raise exception 'TEAM_OWNER_CANNOT_LEAVE_WITHOUT_TRANSFER';
+ end if;
+ update public.study_team_members set left_at=now()
+ where team_id=p_team_id and user_id=v_user and left_at is null;
+end;
+$function$;
+revoke all on function public.join_study_team(uuid),public.leave_study_team(uuid) from public,anon;
+grant execute on function public.join_study_team(uuid),public.leave_study_team(uuid) to authenticated;
+
+create or replace function public.create_study_challenge(
+ p_team_id uuid,p_title text,p_description text,p_goal_config jsonb,p_scoring_config jsonb,
+ p_reward_config jsonb,p_starts_at timestamptz,p_ends_at timestamptz
+) returns public.study_challenges
+language plpgsql security definer set search_path=''
+as $function$
+declare v_user uuid:=auth.uid(); v_challenge public.study_challenges%rowtype;
+begin
+ if v_user is null then raise exception 'AUTH_REQUIRED' using errcode='42501'; end if;
+ if p_title is null or char_length(btrim(p_title)) not between 2 and 100
+   or char_length(coalesce(p_description,''))>1000 or p_starts_at is null or p_ends_at<=p_starts_at
+   or jsonb_typeof(coalesce(p_goal_config,'{}'::jsonb))<>'object'
+   or jsonb_typeof(coalesce(p_scoring_config,'{}'::jsonb))<>'object'
+   or jsonb_typeof(coalesce(p_reward_config,'{}'::jsonb))<>'object' then
+  raise exception 'CHALLENGE_DETAILS_INVALID' using errcode='22023';
+ end if;
+ if p_team_id is not null and not private.is_study_team_manager(p_team_id) then
+  raise exception 'TEAM_MANAGER_REQUIRED' using errcode='42501';
+ end if;
+ insert into public.study_challenges(team_id,created_by,title,description,goal_config,scoring_config,reward_config,starts_at,ends_at,status)
+ values(p_team_id,v_user,btrim(p_title),btrim(coalesce(p_description,'')),coalesce(p_goal_config,'{}'::jsonb),
+        coalesce(p_scoring_config,'{}'::jsonb),coalesce(p_reward_config,'{"points":null,"requires_approval":true}'::jsonb),
+        p_starts_at,p_ends_at,case when p_starts_at<=now() then 'active' else 'draft' end)
+ returning * into v_challenge;
+ if p_team_id is not null then
+  insert into public.study_challenge_participants(challenge_id,user_id) values(v_challenge.id,v_user);
+ end if;
+ return v_challenge;
+end;
+$function$;
+revoke all on function public.create_study_challenge(uuid,text,text,jsonb,jsonb,jsonb,timestamptz,timestamptz) from public,anon;
+grant execute on function public.create_study_challenge(uuid,text,text,jsonb,jsonb,jsonb,timestamptz,timestamptz) to authenticated;
+
+create or replace function public.join_study_challenge(p_challenge_id uuid)
+returns void language plpgsql security definer set search_path=''
+as $function$
+declare v_user uuid:=auth.uid(); v_challenge public.study_challenges%rowtype;
+begin
+ if v_user is null then raise exception 'AUTH_REQUIRED' using errcode='42501'; end if;
+ select * into v_challenge from public.study_challenges where id=p_challenge_id for update;
+ if not found then raise exception 'CHALLENGE_NOT_FOUND'; end if;
+ if v_challenge.status not in ('active','draft') or v_challenge.ends_at<=now() then
+  raise exception 'CHALLENGE_CLOSED';
+ end if;
+ if v_challenge.team_id is not null and not private.is_study_team_member(v_challenge.team_id) then
+  raise exception 'TEAM_MEMBERSHIP_REQUIRED' using errcode='42501';
+ end if;
+ insert into public.study_challenge_participants(challenge_id,user_id)
+ values(p_challenge_id,v_user) on conflict(challenge_id,user_id) do nothing;
+end;
+$function$;
+revoke all on function public.join_study_challenge(uuid) from public,anon;
+grant execute on function public.join_study_challenge(uuid) to authenticated;
 
 -- PRIVATE STUDY BONDS: paired members, configured 48h cadence, opt-in public sharing.
 create table if not exists public.study_bonds (
