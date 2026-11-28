@@ -533,18 +533,13 @@ begin
  on conflict(member_low,member_high) do nothing;
  select * into v_bond from public.study_bonds where member_low=v_low and member_high=v_high for update;
  if v_bond.status='ended' then raise exception 'BOND_ALREADY_ENDED'; end if;
- if not exists(select 1 from public.study_bond_members where bond_id=v_bond.id and user_id=v_user) then
-  insert into public.study_bond_members(bond_id,user_id) values(v_bond.id,v_user);
+ if v_bond.created_by<>v_user and v_bond.status='pending' then
+  return v_bond;
  end if;
- if v_bond.status='pending' and v_bond.created_by<>v_user then
-  update public.study_bond_members set accepted_at=now() where bond_id=v_bond.id and user_id=v_user;
-  update public.study_bonds set status='active',updated_at=now() where id=v_bond.id returning * into v_bond;
-  update public.study_bond_members set accepted_at=coalesce(accepted_at,now()) where bond_id=v_bond.id;
- end if;
+ insert into public.study_bond_members(bond_id,user_id) values(v_bond.id,v_user)
+ on conflict(bond_id,user_id) do update set left_at=null;
  insert into public.study_bond_events(bond_id,actor_id,source_event_type,source_event_id,event_type,payload)
- values(v_bond.id,v_user,'bond.member_action',gen_random_uuid(),
-        case when v_bond.status='active' then 'bond.accepted' else 'bond.invited' end,
-        jsonb_build_object('partner_id',p_partner_id))
+ values(v_bond.id,v_user,'bond.invited',v_bond.id,'bond.invited',jsonb_build_object('partner_id',p_partner_id))
  on conflict(bond_id,source_event_type,source_event_id) do nothing;
  return v_bond;
 end;
