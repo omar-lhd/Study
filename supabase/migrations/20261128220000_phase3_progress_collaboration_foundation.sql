@@ -413,10 +413,10 @@ drop policy if exists study_bond_members_self_read on public.study_bond_members;
 create policy study_bond_members_self_read on public.study_bond_members for select to authenticated using(user_id=(select auth.uid()));
 drop policy if exists study_bond_missions_member_read on public.study_bond_missions;
 create policy study_bond_missions_member_read on public.study_bond_missions for select to authenticated
-using(exists(select 1 from public.study_bond_members m where m.bond_id=bond_id and m.user_id=(select auth.uid()) and m.left_at is null));
+using(exists(select 1 from public.study_bond_members m where m.bond_id=study_bond_missions.bond_id and m.user_id=(select auth.uid()) and m.left_at is null));
 drop policy if exists study_bond_events_member_read on public.study_bond_events;
 create policy study_bond_events_member_read on public.study_bond_events for select to authenticated
-using(exists(select 1 from public.study_bond_members m where m.bond_id=bond_id and m.user_id=(select auth.uid()) and m.left_at is null));
+using(exists(select 1 from public.study_bond_members m where m.bond_id=study_bond_events.bond_id and m.user_id=(select auth.uid()) and m.left_at is null));
 revoke all on public.study_bonds,public.study_bond_members,public.study_bond_missions,public.study_bond_events from anon,authenticated;
 grant select on public.study_bonds,public.study_bond_members,public.study_bond_missions,public.study_bond_events to authenticated;
 
