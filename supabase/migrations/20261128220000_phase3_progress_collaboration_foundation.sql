@@ -139,6 +139,26 @@ using(
  and private.is_present_session_participant(split_part(name,'/',1)::uuid)
 );
 
+-- The file metadata row follows the same session access boundary as the Storage object.
+alter table public.study_session_files enable row level security;
+drop policy if exists study_session_files_select on public.study_session_files;
+create policy study_session_files_select on public.study_session_files
+for select to authenticated using(private.is_session_participant(session_id));
+drop policy if exists study_session_files_insert on public.study_session_files;
+create policy study_session_files_insert on public.study_session_files
+for insert to authenticated with check(
+ uploader_id=(select auth.uid())
+ and private.is_present_session_participant(session_id)
+);
+drop policy if exists study_session_files_delete on public.study_session_files;
+create policy study_session_files_delete on public.study_session_files
+for delete to authenticated using(
+ uploader_id=(select auth.uid())
+ and private.is_present_session_participant(session_id)
+);
+revoke all on public.study_session_files from anon;
+grant select,insert,delete on public.study_session_files to authenticated;
+
 -- Private shared notes, questions and answers. Direct author spoofing is prevented.
 create or replace function public.add_shared_study_session_note(
   p_session_id uuid,p_body text,p_note_kind text default 'note'
