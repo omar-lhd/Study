@@ -155,6 +155,7 @@ export function SessionWhiteboard({sessionId,userId,onClose}:{sessionId:string;u
   const renderFrameRef=useRef<number|null>(null)
   const remoteRefreshTimerRef=useRef<number|null>(null)
 
+  const [presenceError,setPresenceError]=useState<string|null>(null)
   const refreshBoard=useCallback(async()=>{
     const [page,rows,operations]=await Promise.all([
       getSharedWhiteboardPage(sessionId,pageIndex),
@@ -181,14 +182,17 @@ export function SessionWhiteboard({sessionId,userId,onClose}:{sessionId:string;u
   useEffect(()=>{
     if(!userId)return
     let active=true
-    void setMyWhiteboardPresence(sessionId,true).catch(()=>{})
+    const reportPresence=()=>setMyWhiteboardPresence(sessionId,true)
+      .then(()=>setPresenceError(null))
+      .catch(error=>setPresenceError(error instanceof Error?error.message:'تعذر مزامنة حضور السبورة'))
+    void reportPresence()
     const heartbeat=window.setInterval(()=>{
       if(!active||!navigator.onLine)return
-      void setMyWhiteboardPresence(sessionId,true).catch(()=>{})
+      void reportPresence()
     },20_000)
     const resume=()=>{
       if(!navigator.onLine)return
-      void setMyWhiteboardPresence(sessionId,true).then(()=>recoverRemoteOperations()).catch(()=>{})
+      void reportPresence().then(()=>recoverRemoteOperations()).catch(()=>{})
     }
     window.addEventListener('online',resume)
     return()=>{
@@ -452,6 +456,6 @@ export function SessionWhiteboard({sessionId,userId,onClose}:{sessionId:string;u
       {loading?<div className="absolute inset-0 grid place-items-center bg-black/35 text-sm">جاري تحميل السبورة...</div>:null}
       {error?<div className="absolute inset-0 grid place-items-center bg-black/60 p-4 text-center text-sm text-rose-200">{error}<Button className="mt-3" onClick={()=>void refreshBoard()}>حاول تاني</Button></div>:null}
     </div>
-    <footer className="flex shrink-0 items-center justify-between border-t border-white/10 bg-[#0b0d27] px-3 py-2 text-xs text-slate-400"><span>{elements.length} عنصر محفوظ · محفوظ على الخادم</span><span className="flex items-center gap-1"><span className="size-2 rounded-full bg-emerald-400"/>مزامنة محفوظة · {remoteContributorCount} مشارك آخر</span></footer>
+    <footer className="flex shrink-0 items-center justify-between border-t border-white/10 bg-[#0b0d27] px-3 py-2 text-xs text-slate-400"><span>{elements.length} عنصر محفوظ · محفوظ على الخادم</span><span className="flex items-center gap-1"><span className={cn('size-2 rounded-full',presenceError?'bg-rose-400':'bg-emerald-400')}/>{presenceError?'انقطاع حضور السبورة':'مزامنة محفوظة'} · {remoteContributorCount} مشارك آخر</span></footer>
   </div>
 }
