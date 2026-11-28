@@ -536,6 +536,9 @@ $function$;
 revoke all on function public.create_study_team(text,text) from public,anon;
 grant execute on function public.create_study_team(text,text) to authenticated;
 
+-- Membership tracks prior exits for safe rejoining and history.
+alter table public.study_team_members add column if not exists left_at timestamptz;
+
 create or replace function public.join_study_team(p_team_id uuid)
 returns void language plpgsql security definer set search_path=''
 as $function$
@@ -547,8 +550,6 @@ begin
  on conflict(team_id,user_id) do update set left_at=null;
 end;
 $function$;
--- Membership tracks prior exits so add it before recompiling the RPC.
-alter table public.study_team_members add column if not exists left_at timestamptz;
 create or replace function public.leave_study_team(p_team_id uuid)
 returns void language plpgsql security definer set search_path=''
 as $function$
