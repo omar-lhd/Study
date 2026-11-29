@@ -1,0 +1,89 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { BookOpen, Check, CirclePlus, ClipboardCheck, LoaderCircle, Plus } from 'lucide-react'
+import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
+import { Input, Label, Select } from '@/components/ui/field'
+import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
+import { usePreferences } from '@/components/providers/preferences-provider'
+import { createPlannerItem, createSubject, loadPlanner, setPlannerItemCompleted, type AcademicSubject, type PlannerItem } from '@/lib/planner/service'
+import type { PlannerItemType } from '@/lib/planner/validation'
+
+function message(error: unknown) {
+  return error instanceof Error ? error.message : 'Could not save your planner changes.'
+}
+
+export function PlannerWorkspace() {
+  const { locale } = usePreferences()
+  const ar = locale === 'ar'
+  const [subjects, setSubjects] = useState<AcademicSubject[]>([])
+  const [items, setItems] = useState<PlannerItem[]>([])
+  const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
+
+  async function refresh() {
+    setState('loading')
+    try {
+      const next = await loadPlanner()
+      setSubjects(next.subjects)
+      setItems(next.items)
+      setState('ready')
+    } catch (error) {
+      setState('error')
+      toast.error(message(error))
+    }
+  }
+
+  useEffect(() => { void refresh() }, [])
+
+  const openItems = items.filter((item) => !item.completed_at)
+  const completedCount = items.length - openItems.length
+  const copy = ar
+    ? { title: 'مخططك', description: 'موادك ومهامك وامتحاناتك الخاصة في مكان واحد.', subjects: 'المواد', items: 'القادم', emptySubjects: 'أضف أول مادة عشان ترتب مهامك عليها.', emptyItems: 'مفيش مهام أو مواعيد قادمة.', addSubject: 'أضف مادة', addItem: 'أضف مهمة', retry: 'حاول تاني', completed: 'مكتمل' }
+    : { title: 'Your planner', description: 'Private subjects, tasks, homework and exams in one place.', subjects: 'Subjects', items: 'Coming up', emptySubjects: 'Add your first subject to organise your work.', emptyItems: 'No upcoming tasks or deadlines.', addSubject: 'Add subject', addItem: 'Add item', retry: 'Try again', completed: 'Completed' }
+
+  if (state === 'loading') return <LoadingState label={ar ? 'جاري تحميل المخطط' : 'Loading planner'} />
+  if (state === 'error') return <ErrorState title={ar ? 'مقدرناش نحمّل المخطط' : 'Could not load planner'} action={<Button variant="outline" onClick={() => void refresh()}>{copy.retry}</Button>} />
+
+  return (
+    <div className="space-y-6">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div className="space-y-1"><h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{copy.title}</h1><p className="text-sm text-muted-foreground sm:text-base">{copy.description}</p></div>
+        <div className="flex gap-2"><SubjectDialog label={copy.addSubject} position={subjects.length} onCreated={() => void refresh()} ar={ar} /><ItemDialog label={copy.addItem} subjects={subjects} onCreated={() => void refresh()} ar={ar} /></div>
+      </header>
+
+      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label={copy.subjects}>
+        {subjects.map((subject) => <Card key={subject.id} variant="panel" className="flex items-center gap-3"><span className="size-3 rounded-full" style={{ backgroundColor: subject.color }} /><span className="font-medium">{subject.title}</span></Card>)}
+        {!subjects.length && <Card className="sm:col-span-2 lg:col-span-3"><EmptyState icon={<BookOpen />} title={copy.emptySubjects} action={<SubjectDialog label={copy.addSubject} position={0} onCreated={() => void refresh()} ar={ar} />} /></Card>}
+      </section>
+
+      <section className="space-y-3" aria-labelledby="planner-items"><div className="flex items-center justify-between"><h2 id="planner-items" className="text-lg font-semibold">{copy.items}</h2>{completedCount ? <span className="text-sm text-muted-foreground">{completedCount} {copy.completed.toLowerCase()}</span> : null}</div>
+        <Card padding="none" className="overflow-hidden">
+          {openItems.length ? <ul className="divide-y divide-border">{openItems.map((item) => <PlannerRow key={item.id} item={item} ar={ar} onChanged={() => void refresh()} />)}</ul> : <EmptyState icon={<ClipboardCheck />} title={copy.emptyItems} action={<ItemDialog label={copy.addItem} subjects={subjects} onCreated={() => void refresh()} ar={ar} />} />}
+        </Card>
+      </section>
+    </div>
+  )
+}
+
+function PlannerRow({ item, ar, onChanged }: { item: PlannerItem; ar: boolean; onChanged: () => void }) {
+  const [pending, setPending] = useState(false)
+  const completable = item.item_type === 'task' || item.item_type === 'homework'
+  const due = item.due_at ? new Intl.DateTimeFormat(ar ? 'ar-EG' : 'en-US', { dateStyle: 'medium' }).format(new Date(item.due_at)) : null
+  async function complete() { setPending(true); try { await setPlannerItemCompleted(item, true); onChanged() } catch (error) { toast.error(message(error)); setPending(false) } }
+  return <li className="flex items-center gap-3 px-4 py-3"><span className="size-2 rounded-full" style={{ backgroundColor: item.subject?.color ?? 'var(--color-muted-foreground)' }} /><div className="min-w-0 flex-1"><p className="font-medium">{item.title}</p><p className="text-sm text-muted-foreground">{item.subject?.title ?? (ar ? 'بدون مادة' : 'No subject')}{due ? ` · ${due}` : ''}</p></div>{completable ? <Button aria-label={ar ? 'إنهاء المهمة' : 'Complete task'} variant="outline" size="sm" disabled={pending} onClick={() => void complete()}>{pending ? <LoaderCircle className="animate-spin" /> : <Check />}</Button> : <span className="rounded-full bg-secondary px-2 py-1 text-xs text-muted-foreground">{item.item_type}</span>}</li>
+}
+
+function SubjectDialog({ label, position, onCreated, ar }: { label: string; position: number; onCreated: () => void; ar: boolean }) {
+  const [open, setOpen] = useState(false); const [pending, setPending] = useState(false)
+  async function submit(form: FormData) { setPending(true); try { await createSubject({ title: String(form.get('title') ?? ''), color: String(form.get('color') ?? '#6d5dfc'), position }); setOpen(false); onCreated() } catch (error) { toast.error(message(error)) } finally { setPending(false) } }
+  return <Dialog open={open} onOpenChange={setOpen}><DialogTrigger asChild><Button variant="outline" size="sm"><Plus />{label}</Button></DialogTrigger><DialogContent><DialogTitle>{label}</DialogTitle><DialogDescription>{ar ? 'المادة دي هتفضل خاصة بحسابك.' : 'This subject stays private to your account.'}</DialogDescription><form action={submit} className="mt-5 space-y-4"><div><Label htmlFor="subject-title">{ar ? 'اسم المادة' : 'Subject name'}</Label><Input id="subject-title" name="title" required maxLength={80} autoFocus /></div><div><Label htmlFor="subject-color">{ar ? 'اللون' : 'Colour'}</Label><Input id="subject-color" name="color" type="color" defaultValue="#6d5dfc" /></div><Button type="submit" disabled={pending}>{pending ? <LoaderCircle className="animate-spin" /> : <CirclePlus />}{ar ? 'حفظ المادة' : 'Save subject'}</Button></form></DialogContent></Dialog>
+}
+
+function ItemDialog({ label, subjects, onCreated, ar }: { label: string; subjects: AcademicSubject[]; onCreated: () => void; ar: boolean }) {
+  const [open, setOpen] = useState(false); const [pending, setPending] = useState(false)
+  async function submit(form: FormData) { setPending(true); try { await createPlannerItem({ title: String(form.get('title') ?? ''), itemType: String(form.get('type') ?? 'task') as PlannerItemType, subjectId: String(form.get('subject') ?? '') || null, dueAt: String(form.get('due') ?? '') || null }); setOpen(false); onCreated() } catch (error) { toast.error(message(error)) } finally { setPending(false) } }
+  return <Dialog open={open} onOpenChange={setOpen}><DialogTrigger asChild><Button size="sm"><Plus />{label}</Button></DialogTrigger><DialogContent><DialogTitle>{label}</DialogTitle><DialogDescription>{ar ? 'أضف مهمة، واجب، درس أو امتحان.' : 'Add a task, homework, lesson or exam.'}</DialogDescription><form action={submit} className="mt-5 space-y-4"><div><Label htmlFor="item-title">{ar ? 'العنوان' : 'Title'}</Label><Input id="item-title" name="title" required maxLength={180} autoFocus /></div><div><Label htmlFor="item-type">{ar ? 'النوع' : 'Type'}</Label><Select id="item-type" name="type" defaultValue="task"><option value="task">{ar ? 'مهمة' : 'Task'}</option><option value="homework">{ar ? 'واجب' : 'Homework'}</option><option value="lesson">{ar ? 'درس' : 'Lesson'}</option><option value="exam">{ar ? 'امتحان' : 'Exam'}</option></Select></div><div><Label htmlFor="item-subject">{ar ? 'المادة' : 'Subject'}</Label><Select id="item-subject" name="subject"><option value="">{ar ? 'بدون مادة' : 'No subject'}</option>{subjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.title}</option>)}</Select></div><div><Label htmlFor="item-due">{ar ? 'الموعد' : 'Due date'}</Label><Input id="item-due" name="due" type="datetime-local" /></div><Button type="submit" disabled={pending}>{pending ? <LoaderCircle className="animate-spin" /> : <CirclePlus />}{ar ? 'حفظ' : 'Save'}</Button></form></DialogContent></Dialog>
+}
