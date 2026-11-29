@@ -172,7 +172,7 @@ export function SessionRoom({id}:{id:string}){
  const [rtcStatus,setRtcStatus]=useState<'connecting'|'connected'|'disconnected'|'error'>('connecting')
  const [rtcError,setRtcError]=useState<string|null>(null)
  const [timeDelta,setTimeDelta]=useState(600)
- const [panel,setPanel]=useState<'goals'|'chat'|'history'|'notes'|'board'>('goals')
+ const [panel,setPanel]=useState<'goals'|'chat'|'history'|'notes'|'files'|'board'>('goals')
  const now=useNow(1000,snapshot?.status==='active'||Boolean(snapshot?.resume_at)||pauseRequests.length>0||timeRequests.length>0)
  const elapsed=useMemo(()=>snapshot?Math.max(0,snapshot.accumulated_study_seconds+(snapshot.status==='active'&&snapshot.server_now?Math.floor((now-new Date(snapshot.server_now).getTime())/1000):0)):0,[snapshot,now])
  const remaining=snapshot?Math.max(0,snapshot.planned_duration_seconds-elapsed):0
