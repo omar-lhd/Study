@@ -42,8 +42,8 @@ export function NotificationsView(){
     if(document.visibilityState==='hidden'&&typeof Notification!=='undefined'&&Notification.permission==='granted'){
      for(const row of newRows){
       if(row.notification_type!=='study_session_started'&&row.notification_type!=='study_session_created'&&row.notification_type!=='study_session_invitation')continue
-      const title=payloadText(row,'title','جلسة مذاكرة')
-      const message=payloadText(row,'message','لديك تحديث جديد')
+      const title=payloadText(row,'title',ar?'جلسة مذاكرة':'Study session')
+      const message=payloadText(row,'message',ar?'لديك تحديث جديد':'You have an update')
       const notification=new Notification(title,{body:message,tag:row.id})
       notification.onclick=()=>{
        window.focus()
@@ -92,7 +92,11 @@ export function NotificationsView(){
    void markMyNotificationRead(notification.id).catch(()=>{})
   }
   const sessionId=notification.payload.session_id
-  if(typeof sessionId==='string')router.push('/study/sessions/'+sessionId)
+  const conversationId=notification.payload.conversation_id
+  const storyId=notification.payload.story_id
+  if(typeof sessionId==='string') router.push('/study/sessions/'+sessionId)
+  else if(typeof conversationId==='string') router.push('/chats?conversationId='+encodeURIComponent(conversationId))
+  else if(typeof storyId==='string') router.push('/chats?storyId='+encodeURIComponent(storyId))
  }
 
  const unread=notifications.filter(row=>!row.read_at).length
@@ -113,8 +117,8 @@ export function NotificationsView(){
    {!loading&&notifications.length===0?<Card><EmptyState icon={<Bell/>} title={t('notifications.inbox.empty')}/></Card>:null}
    {notifications.map(notification=>{
     const isSession=notification.notification_type==='study_session_started'||notification.notification_type==='study_session_created'||notification.notification_type==='study_session_invitation'
-    const title=payloadText(notification,'title',notification.notification_type==='study_session_started'?'جلسة مذاكرة نشطة':notification.notification_type==='study_session_created'?'جلسة مذاكرة مجدولة':'دعوة لجلسة مذاكرة')
-    const message=payloadText(notification,'message','لديك إشعار جديد')
+    const title=payloadText(notification,'title',notification.notification_type==='study_session_started'?(ar?'جلسة مذاكرة نشطة':'Study session started'):notification.notification_type==='study_session_created'?(ar?'جلسة مذاكرة مجدولة':'Study session scheduled'):notification.notification_type==='study_session_invitation'?(ar?'دعوة لجلسة مذاكرة':'Study session invitation'):notification.notification_type==='private_message'?(ar?'رسالة خاصة جديدة':'New private message'):notification.notification_type==='group_message'?(ar?'رسالة جديدة في مجموعة':'New group message'):(ar?'تفاعل جديد على قصتك':'New reaction to your story'))
+    const message=payloadText(notification,'message',ar?'لديك إشعار جديد':'You have a new notification')
     return <Card key={notification.id} className={cn('p-0',!notification.read_at?'border-primary/25 bg-primary/[0.035]':'')}>
      <button type="button" onClick={()=>void openNotification(notification)} className="flex w-full items-start gap-3 p-3 text-start">
       <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">{isSession?<CalendarClock className="size-5"/>:<BellRing className="size-5"/>}</span>
