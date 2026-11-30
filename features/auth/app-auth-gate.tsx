@@ -6,7 +6,7 @@ import { BookOpen, CheckCircle2, KeyRound, ShieldCheck, LogOut } from 'lucide-re
 import { Button } from '@/components/ui/button'
 import { Input, Label } from '@/components/ui/field'
 import { usePreferences } from '@/components/providers/preferences-provider'
-import { cloudRest, invokeAdminFunction, readCloudSession, signInWithPassword, signOutCloud, signUpWithPassword, subscribeCloudSession } from '@/lib/chats/cloud-client'
+import { cloudRest, invokeAdminFunction, readCloudSession, requestEmailOtp, verifyEmailOtp, signOutCloud, subscribeCloudSession } from '@/lib/chats/cloud-client'
 import { readOfflineSnapshot, writeOfflineSnapshot } from '@/lib/chats/offline-store'
 import { OfflineOutboxSync } from './offline-outbox-sync'
 
@@ -26,7 +26,8 @@ export function AppAuthGate({ children }: { children: ReactNode }) {
   const [stage, setStage] = useState<Stage>('loading')
   const [mode, setMode] = useState<'login' | 'signup'>('login')
   const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
+  const [otpSent, setOtpSent] = useState(false)
+  const [otpCode, setOtpCode] = useState('')
   const [displayName, setDisplayName] = useState('')
   const [username, setUsername] = useState('')
   const [bio, setBio] = useState('')
@@ -115,51 +116,62 @@ export function AppAuthGate({ children }: { children: ReactNode }) {
 
   async function submitAuth(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    setBusy(true); setError(''); setStatus('')
+    setBusy(true)
+    setError('')
+    setStatus('')
     try {
-      if (mode === 'signup') {
-        const result = await signUpWithPassword(email, password)
-        if (result.existingAccount) {
-          setMode('login')
-          setStatus(ar ? 'الحساب ده مسجل بالفعل. حولناك لتسجيل الدخول؛ استخدم نفس كلمة المرور.' : 'This email already has an account. Switched you to sign-in; use your existing password.')
-          return
-        }
-
-      } else {
-        try {
-          await signInWithPassword(email, password)
-        } catch (loginCause) {
-          const loginMessage = loginCause instanceof Error ? loginCause.message : ''
-          if (/invalid login credentials|invalid_credentials|user not found/i.test(loginMessage)) {
-            setMode('signup')
-            setStatus(ar
-              ? 'تعذر تسجيل الدخول. لو دي أول مرة تستخدم البريد ده، جهزنا لك إنشاء حساب بنفس البيانات. ولو عندك حساب، ارجع لتسجيل الدخول وتأكد من كلمة المرور.'
-              : 'Could not sign in. If this is your first time with this email, the signup form is ready with your details. If you already have an account, switch back and check your password.')
-            return
-          }
-          throw loginCause
-        }
+      if (!otpSent) {
+        await requestEmailOtp(email, mode === 'signup')
+        setOtpSent(true)
+        setOtpCode('')
+        setStatus(ar
+          ? 'أرسلنا رمز تحقق إلى بريدك الإلكتروني. أدخله هنا لإكمال تسجيل الدخول.'
+          : 'We sent a verification code to your email. Enter it here to continue.')
+        return
       }
-      setStatus(ar ? 'تم تسجيل الدخول. بنجهز حسابك…' : 'Signed in. Preparing your account…')
+
+      await verifyEmailOtp(email, otpCode)
+      setOtpSent(false)
+      setOtpCode('')
+      setStatus(ar ? 'تم التحقق من البريد. بنجهز حسابك…' : 'Email verified. Preparing your account…')
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : ''
       if (/user already registered|already registered|email already exists/i.test(message)) {
         setMode('login')
-        
-        
-        setStatus(ar ? 'الحساب ده مسجل بالفعل. حولناك لتسجيل الدخول؛ استخدم نفس كلمة المرور.' : 'This email already has an account. Switched you to sign-in; use your existing password.')
+        setOtpSent(false)
+        setOtpCode('')
+        setStatus(ar
+          ? 'البريد ده مسجل بالفعل. اختر تسجيل الدخول واطلب رمزًا جديدًا.'
+          : 'This email already has an account. Choose sign in and request a new code.')
       } else if (/signups? not allowed|signup disabled|signups are disabled/i.test(message)) {
         setError(ar ? 'إنشاء الحسابات متوقف مؤقتًا. حاول مرة تانية لاحقًا.' : 'Account creation is temporarily unavailable. Please try again later.')
-      } else if (/email not confirmed|email_not_confirmed|not confirmed/i.test(message)) {
-        setError(ar ? 'البريد الإلكتروني محتاج تأكيد. افتح رسالة التأكيد ثم حاول تسجيل الدخول.' : 'Your email needs confirmation. Open the confirmation email, then try signing in.')
-      } else if (/invalid login credentials/i.test(message)) {
-        setError(ar ? 'البريد أو كلمة المرور غير صحيحين.' : 'Email or password is incorrect.')
       } else if (/rate|too many|429|over_request_rate_limit/i.test(message)) {
         setError(ar ? 'محاولات كتير في وقت قصير. استنى شوية وجرب تاني.' : 'Too many attempts in a short time. Please wait and try again.')
+      } else if (/expired|invalid.*token|token.*invalid|otp/i.test(message) && otpSent) {
+        setError(ar ? 'رمز التحقق غير صحيح أو انتهت صلاحيته. راجعه أو اطلب رمزًا جديدًا.' : 'The verification code is invalid or expired. Check it or request a new code.')
       } else {
-        setError(ar ? 'تعذر إكمال العملية. راجع البيانات واتصل بالإنترنت ثم حاول مجددًا.' : 'Could not complete the request. Check your details and connection, then try again.')
+        setError(ar ? 'تعذر إكمال العملية. تحقق من البريد والاتصال ثم حاول مجددًا.' : 'Could not complete the request. Check your email and connection, then try again.')
       }
-    } finally { setBusy(false) }
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function resendEmailOtp() {
+    setBusy(true)
+    setError('')
+    setStatus('')
+    try {
+      await requestEmailOtp(email, mode === 'signup')
+      setStatus(ar ? 'أرسلنا رمز تحقق جديدًا. استخدم أحدث رسالة وصلتك.' : 'A new verification code was sent. Use the latest email.')
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : ''
+      setError(/rate|too many|429|over_request_rate_limit/i.test(message)
+        ? (ar ? 'طلبات كتير في وقت قصير. استنى شوية قبل إعادة الإرسال.' : 'Too many requests. Wait a little before requesting another code.')
+        : (ar ? 'تعذر إرسال رمز جديد. حاول مرة تانية.' : 'Could not send a new code. Please try again.'))
+    } finally {
+      setBusy(false)
+    }
   }
 
   async function redeemActivationCode(event: FormEvent<HTMLFormElement>) {
@@ -246,7 +258,7 @@ export function AppAuthGate({ children }: { children: ReactNode }) {
     } finally { setBusy(false) }
   }
 
-  const signOut = () => { signOutCloud(); setPassword(''); setStage('auth') }
+  const signOut = () => { signOutCloud(); setOtpSent(false); setOtpCode(''); setStage('auth') }
 
   if (!hydrated || stage === 'loading' || stage === 'checking') {
     return <div className="flex min-h-dvh items-center justify-center bg-background p-6"><div className="flex items-center gap-3 text-muted-foreground"><BookOpen className="size-7 animate-pulse text-primary"/><span>{ar ? 'بنجهز Study…' : 'Preparing Study…'}</span></div></div>
@@ -264,16 +276,22 @@ export function AppAuthGate({ children }: { children: ReactNode }) {
 
         {stage === 'auth' ? <>
           <h2 className="text-xl font-bold">{mode === 'signup' ? (ar ? 'إنشاء حساب جديد' : 'Create your account') : (ar ? 'أهلاً بعودتك' : 'Welcome back')}</h2>
-          <p className="mt-2 text-sm leading-6 text-muted-foreground">{ar ? 'اكتب البريد الإلكتروني وكلمة المرور. لو الحساب جديد هيتسجل ويدخل فورًا؛ ولو موجود سجّل دخول بكلمة مروره.' : 'Enter your email and password. New accounts should be created and signed in immediately; existing accounts sign in with their password.'}</p>
-          <div className="mt-5 grid grid-cols-2 rounded-xl bg-secondary/60 p-1">
+          <p className="mt-2 text-sm leading-6 text-muted-foreground">{otpSent
+            ? (ar ? 'أدخل رمز التحقق المرسل إلى بريدك الإلكتروني. استخدم أحدث رسالة إذا طلبت رمزًا جديدًا.' : 'Enter the verification code sent to your email. Use the latest email if you requested another code.')
+            : (ar ? 'اكتب بريدك الإلكتروني وسنرسل لك رمز تحقق. الحسابات الجديدة تحتاج تأكيد البريد ثم كود تفعيل المجتمع.' : 'Enter your email and we’ll send a verification code. New accounts must verify their email and then activate community membership.')}</p>
+          {!otpSent ? <div className="mt-5 grid grid-cols-2 rounded-xl bg-secondary/60 p-1">
             <button type="button" onClick={() => { setMode('login'); setError(''); setStatus('') }} className={mode === 'login' ? 'rounded-lg bg-card px-3 py-2 text-sm font-semibold shadow-sm' : 'rounded-lg px-3 py-2 text-sm text-muted-foreground'}>{ar ? 'تسجيل دخول' : 'Sign in'}</button>
             <button type="button" onClick={() => { setMode('signup'); setError(''); setStatus('') }} className={mode === 'signup' ? 'rounded-lg bg-card px-3 py-2 text-sm font-semibold shadow-sm' : 'rounded-lg px-3 py-2 text-sm text-muted-foreground'}>{ar ? 'إنشاء حساب' : 'Create account'}</button>
-          </div>
+          </div> : null}
           <form onSubmit={submitAuth} className="mt-5 grid gap-3">
-            <div className="grid gap-1.5"><Label htmlFor="study-auth-email">{ar ? 'البريد الإلكتروني' : 'Email address'}</Label><Input id="study-auth-email" type="email" autoComplete="email" dir="ltr" value={email} onChange={event => setEmail(event.target.value)} required placeholder="you@example.com"/></div>
-            <div className="grid gap-1.5"><Label htmlFor="study-auth-password">{ar ? 'كلمة المرور' : 'Password'}</Label><Input id="study-auth-password" type="password" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} dir="ltr" value={password} onChange={event => setPassword(event.target.value)} required minLength={8} maxLength={128} placeholder={ar ? '٨ أحرف على الأقل' : 'At least 8 characters'}/></div>
-            <Button type="submit" className="mt-1 w-full rounded-xl" disabled={busy || !email.trim() || password.length < 8}><KeyRound data-icon="inline-start"/>{busy ? (ar ? 'جاري التحقق…' : 'Signing in…') : mode === 'signup' ? (ar ? 'إنشاء الحساب' : 'Create account') : (ar ? 'تسجيل الدخول' : 'Sign in')}</Button>
+            <div className="grid gap-1.5"><Label htmlFor="study-auth-email">{ar ? 'البريد الإلكتروني' : 'Email address'}</Label><Input id="study-auth-email" type="email" autoComplete="email" dir="ltr" value={email} onChange={event => setEmail(event.target.value)} required placeholder="you@example.com" disabled={otpSent}/></div>
+            {otpSent ? <div className="grid gap-1.5"><Label htmlFor="study-auth-otp">{ar ? 'رمز التحقق' : 'Verification code'}</Label><Input id="study-auth-otp" type="text" inputMode="numeric" autoComplete="one-time-code" dir="ltr" value={otpCode} onChange={event => setOtpCode(event.target.value.trim().slice(0, 8))} required minLength={6} maxLength={8} placeholder="123456" disabled={busy} className="h-12 text-center font-mono text-lg tracking-[0.3em]"/></div> : null}
+            <Button type="submit" className="mt-1 w-full rounded-xl" disabled={busy || !email.trim() || (otpSent && otpCode.trim().length < 6)}><KeyRound data-icon="inline-start"/>{busy ? (ar ? 'جاري التحقق…' : 'Verifying…') : otpSent ? (ar ? 'تأكيد الرمز' : 'Verify code') : mode === 'signup' ? (ar ? 'إرسال رمز التسجيل' : 'Send sign-up code') : (ar ? 'إرسال رمز الدخول' : 'Send sign-in code')}</Button>
           </form>
+          {otpSent ? <div className="mt-3 flex items-center justify-between gap-3 text-sm">
+            <button type="button" className="text-primary hover:underline" onClick={() => void resendEmailOtp()} disabled={busy}>{ar ? 'إعادة إرسال الرمز' : 'Resend code'}</button>
+            <button type="button" className="text-muted-foreground hover:underline" onClick={() => { setOtpSent(false); setOtpCode(''); setError(''); setStatus('') }} disabled={busy}>{ar ? 'تغيير البريد' : 'Change email'}</button>
+          </div> : null}
         </> : null}
 
         {stage === 'profile' ? <>
