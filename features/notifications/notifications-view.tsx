@@ -41,7 +41,9 @@ export function NotificationsView(){
     const newRows=rows.filter(row=>!knownIds.current.has(row.id))
     if(document.visibilityState==='hidden'&&typeof Notification!=='undefined'&&Notification.permission==='granted'){
      for(const row of newRows){
-      if(row.notification_type!=='study_session_started'&&row.notification_type!=='study_session_created'&&row.notification_type!=='study_session_invitation')continue
+      const isSessionStart=row.notification_type==='study_session_started'||row.notification_type==='study_session_created'
+      const isSessionInvite=row.notification_type==='study_session_invitation'
+      if(!(isSessionStart&&prefs.notify_session_starts)&&!(isSessionInvite&&prefs.notify_session_invites))continue
       const title=payloadText(row,'title',ar?'جلسة مذاكرة':'Study session')
       const message=payloadText(row,'message',ar?'لديك تحديث جديد':'You have an update')
       const notification=new Notification(title,{body:message,tag:row.id})
