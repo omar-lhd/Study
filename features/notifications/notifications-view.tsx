@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { Bell, BellRing, CalendarClock, ExternalLink } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -29,6 +29,7 @@ function payloadText(notification:InAppNotification,key:string,fallback:string){
 
 export function NotificationsView(){
  const t=useT()
+ const router=useRouter()
  const [notifications,setNotifications]=useState<InAppNotification[]>([])
  const [preferences,setPreferences]=useState<SessionNotificationPreferences|null>(null)
  const [tab,setTab]=useState<'inbox'|'preferences'>('inbox')
@@ -51,7 +52,7 @@ export function NotificationsView(){
       notification.onclick=()=>{
        window.focus()
        const sessionId=row.payload.session_id
-       if(typeof sessionId==='string')window.location.href='/study/sessions/'+sessionId
+       if(typeof sessionId==='string')router.push('/study/sessions/'+sessionId)
        notification.close()
       }
      }
@@ -66,13 +67,15 @@ export function NotificationsView(){
  },[])
 
  useEffect(()=>{
-  if(typeof Notification!=='undefined')setPermission(Notification.permission)
+  const permissionTimer=window.setTimeout(()=>{
+   if(typeof Notification!=='undefined')setPermission(Notification.permission)
+  },0)
   void refresh()
   const timer=window.setInterval(()=>void refresh(),20000)
   const onVisible=()=>{if(document.visibilityState==='visible')void refresh()}
   window.addEventListener('focus',onVisible)
   document.addEventListener('visibilitychange',onVisible)
-  return()=>{window.clearInterval(timer);window.removeEventListener('focus',onVisible);document.removeEventListener('visibilitychange',onVisible)}
+  return()=>{window.clearTimeout(permissionTimer);window.clearInterval(timer);window.removeEventListener('focus',onVisible);document.removeEventListener('visibilitychange',onVisible)}
  },[refresh])
 
  const updatePreference=async(key:'notify_session_starts'|'notify_session_invites',value:boolean)=>{
