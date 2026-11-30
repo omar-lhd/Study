@@ -70,12 +70,12 @@ export function NotificationsView(){
   const permissionTimer=window.setTimeout(()=>{
    if(typeof Notification!=='undefined')setPermission(Notification.permission)
   },0)
-  void refresh()
+  const initialRefresh=window.setTimeout(()=>void refresh(),0)
   const timer=window.setInterval(()=>void refresh(),20000)
   const onVisible=()=>{if(document.visibilityState==='visible')void refresh()}
   window.addEventListener('focus',onVisible)
   document.addEventListener('visibilitychange',onVisible)
-  return()=>{window.clearTimeout(permissionTimer);window.clearInterval(timer);window.removeEventListener('focus',onVisible);document.removeEventListener('visibilitychange',onVisible)}
+  return()=>{window.clearTimeout(permissionTimer);window.clearTimeout(initialRefresh);window.clearInterval(timer);window.removeEventListener('focus',onVisible);document.removeEventListener('visibilitychange',onVisible)}
  },[refresh])
 
  const updatePreference=async(key:'notify_session_starts'|'notify_session_invites',value:boolean)=>{
