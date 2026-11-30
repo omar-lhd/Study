@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { normalizeGoalDescription, normalizeGoalTargetDate, normalizeGoalTitle } from './validation'
+import { normalizeGoalDescription, normalizeGoalTargetDate, normalizeGoalTitle } from './validation.ts'
 
 test('normalizes goal titles and rejects blank or oversized values', () => {
   assert.equal(normalizeGoalTitle('  Revise   algebra  '), 'Revise algebra')
