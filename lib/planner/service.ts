@@ -85,6 +85,7 @@ export async function updatePlannerItem(itemId: string, input: {
   subjectId: string | null
   dueAt: string | null
   details?: string
+  completedAt?: string | null
 }) {
   return cloudRest<PlannerItem[]>(`academic_planner_items?id=eq.${encodeURIComponent(itemId)}`, {
     method: 'PATCH',
@@ -95,7 +96,7 @@ export async function updatePlannerItem(itemId: string, input: {
       item_type: input.itemType,
       subject_id: input.subjectId,
       due_at: input.dueAt ? new Date(input.dueAt).toISOString() : null,
-      completed_at: null,
+      completed_at: input.itemType === 'task' || input.itemType === 'homework' ? input.completedAt ?? null : null,
     }),
   })
 }
