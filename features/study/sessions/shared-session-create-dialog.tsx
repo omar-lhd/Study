@@ -70,7 +70,6 @@ export function SharedSessionCreateDialog({trigger}:{trigger:React.ReactNode}) {
   useEffect(()=>{
     if(!open||!communityId)return
     let alive=true
-    setLoadingMembers(true)
     listCommunityMemberProfiles(communityId).then(rows=>{
       if(alive)setMembers(rows)
     }).catch(()=>{if(alive)setMembers([])}).finally(()=>{if(alive)setLoadingMembers(false)})
@@ -113,7 +112,7 @@ export function SharedSessionCreateDialog({trigger}:{trigger:React.ReactNode}) {
     {value:'open_room' as const,label:t('sessions.phase2.type.openRoom')},
   ]
 
-  return <Dialog open={open} onOpenChange={setOpen}>
+  return <Dialog open={open} onOpenChange={value=>{setOpen(value);if(value)setLoadingMembers(true)}}>
     <DialogTrigger asChild>{trigger}</DialogTrigger>
     <DialogContent className="max-h-[88dvh] overflow-y-auto rounded-[1.75rem] border-primary/20 bg-elevated/95 shadow-2xl backdrop-blur-2xl">
       <div className="mb-4 flex items-center gap-3">
@@ -138,7 +137,7 @@ export function SharedSessionCreateDialog({trigger}:{trigger:React.ReactNode}) {
         </div>
         {kind==='private'||kind==='group'?<div className="grid gap-2">
           <Label htmlFor="phase2-community">{t('sessions.phase2.community')}</Label>
-          <Select id="phase2-community" value={communityId} onChange={event=>{setCommunityId(event.target.value);setInviteIds([])}}>{communities.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</Select>
+          <Select id="phase2-community" value={communityId} onChange={event=>{setLoadingMembers(true);setCommunityId(event.target.value);setInviteIds([])}}>{communities.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</Select>
           <div className="max-h-44 overflow-y-auto rounded-2xl border border-border p-2">
             {loadingMembers?<p className="p-2 text-xs text-muted-foreground">{t('sessions.loading')}</p>:members.map(member=><label key={member.id} className="flex cursor-pointer items-center gap-2 rounded-xl px-2 py-2 text-sm hover:bg-secondary">
               <input type="checkbox" checked={inviteIds.includes(member.id)} onChange={event=>setInviteIds(current=>event.target.checked?[...current,member.id]:current.filter(id=>id!==member.id))}/>
