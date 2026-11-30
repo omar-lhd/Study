@@ -1,5 +1,5 @@
 import { cloudRest } from '@/lib/chats/cloud-client'
-import { isCompletablePlannerItem, normalizePlannerColor, normalizePlannerDetails, normalizePlannerTitle, type PlannerItemType } from './validation'
+import { isCompletablePlannerItem, normalizeGoalDescription, normalizeGoalTargetDate, normalizeGoalTitle, normalizePlannerColor, normalizePlannerDetails, normalizePlannerTitle, type PlannerItemType } from './validation'
 
 export interface AcademicSubject {
   id: string
@@ -91,7 +91,6 @@ export async function saveAcademicGoal(input: {
   description: string
   targetDate: string | null
 }) {
-  const { normalizeGoalTitle, normalizeGoalDescription, normalizeGoalTargetDate } = await import('./validation')
   const body = {
     title: normalizeGoalTitle(input.title),
     description: normalizeGoalDescription(input.description),
