@@ -1,6 +1,5 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { SectionPage } from '@/components/shared/section-page'
 import { PlannerWorkspace } from '@/features/planner/planner-workspace'
 import { GoalsWorkspace } from '@/features/planner/goals-workspace'
 import { PLANNER_SECTIONS } from '@/config/sections'
