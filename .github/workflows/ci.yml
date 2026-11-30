@@ -2,7 +2,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main, 'feature/study-completion-terra']
+    branches: [main, 'feature/study-completion-terra', 'feature/phase2-academics-sessions']
 jobs:
   check:
     runs-on: ubuntu-latest

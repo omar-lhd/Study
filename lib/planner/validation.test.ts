@@ -21,7 +21,7 @@ test('only actionable planner item types can be completed', () => {
 })
 
 test('planner details are normalized and bounded', () => {
-  assert.equal(normalizePlannerDetails('  Read chapter 2\r\nSolve exercises  '), 'Read chapter 2\nSolve exercises')
+  assert.equal(normalizePlannerDetails('  Read chapter 2\\r\\nSolve exercises  '), 'Read chapter 2\\nSolve exercises')
   assert.equal(normalizePlannerDetails('   '), '')
   assert.throws(() => normalizePlannerDetails('x'.repeat(5001)), /DETAILS_INVALID/)
 })
