@@ -11,7 +11,7 @@ import { EmptyState } from '@/components/ui/states'
 import { useT } from '@/components/providers/preferences-provider'
 import { cn } from '@/lib/utils'
 import {
-  getMySessionNotificationPreferences,listMyInAppNotifications,markMyNotificationRead,
+  getMySessionNotificationPreferences,listMyInAppNotifications,markMyNotificationRead,markAllMyNotificationsRead,
   saveMySessionNotificationPreferences,type InAppNotification,type SessionNotificationPreferences
 } from './use-notifications'
 import type { MessageKey } from '@/i18n/messages/ar'
@@ -100,8 +100,14 @@ export function NotificationsView(){
  }
 
  const unread=notifications.filter(row=>!row.read_at).length
+ const markAllRead=async()=>{
+  const readAt=new Date().toISOString()
+  setNotifications(rows=>rows.map(row=>row.read_at?row:{...row,read_at:readAt}))
+  try{await markAllMyNotificationsRead()}catch{void refresh()}
+ }
  return <div className="mx-auto max-w-3xl space-y-4">
   <PageHeader title={t('notifications.title')} description={t('notifications.description')}/>
+  {tab==='inbox'&&unread>0?<div className="flex justify-end"><Button size="sm" variant="outline" onClick={()=>void markAllRead()}>تحديد الكل كمقروء</Button></div>:null}
   <div className="grid grid-cols-2 gap-2 rounded-xl border border-border bg-card p-1">
    <button type="button" onClick={()=>setTab('inbox')} className={tab==='inbox'?'rounded-lg bg-primary/15 px-3 py-2 text-sm font-semibold text-primary':'rounded-lg px-3 py-2 text-sm text-muted-foreground'}>{t('notifications.tab.inbox')} {unread>0?<Badge className="ms-1">{unread}</Badge>:null}</button>
    <button type="button" onClick={()=>setTab('preferences')} className={tab==='preferences'?'rounded-lg bg-primary/15 px-3 py-2 text-sm font-semibold text-primary':'rounded-lg px-3 py-2 text-sm text-muted-foreground'}>{t('notifications.tab.preferences')}</button>
