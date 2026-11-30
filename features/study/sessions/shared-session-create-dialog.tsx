@@ -63,7 +63,8 @@ export function SharedSessionCreateDialog({trigger}:{trigger:React.ReactNode}) {
       const memberCommunities=rows
       setCommunities(memberCommunities)
       setCommunityId(current=>current||memberCommunities[0]?.id||'')
-    }).catch(()=>{if(alive)toast.error(t('sessions.phase2.room.loadError'))})
+      if(memberCommunities.length===0)setLoadingMembers(false)
+    }).catch(()=>{if(alive){setLoadingMembers(false);toast.error(t('sessions.phase2.room.loadError'))}})
     return ()=>{alive=false}
   },[open,t])
 
