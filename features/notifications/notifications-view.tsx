@@ -64,7 +64,7 @@ export function NotificationsView(){
    setPreferences(prefs)
   }catch{/* Keep the current inbox visible if the network briefly fails. */}
   finally{setLoading(false)}
- },[])
+ },[router])
 
  useEffect(()=>{
   const permissionTimer=window.setTimeout(()=>{
@@ -96,7 +96,7 @@ export function NotificationsView(){
    void markMyNotificationRead(notification.id).catch(()=>{})
   }
   const sessionId=notification.payload.session_id
-  if(typeof sessionId==='string')window.location.href='/study/sessions/'+sessionId
+  if(typeof sessionId==='string')router.push('/study/sessions/'+sessionId)
  }
 
  const unread=notifications.filter(row=>!row.read_at).length
