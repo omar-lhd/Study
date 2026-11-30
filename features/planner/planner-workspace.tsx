@@ -16,7 +16,7 @@ function message(error: unknown) {
   return error instanceof Error ? error.message : 'Could not save your planner changes.'
 }
 
-export function PlannerWorkspace() {
+export function PlannerWorkspace({ section = 'overview' }: { section?: string }) {
   const { locale } = usePreferences()
   const ar = locale === 'ar'
   const [subjects, setSubjects] = useState<AcademicSubject[]>([])
@@ -41,12 +41,29 @@ export function PlannerWorkspace() {
     return () => window.clearTimeout(initial)
   }, [])
 
-  const openItems = items.filter((item) => !item.completed_at)
-  const completedItems = items.filter((item) => Boolean(item.completed_at))
+  const sectionTypes: Record<string, PlannerItemType[]> = {
+    lessons: ['lesson'],
+    tasks: ['task', 'homework'],
+    exams: ['exam'],
+  }
+  const selectedTypes = sectionTypes[section]
+  const sectionItems = selectedTypes ? items.filter((item) => selectedTypes.includes(item.item_type)) : items
+  const openItems = sectionItems.filter((item) => !item.completed_at)
+  const completedItems = sectionItems.filter((item) => Boolean(item.completed_at))
   const completedCount = completedItems.length
+  const showSubjects = section === 'overview' || section === 'subjects'
+  const showItems = section !== 'subjects'
+  const showSubjectAction = showSubjects
+  const showItemAction = section !== 'subjects'
+  const sectionTitles = ar
+    ? { overview: 'مخططك', subjects: 'المواد الدراسية', lessons: 'الدروس', tasks: 'المهام والواجبات', exams: 'الامتحانات', schedule: 'جدولك الدراسي', calendar: 'التقويم الدراسي' }
+    : { overview: 'Your planner', subjects: 'Subjects', lessons: 'Lessons', tasks: 'Tasks & homework', exams: 'Exams', schedule: 'Study schedule', calendar: 'Academic calendar' }
+  const sectionDescriptions = ar
+    ? { overview: 'موادك ومهامك وامتحاناتك الخاصة في مكان واحد.', subjects: 'نظّم المواد الدراسية بالألوان.', lessons: 'الدروس المسجلة في خطتك الدراسية.', tasks: 'تابع المهام والواجبات ومواعيد تسليمها.', exams: 'مواعيد الامتحانات والاستعداد لها.', schedule: 'كل مواعيدك الدراسية القادمة.', calendar: 'عرض المواعيد المسجلة في خطتك.' }
+    : { overview: 'Private subjects, tasks, homework and exams in one place.', subjects: 'Organise your subjects with colours.', lessons: 'Lessons saved in your academic plan.', tasks: 'Track tasks, homework and due dates.', exams: 'Exam dates and preparation.', schedule: 'All upcoming academic commitments.', calendar: 'Your saved academic dates in one place.' }
   const copy = ar
-    ? { title: 'مخططك', description: 'موادك ومهامك وامتحاناتك الخاصة في مكان واحد.', subjects: 'المواد', items: 'القادم', emptySubjects: 'أضف أول مادة عشان ترتب مهامك عليها.', emptyItems: 'مفيش مهام أو مواعيد قادمة.', addSubject: 'أضف مادة', addItem: 'أضف مهمة', retry: 'حاول تاني', completed: 'مكتمل', details: 'التفاصيل', history: 'المهام المكتملة', undo: 'إعادة فتح' }
-    : { title: 'Your planner', description: 'Private subjects, tasks, homework and exams in one place.', subjects: 'Subjects', items: 'Coming up', emptySubjects: 'Add your first subject to organise your work.', emptyItems: 'No upcoming tasks or deadlines.', addSubject: 'Add subject', addItem: 'Add item', retry: 'Try again', completed: 'Completed', details: 'Details', history: 'Completed items', undo: 'Reopen' }
+    ? { title: sectionTitles[section as keyof typeof sectionTitles] ?? sectionTitles.overview, description: sectionDescriptions[section as keyof typeof sectionDescriptions] ?? sectionDescriptions.overview, subjects: 'المواد', items: 'القادم', emptySubjects: 'أضف أول مادة عشان ترتب مهامك عليها.', emptyItems: 'مفيش عناصر مسجلة في القسم ده لسه.', addSubject: 'أضف مادة', addItem: 'أضف عنصر', retry: 'حاول تاني', completed: 'مكتمل', details: 'التفاصيل', history: 'العناصر المكتملة', undo: 'إعادة فتح' }
+    : { title: sectionTitles[section as keyof typeof sectionTitles] ?? sectionTitles.overview, description: sectionDescriptions[section as keyof typeof sectionDescriptions] ?? sectionDescriptions.overview, subjects: 'Subjects', items: 'Coming up', emptySubjects: 'Add your first subject to organise your work.', emptyItems: 'Nothing has been added to this section yet.', addSubject: 'Add subject', addItem: 'Add item', retry: 'Try again', completed: 'Completed', details: 'Details', history: 'Completed items', undo: 'Reopen' }
 
   if (state === 'loading') return <LoadingState label={ar ? 'جاري تحميل المخطط' : 'Loading planner'} />
   if (state === 'error') return <ErrorState title={ar ? 'مقدرناش نحمّل المخطط' : 'Could not load planner'} action={<Button variant="outline" onClick={() => void refresh()}>{copy.retry}</Button>} />
@@ -55,20 +72,25 @@ export function PlannerWorkspace() {
     <div className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div className="space-y-1"><h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{copy.title}</h1><p className="text-sm text-muted-foreground sm:text-base">{copy.description}</p></div>
-        <div className="flex gap-2"><SubjectDialog label={copy.addSubject} position={subjects.length} onCreated={() => void refresh()} ar={ar} /><ItemDialog label={copy.addItem} subjects={subjects} onCreated={() => void refresh()} ar={ar} /></div>
+        <div className="flex gap-2">
+          {showSubjectAction ? <SubjectDialog label={copy.addSubject} position={subjects.length} onCreated={() => void refresh()} ar={ar} /> : null}
+          {showItemAction ? <ItemDialog label={copy.addItem} subjects={subjects} onCreated={() => void refresh()} ar={ar} /> : null}
+        </div>
       </header>
 
-      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label={copy.subjects}>
+      {showSubjects ? <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label={copy.subjects}>
         {subjects.map((subject) => <Card key={subject.id} variant="panel" className="flex items-center gap-3"><span className="size-3 rounded-full" style={{ backgroundColor: subject.color }} /><span className="font-medium">{subject.title}</span></Card>)}
         {!subjects.length && <Card className="sm:col-span-2 lg:col-span-3"><EmptyState icon={<BookOpen />} title={copy.emptySubjects} action={<SubjectDialog label={copy.addSubject} position={0} onCreated={() => void refresh()} ar={ar} />} /></Card>}
-      </section>
+      </section> : null}
 
-      <section className="space-y-3" aria-labelledby="planner-items"><div className="flex items-center justify-between"><h2 id="planner-items" className="text-lg font-semibold">{copy.items}</h2>{completedCount ? <span className="text-sm text-muted-foreground">{completedCount} {copy.completed.toLowerCase()}</span> : null}</div>
-        <Card padding="none" className="overflow-hidden">
-          {openItems.length ? <ul className="divide-y divide-border">{openItems.map((item) => <PlannerRow key={item.id} item={item} ar={ar} onChanged={() => void refresh()} />)}</ul> : <EmptyState icon={<ClipboardCheck />} title={copy.emptyItems} action={<ItemDialog label={copy.addItem} subjects={subjects} onCreated={() => void refresh()} ar={ar} />} />}
-        </Card>
-      </section>
-      {completedItems.length ? <section className="space-y-3"><h2 className="text-lg font-semibold">{copy.history}</h2><Card padding="none" className="overflow-hidden"><ul className="divide-y divide-border">{completedItems.map((item) => <PlannerRow key={item.id} item={item} ar={ar} onChanged={() => void refresh()} />)}</ul></Card></section> : null}
+      {showItems ? <>
+        <section className="space-y-3" aria-labelledby="planner-items"><div className="flex items-center justify-between"><h2 id="planner-items" className="text-lg font-semibold">{copy.items}</h2>{completedCount ? <span className="text-sm text-muted-foreground">{completedCount} {copy.completed.toLowerCase()}</span> : null}</div>
+          <Card padding="none" className="overflow-hidden">
+            {openItems.length ? <ul className="divide-y divide-border">{openItems.map((item) => <PlannerRow key={item.id} item={item} ar={ar} onChanged={() => void refresh()} />)}</ul> : <EmptyState icon={<ClipboardCheck />} title={copy.emptyItems} action={<ItemDialog label={copy.addItem} subjects={subjects} onCreated={() => void refresh()} ar={ar} />} />}
+          </Card>
+        </section>
+        {completedItems.length ? <section className="space-y-3"><h2 className="text-lg font-semibold">{copy.history}</h2><Card padding="none" className="overflow-hidden"><ul className="divide-y divide-border">{completedItems.map((item) => <PlannerRow key={item.id} item={item} ar={ar} onChanged={() => void refresh()} />)}</ul></Card></section> : null}
+      </> : null}
     </div>
   )
 }
