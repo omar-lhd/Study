@@ -41,7 +41,7 @@ export const PLANNER_SECTIONS: SectionDef[] = [
   { slug: 'exams', icon: Flag, titleKey: 'planner.exams', descriptionKey: 'planner.exams.description' },
   { slug: 'schedule', icon: CalendarClock, titleKey: 'planner.schedule', descriptionKey: 'planner.schedule.description' },
   { slug: 'calendar', icon: CalendarDays, titleKey: 'planner.calendar', descriptionKey: 'planner.calendar.description' },
-  { slug: 'goals', icon: BookMarked, titleKey: 'planner.goals', descriptionKey: 'planner.goals.description' },
+  { slug: 'goals', icon: BookMarked, titleKey: 'planner.goals', descriptionKey: 'planner.goals.description', implemented: true },
 ]
 
 export const COMMUNITY_SECTIONS: SectionDef[] = [
