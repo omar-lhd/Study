@@ -73,3 +73,8 @@ Current message access is private through HTTPS, database RLS and Supabase-manag
 The isolated `/admin/codes` dashboard calls the JWT-verified Supabase Edge Function `invite-code-admin`. The function validates the access token with Supabase Auth, then authorizes exclusively against `public.code_admins`; code admin is not inferred from group role or membership. Sensitive code tables have RLS enabled and no anon/authenticated table grants. Service-role access is held only by the Edge Function.
 
 The dashboard reuses `invite_codes` and the existing atomic `redeem_invite(p_code)` function. Batch metadata, admin identities, and audit events live in `code_batches`, `code_admins`, and `code_audit_logs`. A trusted migration bootstraps only the specifically approved Auth UUID; no public admin claim route exists. See `docs/INVITATION_CODE_ADMIN.md`.
+
+
+## Current app authentication flow (2026-11-30)
+
+The app entry uses Supabase email OTP: the user selects sign-in or create-account, requests a code for the email, and verifies the code in the app. New accounts then pass the existing membership activation gate and complete required profile fields before student routes render. The client uses the existing `requestEmailOtp` and `verifyEmailOtp` helpers. The browser session is currently stored in localStorage and refreshed lazily before API requests; this is not an HttpOnly-cookie session architecture. Hosted Auth OTP templates, signup enablement, email delivery, and redirect allow-list are external settings and must be verified in the Supabase dashboard. The app does not claim E2EE: message content remains readable to the trusted backend and stored as plaintext at the application layer.
