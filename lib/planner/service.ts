@@ -69,3 +69,58 @@ export async function setPlannerItemCompleted(item: PlannerItem, completed: bool
     body: JSON.stringify({ completed_at: completed ? new Date().toISOString() : null }),
   })
 }
+
+
+export interface AcademicGoal {
+  id: string
+  title: string
+  description: string
+  target_date: string | null
+  completed_at: string | null
+}
+
+export async function loadAcademicGoals() {
+  return cloudRest<AcademicGoal[]>(
+    'academic_study_goals?select=id,title,description,target_date,completed_at&order=completed_at.asc.nullslast,target_date.asc.nullslast,created_at.desc',
+  )
+}
+
+export async function saveAcademicGoal(input: {
+  id?: string
+  title: string
+  description: string
+  targetDate: string | null
+}) {
+  const { normalizeGoalTitle, normalizeGoalDescription, normalizeGoalTargetDate } = await import('./validation')
+  const body = {
+    title: normalizeGoalTitle(input.title),
+    description: normalizeGoalDescription(input.description),
+    target_date: normalizeGoalTargetDate(input.targetDate),
+  }
+  if (input.id) {
+    return cloudRest<AcademicGoal[]>(`academic_study_goals?id=eq.${encodeURIComponent(input.id)}`, {
+      method: 'PATCH',
+      headers: { Prefer: 'return=representation' },
+      body: JSON.stringify(body),
+    })
+  }
+  return cloudRest<AcademicGoal[]>('academic_study_goals', {
+    method: 'POST',
+    headers: { Prefer: 'return=representation' },
+    body: JSON.stringify(body),
+  })
+}
+
+export async function setAcademicGoalCompleted(goal: AcademicGoal, completed: boolean) {
+  return cloudRest<AcademicGoal[]>(`academic_study_goals?id=eq.${encodeURIComponent(goal.id)}`, {
+    method: 'PATCH',
+    headers: { Prefer: 'return=representation' },
+    body: JSON.stringify({ completed_at: completed ? new Date().toISOString() : null }),
+  })
+}
+
+export async function deleteAcademicGoal(goalId: string) {
+  return cloudRest<void>(`academic_study_goals?id=eq.${encodeURIComponent(goalId)}`, {
+    method: 'DELETE',
+  })
+}
