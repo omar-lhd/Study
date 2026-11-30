@@ -40,8 +40,10 @@ export function CalendarWorkspace() {
 
   useEffect(() => { const id = window.setTimeout(() => void refresh(), 0); return () => window.clearTimeout(id) }, [])
 
-  const firstDay = new Date(month.getFullYear(), month.getMonth(), 1)
-  const days = useMemo(() => Array.from({ length: 42 }, (_, index) => new Date(month.getFullYear(), month.getMonth(), index - firstDay.getDay() + 1)), [month, firstDay])
+  const days = useMemo(() => {
+    const firstWeekday = new Date(month.getFullYear(), month.getMonth(), 1).getDay()
+    return Array.from({ length: 42 }, (_, index) => new Date(month.getFullYear(), month.getMonth(), index - firstWeekday + 1))
+  }, [month])
   const itemsByDay = useMemo(() => {
     const map = new Map<string, PlannerItem[]>()
     for (const item of items) {
@@ -72,21 +74,18 @@ export function CalendarWorkspace() {
         <div className="flex items-center gap-2"><Button size="sm" variant="ghost" aria-label={ar ? 'الشهر السابق' : 'Previous month'} onClick={() => setMonth(value => new Date(value.getFullYear(), value.getMonth() - 1, 1))}><ChevronLeft className="rtl:rotate-180" /></Button><h2 className="min-w-36 text-center text-lg font-semibold capitalize">{monthLabel}</h2><Button size="sm" variant="ghost" aria-label={ar ? 'الشهر التالي' : 'Next month'} onClick={() => setMonth(value => new Date(value.getFullYear(), value.getMonth() + 1, 1))}><ChevronRight className="rtl:rotate-180" /></Button></div>
         <span className="text-xs text-muted-foreground">{ar ? 'المواعيد المسجلة' : 'Scheduled items'} · {items.filter(item => item.due_at).length}</span>
       </div>
-      <div className="grid grid-cols-7 gap-1" role="grid" aria-label={ar ? 'أيام الشهر' : 'Calendar days'}>
-        {weekdayLabels.map((label, index) => <div key={index} className="py-2 text-center text-xs font-medium text-muted-foreground" role="columnheader">{label}</div>)}
+      <div className="grid grid-cols-7 gap-1" aria-label={ar ? 'أيام الشهر' : 'Calendar days'}>
+        {weekdayLabels.map((label, index) => <div key={index} className="py-2 text-center text-xs font-medium text-muted-foreground">{label}</div>)}
         {days.map((day) => {
           const key = dateKey(day)
           const dayItems = itemsByDay.get(key) ?? []
           const inMonth = day.getMonth() === month.getMonth()
           const selected = key === selectedDay
-          return <button key={key} type="button" role="gridcell" aria-selected={selected} aria-label={new Intl.DateTimeFormat(ar ? 'ar-EG' : 'en-US', { dateStyle: 'full', timeZone: APP_TIME_ZONE }).format(day) + (dayItems.length ? `, ${dayItems.length} ${ar ? 'مواعيد' : 'items'}` : '')} onClick={() => setSelectedDay(key)} className={`flex min-h-16 flex-col items-center gap-1 rounded-lg border p-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-20 sm:p-2 ${selected ? 'border-primary bg-primary/10' : 'border-transparent hover:border-border-strong hover:bg-secondary/50'} ${inMonth ? 'text-foreground' : 'text-muted-foreground/45'}`}>
+          return <button key={key} type="button" aria-pressed={selected} aria-label={new Intl.DateTimeFormat(ar ? 'ar-EG' : 'en-US', { dateStyle: 'full', timeZone: APP_TIME_ZONE }).format(day) + (dayItems.length ? `, ${dayItems.length} ${ar ? 'مواعيد' : 'items'}` : '')} onClick={() => setSelectedDay(key)} className={`flex min-h-16 flex-col items-center gap-1 rounded-lg border p-1.5 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:min-h-20 sm:p-2 ${selected ? 'border-primary bg-primary/10' : 'border-transparent hover:border-border-strong hover:bg-secondary/50'} ${inMonth ? 'text-foreground' : 'text-muted-foreground/45'}`}>
             <span className={`flex size-7 items-center justify-center rounded-full tabular-nums ${key === today ? 'bg-primary text-primary-foreground' : ''}`}>{new Intl.NumberFormat(ar ? 'ar-EG' : 'en-US').format(day.getDate())}</span>
             <span className="flex min-h-2 items-center gap-0.5">{dayItems.slice(0, 3).map((item, index) => <span key={item.id} className="size-1.5 rounded-full" style={{ backgroundColor: item.subject?.color ?? 'var(--color-primary)' }} />)}{dayItems.length > 3 ? <span className="text-[9px] text-muted-foreground">+{dayItems.length - 3}</span> : null}</span>
           </button>
         })}
-      </div>
-      <div className="flex flex-wrap items-center gap-3 border-t border-border pt-3 text-xs text-muted-foreground">
-        {(['lesson', 'task', 'homework', 'exam'] as const).map(type => <span key={type} className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-primary" />{ar ? ({ lesson: 'درس', task: 'مهمة', homework: 'واجب', exam: 'امتحان' }[type]) : type[0]!.toUpperCase() + type.slice(1)}</span>)}
       </div>
     </Card>
     <section className="space-y-3" aria-labelledby="calendar-day-items">
