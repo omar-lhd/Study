@@ -69,15 +69,14 @@ function GoalRow({ goal, ar, pending, onToggle, onDelete, onSaved }: { goal: Aca
     <span className="mt-1 flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/12 text-primary"><Target className="size-4" /></span>
     <div className="min-w-0 flex-1"><p className={goal.completed_at ? 'font-semibold text-muted-foreground line-through' : 'font-semibold'}>{goal.title}</p>{goal.description ? <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">{goal.description}</p> : null}{target ? <p className="mt-2 text-xs text-muted-foreground">{ar ? 'الموعد المستهدف' : 'Target'} · {target}</p> : null}</div>
     <div className="flex items-center gap-1">
-      <Button size="sm" variant="outline" disabled={pending} aria-label={ar ? 'تعديل الهدف' : 'Edit goal'} onClick={() => document.getElementById(`edit-goal-${goal.id}`)?.click()}><Pencil /></Button>
+      <GoalDialog ar={ar} goal={goal} onSaved={onSaved} />
       <Button size="sm" variant="outline" disabled={pending} aria-label={ar ? (goal.completed_at ? 'إعادة فتح الهدف' : 'إكمال الهدف') : (goal.completed_at ? 'Reopen goal' : 'Complete goal')} onClick={onToggle}>{pending ? <LoaderCircle className="animate-spin" /> : <Check />}</Button>
-      <Button size="sm" variant="ghost" disabled={pending} aria-label={ar ? 'حذف الهدف' : 'Delete goal'} onClick={onDelete}><Trash2 /></Button>
+      <DeleteGoalDialog ar={ar} pending={pending} onConfirm={onDelete} />
     </div>
-    <div className="hidden"><GoalDialog ar={ar} goal={goal} onSaved={onSaved} triggerId={`edit-goal-${goal.id}`} /></div>
   </Card>
 }
 
-function GoalDialog({ ar, goal, onSaved, triggerId }: { ar: boolean; goal?: AcademicGoal; onSaved: () => void; triggerId?: string }) {
+function GoalDialog({ ar, goal, onSaved }: { ar: boolean; goal?: AcademicGoal; onSaved: () => void }) {
   const [open, setOpen] = useState(false)
   const [pending, setPending] = useState(false)
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -94,7 +93,7 @@ function GoalDialog({ ar, goal, onSaved, triggerId }: { ar: boolean; goal?: Acad
     } finally { setPending(false) }
   }
   return <Dialog open={open} onOpenChange={setOpen}>
-    <DialogTrigger asChild><Button id={triggerId} size="sm" variant={goal ? 'ghost' : 'primary'}>{goal ? <Pencil /> : <><Plus />{ar ? 'هدف جديد' : 'New goal'}</>}</Button></DialogTrigger>
+    <DialogTrigger asChild><Button size="sm" variant={goal ? 'ghost' : 'primary'} aria-label={goal ? (ar ? 'تعديل الهدف' : 'Edit goal') : undefined}>{goal ? <Pencil /> : <><Plus />{ar ? 'هدف جديد' : 'New goal'}</>}</Button></DialogTrigger>
     <DialogContent><DialogTitle>{goal ? (ar ? 'تعديل الهدف' : 'Edit goal') : (ar ? 'هدف دراسي جديد' : 'New study goal')}</DialogTitle><DialogDescription>{ar ? 'بيانات الهدف خاصة بحسابك.' : 'Goal details are private to your account.'}</DialogDescription>
       <form onSubmit={submit} className="mt-5 space-y-4">
         <div><Label htmlFor={goal ? `goal-title-${goal.id}` : 'goal-title'}>{ar ? 'اسم الهدف' : 'Goal title'}</Label><Input id={goal ? `goal-title-${goal.id}` : 'goal-title'} name="title" required maxLength={120} defaultValue={goal?.title ?? ''} /></div>
@@ -102,6 +101,20 @@ function GoalDialog({ ar, goal, onSaved, triggerId }: { ar: boolean; goal?: Acad
         <div><Label htmlFor={goal ? `goal-date-${goal.id}` : 'goal-date'}>{ar ? 'الموعد المستهدف' : 'Target date'}</Label><Input id={goal ? `goal-date-${goal.id}` : 'goal-date'} name="target_date" type="date" defaultValue={goal?.target_date ?? ''} /></div>
         <Button type="submit" disabled={pending}>{pending ? <LoaderCircle className="animate-spin" /> : <CirclePlus />}{ar ? 'حفظ الهدف' : 'Save goal'}</Button>
       </form>
+    </DialogContent>
+  </Dialog>
+}
+
+
+function DeleteGoalDialog({ ar, pending, onConfirm }: { ar: boolean; pending: boolean; onConfirm: () => void }) {
+  const [open, setOpen] = useState(false)
+  return <Dialog open={open} onOpenChange={setOpen}>
+    <DialogTrigger asChild><Button size="sm" variant="ghost" disabled={pending} aria-label={ar ? 'حذف الهدف' : 'Delete goal'}><Trash2 /></Button></DialogTrigger>
+    <DialogContent><DialogTitle>{ar ? 'حذف الهدف؟' : 'Delete this goal?'}</DialogTitle><DialogDescription>{ar ? 'سيتم حذف الهدف نهائيًا من خطتك الدراسية.' : 'This goal will be permanently removed from your study plan.'}</DialogDescription>
+      <div className="mt-5 flex justify-end gap-2">
+        <Button variant="outline" onClick={() => setOpen(false)}>{ar ? 'إلغاء' : 'Cancel'}</Button>
+        <Button variant="danger" disabled={pending} onClick={() => { setOpen(false); onConfirm() }}>{ar ? 'حذف الهدف' : 'Delete goal'}</Button>
+      </div>
     </DialogContent>
   </Dialog>
 }
