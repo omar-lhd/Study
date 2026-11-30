@@ -62,7 +62,7 @@ export function NotificationsView(){
    setPreferences(prefs)
   }catch{/* Keep the current inbox visible if the network briefly fails. */}
   finally{setLoading(false)}
- },[router])
+ },[router,ar])
 
  useEffect(()=>{
   const permissionTimer=window.setTimeout(()=>{
