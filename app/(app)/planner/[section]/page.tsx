@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { PlannerWorkspace } from '@/features/planner/planner-workspace'
 import { GoalsWorkspace } from '@/features/planner/goals-workspace'
+import { CalendarWorkspace } from '@/features/planner/calendar-workspace'
 import { PLANNER_SECTIONS } from '@/config/sections'
 import { getServerTranslator } from '@/lib/preferences/server'
 
@@ -24,6 +25,7 @@ export default async function PlannerSectionPage({ params }: Props) {
   if (!def) notFound()
 
   if (section === 'goals') return <GoalsWorkspace />
+  if (section === 'calendar') return <CalendarWorkspace />
 
   return <PlannerWorkspace section={section} />
 }
