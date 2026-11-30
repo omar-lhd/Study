@@ -54,3 +54,50 @@ Correct branch; existing work preserved; dev server starts; build, typecheck, li
 
 - Latest feature-branch CI passed all steps: typecheck, lint, tests, and production build. Vercel preview is READY.
 - Admin access is isolated to `/admin/codes` when the code admin has no group membership; ordinary student routes remain membership-gated.
+
+
+## Phase 1 completion audit — 2026-11-30 (`feature/study-completion-terra`)
+
+This section supersedes older branch/status labels above where they conflict with the inspected branch. Evidence was collected from the branch tree/source, deployed Supabase project `qoujujwecszmwcabevmv`, its migration ledger, deployed Edge Functions, and current Security Advisor output.
+
+| Area | Audit status | Evidence / gap |
+|---|---|---|
+| App foundation, Arabic/English, RTL/LTR, themes | COMPLETE (preserved) | Existing App Router shell, locale/theme cookies, design tokens and CI workflow remain in place. |
+| Email OTP signup/login | PARTIAL → implementation updated | OTP request/verify helpers already existed but the app gate still used password signup/sign-in and a password-signup Edge Function. The gate now uses email OTP for both modes and a one-time-code verification step. Hosted Auth email template, signup enablement, delivery and redirect allow-list remain UNVERIFIED and require live inbox testing. |
+| Session persistence/refresh/logout | PARTIAL | Custom localStorage session persists and refreshes lazily before API requests; no proactive refresh lifecycle or server-cookie session boundary. Cross-tab storage events exist. Validate expiry/revocation and device behavior. |
+| Membership / activation | PARTIAL | The UI calls the existing `redeem_invite(p_code)` RPC and handles common failure cases. The live migration ledger contains the canonical Phase 1 schema and invite admin schema. Real user redemption and membership transition remain unverified in this run. |
+| Profile | PARTIAL | Signup profile setup enforces client validation and DB username uniqueness. `/profile` remains a planned/guest placeholder; full edit/view/academic privacy controls are not delivered by that page. |
+| Chats | PARTIAL / UNVERIFIED | Cloud implementation and schema exist: conversations, members, messages, receipts, reactions, attachments, offline cache/outbox and Realtime channel code. No independent-account/device runtime test was performed. Do not claim E2EE. |
+| Stories | PARTIAL / UNVERIFIED | Stories, audience, views, reactions, expiry schema and UI paths exist; private media and cross-account audience enforcement need runtime verification. |
+| Notifications | PARTIAL | Persisted notifications cover messages, story reactions and Phase 2 session events. UI refreshes by polling; current preferences are session-start/invitation only. General preferences, mark-all-read, complete deep-link routing and Realtime delivery are not complete. |
+| Invitation-code admin | PARTIAL / UNVERIFIED | Dashboard and JWT-verified `invite-code-admin` Edge Function exist; admin UUID allow-list and code tables are isolated. Live authenticated generation/export/revoke/admin-management tests were not run. |
+| Settings / focus | PARTIAL | Language and theme persist. Notification preferences cover only session events; account/privacy/sound/devices/focus/DND/group settings are not fully functional. |
+| E2EE | MISSING | Message content is stored as plaintext in `public.messages.content`; HTTPS and encryption-at-rest are not E2EE. No device identity/key management or encrypted attachment pipeline exists. |
+| Automated validation | UNVERIFIED on this commit | Package scripts define typecheck, lint, unit tests and production build. GitHub Actions had no workflow run for this branch at audit time; no local runtime was available through the connected GitHub interface. |
+
+### Live backend evidence and caveats
+
+- Supabase target verified as `private-study-community` / `qoujujwecszmwcabevmv`, status `ACTIVE_HEALTHY`, PostgreSQL 17.
+- The live migration ledger includes Phase 1 identity/chat/story/admin migrations and Phase 2 session migrations through `20261127151514`. The repository branch additionally contains later Phase 3 migration files; do not infer they are applied unless they appear in the live ledger.
+- Deployed Edge Functions: `invite-code-admin` (JWT required), `agora-rtc-token` (JWT required), and `instant-password-signup` (JWT verification disabled). The last function is no longer used by the updated app auth gate; it remains deployed and should be reviewed/retired separately after confirming no other client depends on it.
+- Security Advisor reports leaked-password protection disabled and 39 authenticated-callable `SECURITY DEFINER` functions. These are findings requiring per-function authorization review; do not blanket-revoke functions that implement guarded RPC operations. The checker does not prove each function is exploitable.
+- No database migration was applied during this audit. No production deployment/configuration was changed.
+
+### Change made in this audit
+
+- Commit `4b42c6af1b934ae4342410cd610e4705e45f4de0`: switched the app-wide auth gate from password auth to email OTP request + code verification, including resend/change-email states and localized messaging. This change uses the existing `requestEmailOtp` / `verifyEmailOtp` client functions and does not introduce a second auth system.
+- This code change is not yet runtime-verified. Verify the hosted Supabase email OTP template actually includes the token users must enter, `Allow new users to sign up` is enabled if signup is intended, and the production/preview origins are in the Auth redirect allow-list.
+
+### Remaining Phase 1 blockers
+
+1. Verify hosted OTP configuration and successful new/existing-user email delivery and code verification.
+2. Test activation redemption with valid, invalid, expired, revoked and already-used codes; verify atomic single-use and membership gating using separate accounts.
+3. Complete profile edit/view/privacy and academic profile data access rules.
+4. Exercise chat and story flows with two approved accounts and two devices; verify RLS, private Storage, Realtime, outbox retry and duplicate prevention.
+5. Finish unified notification preferences, mark-all-read and delivery/navigation behavior.
+6. Finish functional account/privacy/focus/DND/device settings or clearly label unsupported controls as deferred.
+7. Perform function-by-function SECURITY DEFINER authorization review and confirm the leaked-password protection setting with the project owner.
+8. Design E2EE using a reviewed protocol/library, device identity, secure key storage, recovery and attachment encryption; do not represent the existing system as E2EE.
+9. Run typecheck, lint, tests and production build on this exact branch commit, then run authenticated browser/device acceptance tests.
+
+**Verdict: PARTIALLY COMPLETE.** The connected foundation is substantial, but the acceptance criteria for live auth, membership, multi-account chat/story behavior, notifications/settings, security review and E2EE have not all been met.
