@@ -1,7 +1,6 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
-import { useSearchParams } from 'next/navigation'
 import { ArrowLeft, MessageCircle, Plus, Search, Send, Users, RefreshCw, BookOpen, Paperclip, Mic, Square, Bell, BellOff, Pin, X, Camera, Sparkles } from 'lucide-react'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
@@ -41,9 +40,8 @@ function avatarExtension(mimeType: string) {
 }
 
 export function CloudChatsExperience() {
-  const searchParams = useSearchParams()
-  const targetConversationId = searchParams.get('conversationId')
-  const targetStoryId = searchParams.get('storyId')
+  const [targetConversationId, setTargetConversationId] = useState<string | null>(null)
+  const [targetStoryId, setTargetStoryId] = useState<string | null>(null)
   const openedTargetStoryRef = useRef<string | null>(null)
   const session = useSyncExternalStore(subscribeCloudSession, readCloudSession, () => null)
   const { t, locale } = usePreferences()
@@ -814,6 +812,15 @@ export function CloudChatsExperience() {
       setError(cause instanceof Error && cause.name === 'AbortError' ? t('cloud.messages.uploadCancelled') : cause instanceof Error ? cause.message : t('cloud.error.publishStory'))
     } finally { uploadAbortRef.current = null; setUploadProgress(null); setUploadKind(null); setBusy(false) }
   }
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const params = new URLSearchParams(window.location.search)
+      setTargetConversationId(params.get('conversationId'))
+      setTargetStoryId(params.get('storyId'))
+    }, 0)
+    return () => window.clearTimeout(timer)
+  }, [])
 
   useEffect(() => {
     if (!targetConversationId || !conversations.some(item => item.id === targetConversationId)) return
