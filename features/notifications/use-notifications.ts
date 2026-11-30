@@ -33,6 +33,14 @@ export async function markMyNotificationRead(notificationId:string){
   )
 }
 
+export async function markAllMyNotificationsRead(){
+  const session=await getValidCloudSession()
+  return cloudRest<InAppNotification[]>(
+    'in_app_notifications?recipient_id=eq.'+encodeURIComponent(session.user.id)+'&read_at=is.null',
+    {method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({read_at:new Date().toISOString()})}
+  )
+}
+
 export async function getMySessionNotificationPreferences(){
   const session=await getValidCloudSession()
   const rows=await cloudRest<SessionNotificationPreferences[]>(

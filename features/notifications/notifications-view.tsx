@@ -1,17 +1,17 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { Bell, BellRing, CalendarClock, ExternalLink } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { PageHeader } from '@/components/ui/headers'
 import { EmptyState } from '@/components/ui/states'
-import { useT } from '@/components/providers/preferences-provider'
+import { usePreferences, useT } from '@/components/providers/preferences-provider'
 import { cn } from '@/lib/utils'
 import {
-  getMySessionNotificationPreferences,listMyInAppNotifications,markMyNotificationRead,
+  getMySessionNotificationPreferences,listMyInAppNotifications,markMyNotificationRead,markAllMyNotificationsRead,
   saveMySessionNotificationPreferences,type InAppNotification,type SessionNotificationPreferences
 } from './use-notifications'
 import type { MessageKey } from '@/i18n/messages/ar'
@@ -29,6 +29,9 @@ function payloadText(notification:InAppNotification,key:string,fallback:string){
 
 export function NotificationsView(){
  const t=useT()
+ const {locale}=usePreferences()
+ const ar=locale==='ar'
+ const router=useRouter()
  const [notifications,setNotifications]=useState<InAppNotification[]>([])
  const [preferences,setPreferences]=useState<SessionNotificationPreferences|null>(null)
  const [tab,setTab]=useState<'inbox'|'preferences'>('inbox')
@@ -51,7 +54,7 @@ export function NotificationsView(){
       notification.onclick=()=>{
        window.focus()
        const sessionId=row.payload.session_id
-       if(typeof sessionId==='string')window.location.href='/study/sessions/'+sessionId
+       if(typeof sessionId==='string')router.push('/study/sessions/'+sessionId)
        notification.close()
       }
      }
@@ -63,16 +66,18 @@ export function NotificationsView(){
    setPreferences(prefs)
   }catch{/* Keep the current inbox visible if the network briefly fails. */}
   finally{setLoading(false)}
- },[])
+ },[router])
 
  useEffect(()=>{
-  if(typeof Notification!=='undefined')setPermission(Notification.permission)
-  void refresh()
+  const permissionTimer=window.setTimeout(()=>{
+   if(typeof Notification!=='undefined')setPermission(Notification.permission)
+  },0)
+  const initialRefresh=window.setTimeout(()=>void refresh(),0)
   const timer=window.setInterval(()=>void refresh(),20000)
   const onVisible=()=>{if(document.visibilityState==='visible')void refresh()}
   window.addEventListener('focus',onVisible)
   document.addEventListener('visibilitychange',onVisible)
-  return()=>{window.clearInterval(timer);window.removeEventListener('focus',onVisible);document.removeEventListener('visibilitychange',onVisible)}
+  return()=>{window.clearTimeout(permissionTimer);window.clearTimeout(initialRefresh);window.clearInterval(timer);window.removeEventListener('focus',onVisible);document.removeEventListener('visibilitychange',onVisible)}
  },[refresh])
 
  const updatePreference=async(key:'notify_session_starts'|'notify_session_invites',value:boolean)=>{
@@ -93,12 +98,18 @@ export function NotificationsView(){
    void markMyNotificationRead(notification.id).catch(()=>{})
   }
   const sessionId=notification.payload.session_id
-  if(typeof sessionId==='string')window.location.href='/study/sessions/'+sessionId
+  if(typeof sessionId==='string')router.push('/study/sessions/'+sessionId)
  }
 
  const unread=notifications.filter(row=>!row.read_at).length
+ const markAllRead=async()=>{
+  const readAt=new Date().toISOString()
+  setNotifications(rows=>rows.map(row=>row.read_at?row:{...row,read_at:readAt}))
+  try{await markAllMyNotificationsRead()}catch{void refresh()}
+ }
  return <div className="mx-auto max-w-3xl space-y-4">
   <PageHeader title={t('notifications.title')} description={t('notifications.description')}/>
+  {tab==='inbox'&&unread>0?<div className="flex justify-end"><Button size="sm" variant="outline" onClick={()=>void markAllRead()}>{ar?'تحديد الكل كمقروء':'Mark all as read'}</Button></div>:null}
   <div className="grid grid-cols-2 gap-2 rounded-xl border border-border bg-card p-1">
    <button type="button" onClick={()=>setTab('inbox')} className={tab==='inbox'?'rounded-lg bg-primary/15 px-3 py-2 text-sm font-semibold text-primary':'rounded-lg px-3 py-2 text-sm text-muted-foreground'}>{t('notifications.tab.inbox')} {unread>0?<Badge className="ms-1">{unread}</Badge>:null}</button>
    <button type="button" onClick={()=>setTab('preferences')} className={tab==='preferences'?'rounded-lg bg-primary/15 px-3 py-2 text-sm font-semibold text-primary':'rounded-lg px-3 py-2 text-sm text-muted-foreground'}>{t('notifications.tab.preferences')}</button>

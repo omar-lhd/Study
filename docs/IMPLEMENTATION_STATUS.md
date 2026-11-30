@@ -109,3 +109,29 @@ This section supersedes older branch/status labels above where they conflict wit
 - The lint errors are `react-hooks/set-state-in-effect` findings in existing home/notifications/planner/study-session components (including `active-session-count.tsx`, `notifications-view.tsx`, `today-view.tsx`, session room/whiteboard/overview/dialog components). The updated `features/auth/app-auth-gate.tsx` had unused-disable warnings only, not lint errors. Do not suppress the rule globally; fix each effect/state lifecycle intentionally.
 - The CI workflow now runs tests and build even if lint fails, so a lint regression no longer hides the results of later checks.
 - E2EE design and explicit blockers are documented in `docs/E2EE_SECURITY_ARCHITECTURE.md`.
+
+
+## Phase 1 continuation — dedicated completion branch (2026-11-30)
+
+Work continues on `feature/study-phase1-completion`, created directly from `feature/study-completion-terra` at `c772cd541107f70e79dee2cfd25af196a9028251`. Draft PR #5 targets the source feature branch; it is intentionally not merged.
+
+### Implemented in this continuation
+
+- Fixed the previously reported React effect lifecycle lint failures across the active-session count, notifications, planner, session room, whiteboard, session overview and session-create dialog. Initial loads are deferred or driven by async refreshes/user actions; modal and session state synchronization no longer runs as synchronous effect-body updates.
+- Replaced notification-triggered `window.location.href` assignments with Next.js router navigation.
+- Replaced the Profile guest placeholder with a cloud-backed profile editor for display name, username and short bio. The authenticated email is shown read-only. Server-rendered profile section navigation remains in the route component to avoid importing server-only translation APIs into a client component.
+- Added an inbox “mark all as read” operation scoped to the authenticated recipient and retained optimistic UI with refresh-on-failure.
+- Corrected the session-create dialog loading state for open, community change, empty community list and community lookup failure.
+
+### Validation evidence
+
+- CI run #237 (`46472389886`) on commit `e7737fa6ba699b7feed7889ebe76329454817ecf`: dependency install **PASS**, TypeScript **PASS**, ESLint **PASS**, unit tests **PASS**, production build **PASS**.
+- Follow-up localization and loading-state refinements were committed after that run; a fresh CI run is required for the exact latest branch head before treating these follow-up edits as validated.
+- No Supabase migration, production deployment, or change to `main` was made in this continuation.
+
+### Remaining acceptance gaps
+
+- Profile editing currently covers identity fields only. Academic profile, privacy controls and other profile subsections remain unimplemented placeholders.
+- Notifications still expose only the existing session-start/invitation preference fields; the remaining notification categories are visibly marked planned. Delivery is still polling-based, not a completed Realtime notification pipeline.
+- Live OTP delivery/configuration, activation-code lifecycle tests, two-account/two-device chat and Story authorization, Storage/RLS checks, offline retry QA, and function-by-function `SECURITY DEFINER` review remain unverified.
+- E2EE remains **NOT IMPLEMENTED**. Existing server-readable message content and media must not be described as end-to-end encrypted.

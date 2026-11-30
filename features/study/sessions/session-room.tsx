@@ -159,6 +159,9 @@ export function SessionRoom({id}:{id:string}){
  const [showPauseConfirm,setShowPauseConfirm]=useState(false)
  const [showPauseVote,setShowPauseVote]=useState(false)
  const [showTimerAdjust,setShowTimerAdjust]=useState(false)
+ const lastPauseCountRef=useRef(0)
+ const lastTimeRequestCountRef=useRef(0)
+ const focusModeRef=useRef<boolean|null>(null)
  const [notice,setNotice]=useState<string|null>(null)
  const audioContextRef=useRef<AudioContext|null>(null)
  const previousStatusRef=useRef<SharedSessionSnapshot['status']|null>(null)
@@ -240,11 +243,18 @@ export function SessionRoom({id}:{id:string}){
    listMyPendingSharedSessionInvitations(),getCloudCurrentUser(),listSharedSessionPauseRequests(id),listSharedSessionTimeChangeRequests(id),listSharedSessionEvents(id)
   ])
   setSnapshot(s);setParticipants(p);setGoals(g);setMessages(c);setNotes(sharedNotes);setSessionFiles(files);setSeatRequests(r);setSeats(ss);setInvitations(inv);setUserId(u);setPauseRequests(pauses);setTimeRequests(times);setEvents(ev)
+  if(pauses.length===0){setShowPauseVote(false)}else if(lastPauseCountRef.current===0){setShowPauseVote(true)}
+  lastPauseCountRef.current=pauses.length
+  if(times.length>lastTimeRequestCountRef.current)setShowTimerAdjust(true)
+  lastTimeRequestCountRef.current=times.length
+  const self=p.find(participant=>participant.user_id===u)
+  if(self&&focusModeRef.current!==self.focus_mode){setMode(self.focus_mode?'focus':'collaboration');setMuteAll(self.focus_mode);focusModeRef.current=self.focus_mode}
+  if(!ss.some(seat=>seat.participant.user_id===u))setMicEnabled(false)
   void signChatImages(c)
   setConnected(true);setError(null)
  },[id,signChatImages])
  useEffect(()=>{
-  let alive=true;setLoading(true)
+  let alive=true
   joinSharedStudySession(id).then(()=>refresh()).catch(e=>{if(alive)setError(e instanceof Error?e.message:'SESSION_LOAD_FAILED')}).finally(()=>{if(alive)setLoading(false)})
   return()=>{alive=false}
  },[id,refresh])
@@ -292,10 +302,7 @@ export function SessionRoom({id}:{id:string}){
  const realtimeTimerRef=useRef<number|null>(null)
  const realtimeRefresh=useCallback(()=>{if(realtimeTimerRef.current!==null)window.clearTimeout(realtimeTimerRef.current);realtimeTimerRef.current=window.setTimeout(()=>{realtimeTimerRef.current=null;void refresh().catch(()=>setConnected(false))},300)},[refresh])
  useEffect(()=>{if(current?.attendance_state!=='present')return;return subscribeSharedSessionRealtime(id,realtimeRefresh)},[id,current?.attendance_state,realtimeRefresh])
- useEffect(()=>{if(pauseRequests.length>0)setShowPauseVote(true);else setShowPauseVote(false)},[pauseRequests.length])
- useEffect(()=>{if(timeRequests.length>0)setShowTimerAdjust(true)},[timeRequests.length])
- useEffect(()=>{if(current){setMode(current.focus_mode?'focus':'collaboration');setMuteAll(current.focus_mode)}},[current?.focus_mode])
- useEffect(()=>{if(!currentUserSeat)setMicEnabled(false)},[currentUserSeat?.seat_number])
+
  const handleRtcStatus=useCallback((status:'connecting'|'connected'|'disconnected'|'error',message?:string)=>{setRtcStatus(status);const denied=message?.includes('NotAllowedError')||message?.includes('PERMISSION_DENIED');setRtcError(status==='error'?(denied?'تم رفض إذن الميكروفون. اسمح للموقع باستخدام الميكروفون من إعدادات المتصفح ثم أعد المحاولة.':message??'AGORA_AUDIO_ERROR'):null);if(status==='error')setMicEnabled(false)},[])
  const toggleMicrophone=async()=>{
   if(micEnabled){setMicEnabled(false);return}
