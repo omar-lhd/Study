@@ -101,3 +101,11 @@ This section supersedes older branch/status labels above where they conflict wit
 9. Run typecheck, lint, tests and production build on this exact branch commit, then run authenticated browser/device acceptance tests.
 
 **Verdict: PARTIALLY COMPLETE.** The connected foundation is substantial, but the acceptance criteria for live auth, membership, multi-account chat/story behavior, notifications/settings, security review and E2EE have not all been met.
+
+
+### CI result for the OTP/audit commits (2026-11-30)
+
+- GitHub Actions run #228 (`46462591827`) on commit `e8e7ecaa5a7a067d0be4bb7bed90aab07c3e5024`: dependency install **PASS**; `pnpm typecheck` **PASS**; `pnpm lint` **FAIL** (14 errors, 33 warnings); `pnpm test` **PASS** (21 tests, 6 suites); `pnpm build` **PASS** (Next.js compiled successfully). Overall workflow conclusion: **FAIL** because lint failed.
+- The lint errors are `react-hooks/set-state-in-effect` findings in existing home/notifications/planner/study-session components (including `active-session-count.tsx`, `notifications-view.tsx`, `today-view.tsx`, session room/whiteboard/overview/dialog components). The updated `features/auth/app-auth-gate.tsx` had unused-disable warnings only, not lint errors. Do not suppress the rule globally; fix each effect/state lifecycle intentionally.
+- The CI workflow now runs tests and build even if lint fails, so a lint regression no longer hides the results of later checks.
+- E2EE design and explicit blockers are documented in `docs/E2EE_SECURITY_ARCHITECTURE.md`.
