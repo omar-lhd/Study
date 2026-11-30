@@ -6,8 +6,6 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { PageHeader } from '@/components/ui/headers'
 import { Input, Label, Textarea } from '@/components/ui/field'
-import { SectionLinks } from '@/components/shared/section-links'
-import { PROFILE_SECTIONS } from '@/config/sections'
 import { usePreferences } from '@/components/providers/preferences-provider'
 import { cloudRest, getValidCloudSession } from '@/lib/chats/cloud-client'
 
@@ -133,7 +131,6 @@ export function ProfileView() {
           </form>
         )}
       </Card>
-      <SectionLinks basePath="/profile" sections={PROFILE_SECTIONS} />
     </div>
   )
 }
