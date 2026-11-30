@@ -41,6 +41,24 @@ export async function createSubject(input: { title: string; color: string; posit
   })
 }
 
+export async function updateSubject(subjectId: string, input: { title: string; color: string; position: number }) {
+  return cloudRest<AcademicSubject[]>(`academic_subjects?id=eq.${encodeURIComponent(subjectId)}`, {
+    method: 'PATCH',
+    headers: { Prefer: 'return=representation' },
+    body: JSON.stringify({
+      title: normalizePlannerTitle(input.title, 80),
+      color: normalizePlannerColor(input.color),
+      position: input.position,
+    }),
+  })
+}
+
+export async function deleteSubject(subjectId: string) {
+  return cloudRest<void>(`academic_subjects?id=eq.${encodeURIComponent(subjectId)}`, {
+    method: 'DELETE',
+  })
+}
+
 export async function createPlannerItem(input: {
   title: string
   itemType: PlannerItemType
@@ -58,6 +76,33 @@ export async function createPlannerItem(input: {
       subject_id: input.subjectId,
       due_at: input.dueAt ? new Date(input.dueAt).toISOString() : null,
     }),
+  })
+}
+
+export async function updatePlannerItem(itemId: string, input: {
+  title: string
+  itemType: PlannerItemType
+  subjectId: string | null
+  dueAt: string | null
+  details?: string
+}) {
+  return cloudRest<PlannerItem[]>(`academic_planner_items?id=eq.${encodeURIComponent(itemId)}`, {
+    method: 'PATCH',
+    headers: { Prefer: 'return=representation' },
+    body: JSON.stringify({
+      title: normalizePlannerTitle(input.title, 180),
+      details: normalizePlannerDetails(input.details ?? ''),
+      item_type: input.itemType,
+      subject_id: input.subjectId,
+      due_at: input.dueAt ? new Date(input.dueAt).toISOString() : null,
+      completed_at: null,
+    }),
+  })
+}
+
+export async function deletePlannerItem(itemId: string) {
+  return cloudRest<void>(`academic_planner_items?id=eq.${encodeURIComponent(itemId)}`, {
+    method: 'DELETE',
   })
 }
 
