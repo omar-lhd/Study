@@ -76,7 +76,6 @@ export function SessionsOverview(){
  }),[rows])
  useEffect(()=>{
   let alive=true
-  setLoading(true);setError(null)
   Promise.all([listMySharedSessions().catch(()=>[]),listMyStudyCommunities()]).then(async([sessions,communities])=>{
    const groupSessions=await Promise.all(communities.map(community=>listVisibleSharedStudySessions(community.id).catch(()=>[])))
    if(!alive)return
@@ -102,14 +101,14 @@ export function SessionsOverview(){
  const grouped=groups[tab]
  const trigger=<Button onClick={()=>{}}><Plus className="size-4"/>{t('sessions.create')}</Button>
  return <div className="space-y-5">
-  <PageHeader title={t('study.title')} description={t('study.description')} actions={<div className="flex items-center gap-2"><Button variant="outline" size="sm" className="size-10 px-0" aria-label="تحديث الجلسات" onClick={()=>setRefresh(v=>v+1)}><RefreshCw className={cn('size-4',loading&&'animate-spin')}/></Button><SharedSessionCreateDialog trigger={trigger}/></div>}/>
+  <PageHeader title={t('study.title')} description={t('study.description')} actions={<div className="flex items-center gap-2"><Button variant="outline" size="sm" className="size-10 px-0" aria-label="تحديث الجلسات" onClick={()=>{setLoading(true);setError(null);setRefresh(v=>v+1)}}><RefreshCw className={cn('size-4',loading&&'animate-spin')}/></Button><SharedSessionCreateDialog trigger={trigger}/></div>}/>
   <Card variant="panel" className="overflow-hidden border-primary/20 bg-gradient-to-br from-primary/10 via-card/70 to-cyan-500/5">
    <div className="flex flex-wrap items-center justify-between gap-3">
     <div className="flex items-center gap-3"><span className="grid size-11 place-items-center rounded-2xl bg-primary/15 text-primary"><Users className="size-5"/></span><div><p className="font-semibold">{t('sessions.phase2.live')}</p><p className="text-xs text-muted-foreground">{communityCount} · {t('sessions.phase2.community')}</p></div></div>
     <span className="inline-flex items-center gap-2 rounded-full bg-emerald-400/10 px-3 py-1.5 text-xs text-emerald-300"><Wifi className="size-3.5"/>{t('sessions.phase2.connection.connected')}</span>
    </div>
   </Card>
-  {error?<Card className="border-danger/30"><ErrorState icon={<TriangleAlert/>} title={t('sessions.loadError.title')} description={t('sessions.phase2.room.loadError')} action={<Button variant="outline" onClick={()=>setRefresh(v=>v+1)}>{t('common.retry')}</Button>}/></Card>:null}
+  {error?<Card className="border-danger/30"><ErrorState icon={<TriangleAlert/>} title={t('sessions.loadError.title')} description={t('sessions.phase2.room.loadError')} action={<Button variant="outline" onClick={()=>{setLoading(true);setError(null);setRefresh(v=>v+1)}}>{t('common.retry')}</Button>}/></Card>:null}
   <Tabs value={tab} onValueChange={v=>setTab(v as Group)}>
    <TabsList>{TABS.map(({value})=><TabsTrigger value={value} key={value}>{t(('sessions.tab.'+value) as MessageKey)}<span className="ms-1.5 rounded-full bg-secondary px-1.5 text-xs tabular-nums">{groups[value].length}</span></TabsTrigger>)}</TabsList>
    {TABS.map(({value,icon})=><TabsContent value={value} key={value}>
