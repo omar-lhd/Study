@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { ArrowLeft, MessageCircle, Plus, Search, Send, Users, RefreshCw, BookOpen, Paperclip, Mic, Square, Bell, BellOff, Pin, X, Camera, Sparkles } from 'lucide-react'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
@@ -40,6 +41,10 @@ function avatarExtension(mimeType: string) {
 }
 
 export function CloudChatsExperience() {
+  const searchParams = useSearchParams()
+  const targetConversationId = searchParams.get('conversationId')
+  const targetStoryId = searchParams.get('storyId')
+  const openedTargetStoryRef = useRef<string | null>(null)
   const session = useSyncExternalStore(subscribeCloudSession, readCloudSession, () => null)
   const { t, locale } = usePreferences()
   const [profile, setProfile] = useState<Profile | null>(null)
@@ -809,6 +814,20 @@ export function CloudChatsExperience() {
       setError(cause instanceof Error && cause.name === 'AbortError' ? t('cloud.messages.uploadCancelled') : cause instanceof Error ? cause.message : t('cloud.error.publishStory'))
     } finally { uploadAbortRef.current = null; setUploadProgress(null); setUploadKind(null); setBusy(false) }
   }
+
+  useEffect(() => {
+    if (!targetConversationId || !conversations.some(item => item.id === targetConversationId)) return
+    setActiveId(targetConversationId)
+    setMobileThreadOpen(true)
+  }, [targetConversationId, conversations])
+
+  useEffect(() => {
+    if (!targetStoryId || openedTargetStoryRef.current === targetStoryId) return
+    const story = stories.find(item => item.id === targetStoryId)
+    if (!story) return
+    openedTargetStoryRef.current = targetStoryId
+    void openStory(story)
+  }, [targetStoryId, stories])
 
   if (!session) return <EmptyState icon={<Users />} title={t('cloud.auth.signInRequiredTitle')} description={t('cloud.auth.signInRequiredDescription')} />
 
