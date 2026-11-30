@@ -173,7 +173,8 @@ export function SessionWhiteboard({sessionId,userId,onClose}:{sessionId:string;u
   },[sessionId,pageIndex])
 
   useEffect(()=>{
-    void refreshBoard().catch(e=>setError(e instanceof Error?e.message:'WHITEBOARD_LOAD_FAILED'))
+    const initial=window.setTimeout(()=>void refreshBoard().catch(e=>setError(e instanceof Error?e.message:'WHITEBOARD_LOAD_FAILED')),0)
+    return()=>window.clearTimeout(initial)
   },[refreshBoard])
 
   const recoverRemoteOperations=useCallback(async()=>{
