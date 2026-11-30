@@ -1,5 +1,5 @@
 import { cloudRest } from '@/lib/chats/cloud-client'
-import { isCompletablePlannerItem, normalizePlannerColor, normalizePlannerTitle, type PlannerItemType } from './validation'
+import { isCompletablePlannerItem, normalizePlannerColor, normalizePlannerDetails, normalizePlannerTitle, type PlannerItemType } from './validation'
 
 export interface AcademicSubject {
   id: string
@@ -46,12 +46,14 @@ export async function createPlannerItem(input: {
   itemType: PlannerItemType
   subjectId: string | null
   dueAt: string | null
+  details?: string
 }) {
   return cloudRest<PlannerItem[]>('academic_planner_items', {
     method: 'POST',
     headers: { Prefer: 'return=representation' },
     body: JSON.stringify({
       title: normalizePlannerTitle(input.title, 180),
+      details: normalizePlannerDetails(input.details ?? ''),
       item_type: input.itemType,
       subject_id: input.subjectId,
       due_at: input.dueAt ? new Date(input.dueAt).toISOString() : null,

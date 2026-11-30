@@ -16,3 +16,9 @@ export function normalizePlannerColor(value: string) {
 export function isCompletablePlannerItem(type: PlannerItemType) {
   return type === 'task' || type === 'homework'
 }
+
+export function normalizePlannerDetails(value: string) {
+  const details = value.replace(/\r\n?/g, '\n').trim()
+  if (details.length > 5000) throw new Error('DETAILS_INVALID')
+  return details
+}

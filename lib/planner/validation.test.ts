@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { isCompletablePlannerItem, normalizePlannerColor, normalizePlannerTitle } from './validation.ts'
+import { isCompletablePlannerItem, normalizePlannerColor, normalizePlannerDetails, normalizePlannerTitle } from './validation.ts'
 
 test('planner titles are trimmed and bounded', () => {
   assert.equal(normalizePlannerTitle('  Algebra   revision ', 80), 'Algebra revision')
@@ -18,4 +18,10 @@ test('only actionable planner item types can be completed', () => {
   assert.equal(isCompletablePlannerItem('homework'), true)
   assert.equal(isCompletablePlannerItem('lesson'), false)
   assert.equal(isCompletablePlannerItem('exam'), false)
+})
+
+test('planner details are normalized and bounded', () => {
+  assert.equal(normalizePlannerDetails('  Read chapter 2\\r\\nSolve exercises  '), 'Read chapter 2\\nSolve exercises')
+  assert.equal(normalizePlannerDetails('   '), '')
+  assert.throws(() => normalizePlannerDetails('x'.repeat(5001)), /DETAILS_INVALID/)
 })
