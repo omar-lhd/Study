@@ -36,7 +36,10 @@ export function PlannerWorkspace() {
     }
   }
 
-  useEffect(() => { void refresh() }, [])
+  useEffect(() => {
+    const initial = window.setTimeout(() => void refresh(), 0)
+    return () => window.clearTimeout(initial)
+  }, [])
 
   const openItems = items.filter((item) => !item.completed_at)
   const completedCount = items.length - openItems.length

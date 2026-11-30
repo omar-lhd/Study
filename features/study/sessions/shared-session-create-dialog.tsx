@@ -70,11 +70,13 @@ export function SharedSessionCreateDialog({trigger}:{trigger:React.ReactNode}) {
   useEffect(()=>{
     if(!open||!communityId)return
     let alive=true
-    setLoadingMembers(true)
-    listCommunityMemberProfiles(communityId).then(rows=>{
-      if(alive)setMembers(rows)
-    }).catch(()=>{if(alive)setMembers([])}).finally(()=>{if(alive)setLoadingMembers(false)})
-    return ()=>{alive=false}
+    const initial=window.setTimeout(()=>{
+      setLoadingMembers(true)
+      listCommunityMemberProfiles(communityId).then(rows=>{
+        if(alive)setMembers(rows)
+      }).catch(()=>{if(alive)setMembers([])}).finally(()=>{if(alive)setLoadingMembers(false)})
+    },0)
+    return ()=>{alive=false;window.clearTimeout(initial)}
   },[open,communityId])
 
   const invitedUsers=useMemo(()=>inviteIds.filter(id=>members.some(member=>member.id===id)),[inviteIds,members])

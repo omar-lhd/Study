@@ -244,9 +244,12 @@ export function SessionRoom({id}:{id:string}){
   setConnected(true);setError(null)
  },[id,signChatImages])
  useEffect(()=>{
-  let alive=true;setLoading(true)
-  joinSharedStudySession(id).then(()=>refresh()).catch(e=>{if(alive)setError(e instanceof Error?e.message:'SESSION_LOAD_FAILED')}).finally(()=>{if(alive)setLoading(false)})
-  return()=>{alive=false}
+  let alive=true
+  const initial=window.setTimeout(()=>{
+   setLoading(true)
+   joinSharedStudySession(id).then(()=>refresh()).catch(e=>{if(alive)setError(e instanceof Error?e.message:'SESSION_LOAD_FAILED')}).finally(()=>{if(alive)setLoading(false)})
+  },0)
+  return()=>{alive=false;window.clearTimeout(initial)}
  },[id,refresh])
  useEffect(()=>{
   if(!current||current.attendance_state!=='present')return
@@ -292,10 +295,25 @@ export function SessionRoom({id}:{id:string}){
  const realtimeTimerRef=useRef<number|null>(null)
  const realtimeRefresh=useCallback(()=>{if(realtimeTimerRef.current!==null)window.clearTimeout(realtimeTimerRef.current);realtimeTimerRef.current=window.setTimeout(()=>{realtimeTimerRef.current=null;void refresh().catch(()=>setConnected(false))},300)},[refresh])
  useEffect(()=>{if(current?.attendance_state!=='present')return;return subscribeSharedSessionRealtime(id,realtimeRefresh)},[id,current?.attendance_state,realtimeRefresh])
- useEffect(()=>{if(pauseRequests.length>0)setShowPauseVote(true);else setShowPauseVote(false)},[pauseRequests.length])
- useEffect(()=>{if(timeRequests.length>0)setShowTimerAdjust(true)},[timeRequests.length])
- useEffect(()=>{if(current){setMode(current.focus_mode?'focus':'collaboration');setMuteAll(current.focus_mode)}},[current?.focus_mode])
- useEffect(()=>{if(!currentUserSeat)setMicEnabled(false)},[currentUserSeat?.seat_number])
+ useEffect(()=>{
+  const timer=window.setTimeout(()=>setShowPauseVote(pauseRequests.length>0),0)
+  return()=>window.clearTimeout(timer)
+ },[pauseRequests.length])
+ useEffect(()=>{
+  if(timeRequests.length===0)return
+  const timer=window.setTimeout(()=>setShowTimerAdjust(true),0)
+  return()=>window.clearTimeout(timer)
+ },[timeRequests.length])
+ useEffect(()=>{
+  if(!current)return
+  const timer=window.setTimeout(()=>{setMode(current.focus_mode?'focus':'collaboration');setMuteAll(current.focus_mode)},0)
+  return()=>window.clearTimeout(timer)
+ },[current?.focus_mode])
+ useEffect(()=>{
+  if(currentUserSeat)return
+  const timer=window.setTimeout(()=>setMicEnabled(false),0)
+  return()=>window.clearTimeout(timer)
+ },[currentUserSeat?.seat_number])
  const handleRtcStatus=useCallback((status:'connecting'|'connected'|'disconnected'|'error',message?:string)=>{setRtcStatus(status);const denied=message?.includes('NotAllowedError')||message?.includes('PERMISSION_DENIED');setRtcError(status==='error'?(denied?'تم رفض إذن الميكروفون. اسمح للموقع باستخدام الميكروفون من إعدادات المتصفح ثم أعد المحاولة.':message??'AGORA_AUDIO_ERROR'):null);if(status==='error')setMicEnabled(false)},[])
  const toggleMicrophone=async()=>{
   if(micEnabled){setMicEnabled(false);return}

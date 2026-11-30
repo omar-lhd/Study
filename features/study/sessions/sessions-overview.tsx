@@ -76,8 +76,9 @@ export function SessionsOverview(){
  }),[rows])
  useEffect(()=>{
   let alive=true
-  setLoading(true);setError(null)
-  Promise.all([listMySharedSessions().catch(()=>[]),listMyStudyCommunities()]).then(async([sessions,communities])=>{
+  const initial=window.setTimeout(()=>{
+   setLoading(true);setError(null)
+   Promise.all([listMySharedSessions().catch(()=>[]),listMyStudyCommunities()]).then(async([sessions,communities])=>{
    const groupSessions=await Promise.all(communities.map(community=>listVisibleSharedStudySessions(community.id).catch(()=>[])))
    if(!alive)return
    const merged=new Map<string,Row>()
@@ -91,7 +92,8 @@ export function SessionsOverview(){
    setCommunityCount(communities.length)
   }).catch(e=>{if(alive)setError(e instanceof Error?e.message:'SESSION_LOAD_FAILED')})
    .finally(()=>{if(alive)setLoading(false)})
-  return()=>{alive=false}
+  },0)
+  return()=>{alive=false;window.clearTimeout(initial)}
  },[refresh])
  useEffect(()=>{
   const timer=window.setInterval(()=>setRefresh(v=>v+1),15000)

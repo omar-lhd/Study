@@ -17,12 +17,12 @@ export function ActiveSessionCount(){
     finally{setLoading(false)}
   },[])
   useEffect(()=>{
-    void refresh()
+    const initial=window.setTimeout(()=>void refresh(),0)
     const timer=window.setInterval(()=>void refresh(),15000)
     const handle=()=>{if(document.visibilityState==='visible')void refresh()}
     window.addEventListener('focus',handle)
     document.addEventListener('visibilitychange',handle)
-    return()=>{window.clearInterval(timer);window.removeEventListener('focus',handle);document.removeEventListener('visibilitychange',handle)}
+    return()=>{window.clearTimeout(initial);window.clearInterval(timer);window.removeEventListener('focus',handle);document.removeEventListener('visibilitychange',handle)}
   },[refresh])
   return <Card className="border-primary/20 bg-gradient-to-r from-primary/10 via-card/80 to-cyan-500/5">
     <Link href="/study" className="flex items-center gap-3">

@@ -174,10 +174,24 @@ export function SessionWhiteboard({sessionId,userId,onClose}:{sessionId:string;u
 
   useEffect(()=>{
     let alive=true
-    setLoading(true);setReady(false);setError(null)
-    void refreshBoard().catch(e=>{if(alive){setError(e instanceof Error?e.message:'WHITEBOARD_LOAD_FAILED');setLoading(false)}})
-    return()=>{alive=false}
+    const initial=window.setTimeout(()=>{
+      setLoading(true);setReady(false);setError(null)
+      void refreshBoard().catch(e=>{if(alive){setError(e instanceof Error?e.message:'WHITEBOARD_LOAD_FAILED');setLoading(false)}})
+    },0)
+    return()=>{alive=false;window.clearTimeout(initial)}
   },[refreshBoard])
+
+  const recoverRemoteOperations=useCallback(async()=>{
+    if(drawingRef.current){pendingRefreshRef.current=true;return}
+    const operations=await listSharedWhiteboardOperations(sessionId,pageIndex,operationCursorRef.current)
+    if(!operations.length)return
+    operationCursorRef.current=Math.max(operationCursorRef.current,...operations.map(operation=>Number(operation.sequence_id)||0))
+    for(const operation of operations){
+      if(operation.actor_id&&operation.actor_id!==userId)remoteActorsRef.current.set(operation.actor_id,operation.actor_id)
+    }
+    setRemoteContributorCount(remoteActorsRef.current.size)
+    await refreshBoard()
+  },[sessionId,pageIndex,userId,refreshBoard])
 
   useEffect(()=>{
     if(!userId)return
@@ -202,18 +216,6 @@ export function SessionWhiteboard({sessionId,userId,onClose}:{sessionId:string;u
       void setMyWhiteboardPresence(sessionId,false).catch(()=>{})
     }
   },[sessionId,userId])
-
-  const recoverRemoteOperations=useCallback(async()=>{
-    if(drawingRef.current){pendingRefreshRef.current=true;return}
-    const operations=await listSharedWhiteboardOperations(sessionId,pageIndex,operationCursorRef.current)
-    if(!operations.length)return
-    operationCursorRef.current=Math.max(operationCursorRef.current,...operations.map(operation=>Number(operation.sequence_id)||0))
-    for(const operation of operations){
-      if(operation.actor_id&&operation.actor_id!==userId)remoteActorsRef.current.set(operation.actor_id,operation.actor_id)
-    }
-    setRemoteContributorCount(remoteActorsRef.current.size)
-    await refreshBoard()
-  },[sessionId,pageIndex,userId,refreshBoard])
 
   useEffect(()=>subscribeSharedSessionRealtime(sessionId,()=>{
     if(drawingRef.current){pendingRefreshRef.current=true;return}
