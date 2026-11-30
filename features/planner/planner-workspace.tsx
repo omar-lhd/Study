@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { BookOpen, Check, CirclePlus, ClipboardCheck, LoaderCircle, Plus } from 'lucide-react'
+import { BookOpen, Check, CirclePlus, ClipboardCheck, LoaderCircle, Pencil, Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } 
 import { Input, Label, Select, Textarea } from '@/components/ui/field'
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 import { usePreferences } from '@/components/providers/preferences-provider'
-import { createPlannerItem, createSubject, loadPlanner, setPlannerItemCompleted, type AcademicSubject, type PlannerItem } from '@/lib/planner/service'
+import { createPlannerItem, createSubject, deletePlannerItem, deleteSubject, loadPlanner, setPlannerItemCompleted, updatePlannerItem, updateSubject, type AcademicSubject, type PlannerItem } from '@/lib/planner/service'
 import type { PlannerItemType } from '@/lib/planner/validation'
 
 function message(error: unknown) {
@@ -79,7 +79,7 @@ export function PlannerWorkspace({ section = 'overview' }: { section?: string })
       </header>
 
       {showSubjects ? <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label={copy.subjects}>
-        {subjects.map((subject) => <Card key={subject.id} variant="panel" className="flex items-center gap-3"><span className="size-3 rounded-full" style={{ backgroundColor: subject.color }} /><span className="font-medium">{subject.title}</span></Card>)}
+        {subjects.map((subject) => <Card key={subject.id} variant="panel" className="flex items-center gap-3"><span className="size-3 rounded-full" style={{ backgroundColor: subject.color }} /><span className="min-w-0 flex-1 truncate font-medium">{subject.title}</span><SubjectEditDialog subject={subject} position={subject.position} ar={ar} onSaved={() => void refresh()} /><DeleteRecordDialog ar={ar} label={subject.title} onDelete={() => deleteSubject(subject.id).then(() => { toast.success(ar ? 'تم حذف المادة.' : 'Subject deleted.'); refresh() })} /></Card>)}
         {!subjects.length && <Card className="sm:col-span-2 lg:col-span-3"><EmptyState icon={<BookOpen />} title={copy.emptySubjects} action={<SubjectDialog label={copy.addSubject} position={0} onCreated={() => void refresh()} ar={ar} />} /></Card>}
       </section> : null}
 
@@ -100,7 +100,7 @@ function PlannerRow({ item, ar, onChanged }: { item: PlannerItem; ar: boolean; o
   const completable = item.item_type === 'task' || item.item_type === 'homework'
   const due = item.due_at ? new Intl.DateTimeFormat(ar ? 'ar-EG' : 'en-US', { dateStyle: 'medium' }).format(new Date(item.due_at)) : null
   async function toggleCompletion() { setPending(true); try { await setPlannerItemCompleted(item, !item.completed_at); onChanged() } catch (error) { toast.error(message(error)); setPending(false) } }
-  return <li className="flex items-start gap-3 px-4 py-3"><span className="mt-2 size-2 shrink-0 rounded-full" style={{ backgroundColor: item.subject?.color ?? 'var(--color-muted-foreground)' }} /><div className="min-w-0 flex-1"><p className={item.completed_at ? 'font-medium text-muted-foreground line-through' : 'font-medium'}>{item.title}</p><p className="text-sm text-muted-foreground">{item.subject?.title ?? (ar ? 'بدون مادة' : 'No subject')}{due ? ` · ${due}` : ''}</p>{item.details ? <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">{item.details}</p> : null}</div>{completable ? <Button aria-label={ar ? (item.completed_at ? 'إعادة فتح المهمة' : 'إنهاء المهمة') : (item.completed_at ? 'Reopen task' : 'Complete task')} variant="outline" size="sm" disabled={pending} onClick={() => void toggleCompletion()}>{pending ? <LoaderCircle className="animate-spin" /> : item.completed_at ? (ar ? 'إعادة فتح' : 'Reopen') : <Check />}</Button> : <span className="rounded-full bg-secondary px-2 py-1 text-xs text-muted-foreground">{item.item_type}</span>}</li>
+  return <li className="flex items-start gap-3 px-4 py-3"><span className="mt-2 size-2 shrink-0 rounded-full" style={{ backgroundColor: item.subject?.color ?? 'var(--color-muted-foreground)' }} /><div className="min-w-0 flex-1"><p className={item.completed_at ? 'font-medium text-muted-foreground line-through' : 'font-medium'}>{item.title}</p><p className="text-sm text-muted-foreground">{item.subject?.title ?? (ar ? 'بدون مادة' : 'No subject')}{due ? ` · ${due}` : ''}</p>{item.details ? <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">{item.details}</p> : null}</div><div className="flex shrink-0 items-center gap-1">{completable ? <Button aria-label={ar ? (item.completed_at ? 'إعادة فتح المهمة' : 'إنهاء المهمة') : (item.completed_at ? 'Reopen task' : 'Complete task')} variant="outline" size="sm" disabled={pending} onClick={() => void toggleCompletion()}>{pending ? <LoaderCircle className="animate-spin" /> : item.completed_at ? (ar ? 'إعادة فتح' : 'Reopen') : <Check />}</Button> : <span className="rounded-full bg-secondary px-2 py-1 text-xs text-muted-foreground">{item.item_type}</span>}<PlannerItemEditDialog item={item} ar={ar} onSaved={onChanged} /><DeleteRecordDialog ar={ar} label={item.title} onDelete={() => deletePlannerItem(item.id).then(() => { toast.success(ar ? 'تم حذف العنصر.' : 'Item deleted.'); onChanged() })} /></div></li>
 }
 
 function SubjectDialog({ label, position, onCreated, ar }: { label: string; position: number; onCreated: () => void; ar: boolean }) {
@@ -113,4 +113,39 @@ function ItemDialog({ label, subjects, onCreated, ar }: { label: string; subject
   const [open, setOpen] = useState(false); const [pending, setPending] = useState(false)
   async function submit(form: FormData) { setPending(true); try { await createPlannerItem({ title: String(form.get('title') ?? ''), itemType: String(form.get('type') ?? 'task') as PlannerItemType, subjectId: String(form.get('subject') ?? '') || null, dueAt: String(form.get('due') ?? '') || null, details: String(form.get('details') ?? '') }); setOpen(false); onCreated() } catch (error) { toast.error(message(error)) } finally { setPending(false) } }
   return <Dialog open={open} onOpenChange={setOpen}><DialogTrigger asChild><Button size="sm"><Plus />{label}</Button></DialogTrigger><DialogContent><DialogTitle>{label}</DialogTitle><DialogDescription>{ar ? 'أضف مهمة، واجب، درس أو امتحان.' : 'Add a task, homework, lesson or exam.'}</DialogDescription><form action={submit} className="mt-5 space-y-4"><div><Label htmlFor="item-title">{ar ? 'العنوان' : 'Title'}</Label><Input id="item-title" name="title" required maxLength={180} autoFocus /></div><div><Label htmlFor="item-type">{ar ? 'النوع' : 'Type'}</Label><Select id="item-type" name="type" defaultValue="task"><option value="task">{ar ? 'مهمة' : 'Task'}</option><option value="homework">{ar ? 'واجب' : 'Homework'}</option><option value="lesson">{ar ? 'درس' : 'Lesson'}</option><option value="exam">{ar ? 'امتحان' : 'Exam'}</option></Select></div><div><Label htmlFor="item-subject">{ar ? 'المادة' : 'Subject'}</Label><Select id="item-subject" name="subject"><option value="">{ar ? 'بدون مادة' : 'No subject'}</option>{subjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.title}</option>)}</Select></div><div><Label htmlFor="item-due">{ar ? 'الموعد' : 'Due date'}</Label><Input id="item-due" name="due" type="datetime-local" /></div><div><Label htmlFor="item-details">{ar ? 'التفاصيل' : 'Details'}</Label><Textarea id="item-details" name="details" maxLength={5000} placeholder={ar ? 'ملاحظات أو تفاصيل إضافية (اختياري)' : 'Notes or extra details (optional)'} /></div><Button type="submit" disabled={pending}>{pending ? <LoaderCircle className="animate-spin" /> : <CirclePlus />}{ar ? 'حفظ' : 'Save'}</Button></form></DialogContent></Dialog>
+}
+
+function SubjectEditDialog({ subject, position, ar, onSaved }: { subject: AcademicSubject; position: number; ar: boolean; onSaved: () => void }) {
+  const [open, setOpen] = useState(false)
+  const [pending, setPending] = useState(false)
+  async function submit(form: FormData) {
+    setPending(true)
+    try {
+      await updateSubject(subject.id, { title: String(form.get('title') ?? ''), color: String(form.get('color') ?? subject.color), position })
+      setOpen(false); toast.success(ar ? 'تم تحديث المادة.' : 'Subject updated.'); onSaved()
+    } catch (error) { toast.error(message(error)) } finally { setPending(false) }
+  }
+  return <Dialog open={open} onOpenChange={setOpen}><DialogTrigger asChild><Button size="icon-sm" variant="ghost" aria-label={ar ? 'تعديل المادة' : 'Edit subject'}><Pencil /></Button></DialogTrigger><DialogContent><DialogTitle>{ar ? 'تعديل المادة' : 'Edit subject'}</DialogTitle><DialogDescription>{ar ? 'حدّث اسم المادة أو لونها.' : 'Update the subject name or colour.'}</DialogDescription><form action={submit} className="mt-5 space-y-4"><div><Label htmlFor={`subject-edit-${subject.id}`}>{ar ? 'اسم المادة' : 'Subject name'}</Label><Input id={`subject-edit-${subject.id}`} name="title" required maxLength={80} defaultValue={subject.title} /></div><div><Label htmlFor={`subject-color-edit-${subject.id}`}>{ar ? 'اللون' : 'Colour'}</Label><Input id={`subject-color-edit-${subject.id}`} name="color" type="color" defaultValue={subject.color} /></div><Button type="submit" disabled={pending}>{pending ? <LoaderCircle className="animate-spin" /> : <Pencil />}{ar ? 'حفظ التعديلات' : 'Save changes'}</Button></form></DialogContent></Dialog>
+}
+
+function PlannerItemEditDialog({ item, ar, onSaved }: { item: PlannerItem; ar: boolean; onSaved: () => void }) {
+  const [open, setOpen] = useState(false)
+  const [pending, setPending] = useState(false)
+  async function submit(form: FormData) {
+    setPending(true)
+    try {
+      const due = String(form.get('due') ?? '')
+      await updatePlannerItem(item.id, { title: String(form.get('title') ?? ''), itemType: String(form.get('type') ?? item.item_type) as PlannerItemType, subjectId: String(form.get('subject') ?? '') || null, dueAt: due || null, details: String(form.get('details') ?? '') })
+      setOpen(false); toast.success(ar ? 'تم تحديث العنصر.' : 'Item updated.'); onSaved()
+    } catch (error) { toast.error(message(error)) } finally { setPending(false) }
+  }
+  const dueLocal = item.due_at ? new Date(new Date(item.due_at).getTime() - new Date(item.due_at).getTimezoneOffset() * 60000).toISOString().slice(0,16) : ''
+  return <Dialog open={open} onOpenChange={setOpen}><DialogTrigger asChild><Button size="icon-sm" variant="ghost" aria-label={ar ? 'تعديل العنصر' : 'Edit item'}><Pencil /></Button></DialogTrigger><DialogContent><DialogTitle>{ar ? 'تعديل العنصر' : 'Edit item'}</DialogTitle><DialogDescription>{ar ? 'حدّث بيانات العنصر الدراسي.' : 'Update this academic item.'}</DialogDescription><form action={submit} className="mt-5 space-y-4"><div><Label htmlFor={`planner-edit-title-${item.id}`}>{ar ? 'العنوان' : 'Title'}</Label><Input id={`planner-edit-title-${item.id}`} name="title" required maxLength={180} defaultValue={item.title} /></div><div><Label htmlFor={`planner-edit-type-${item.id}`}>{ar ? 'النوع' : 'Type'}</Label><Select id={`planner-edit-type-${item.id}`} name="type" defaultValue={item.item_type}><option value="task">{ar ? 'مهمة' : 'Task'}</option><option value="homework">{ar ? 'واجب' : 'Homework'}</option><option value="lesson">{ar ? 'درس' : 'Lesson'}</option><option value="exam">{ar ? 'امتحان' : 'Exam'}</option></Select></div><div><Label htmlFor={`planner-edit-subject-${item.id}`}>{ar ? 'المادة' : 'Subject'}</Label><Select id={`planner-edit-subject-${item.id}`} name="subject" defaultValue={item.subject_id ?? ''}><option value="">{ar ? 'بدون مادة' : 'No subject'}</option></Select></div><div><Label htmlFor={`planner-edit-due-${item.id}`}>{ar ? 'الموعد' : 'Due date'}</Label><Input id={`planner-edit-due-${item.id}`} name="due" type="datetime-local" defaultValue={dueLocal} /></div><div><Label htmlFor={`planner-edit-details-${item.id}`}>{ar ? 'التفاصيل' : 'Details'}</Label><Textarea id={`planner-edit-details-${item.id}`} name="details" maxLength={5000} defaultValue={item.details} /></div><Button type="submit" disabled={pending}>{pending ? <LoaderCircle className="animate-spin" /> : <Pencil />}{ar ? 'حفظ التعديلات' : 'Save changes'}</Button></form></DialogContent></Dialog>
+}
+
+function DeleteRecordDialog({ ar, label, onDelete }: { ar: boolean; label: string; onDelete: () => Promise<unknown> }) {
+  const [open, setOpen] = useState(false)
+  const [pending, setPending] = useState(false)
+  async function confirm() { setPending(true); try { await onDelete(); setOpen(false) } catch (error) { toast.error(message(error)) } finally { setPending(false) } }
+  return <Dialog open={open} onOpenChange={setOpen}><DialogTrigger asChild><Button size="icon-sm" variant="ghost" aria-label={ar ? 'حذف' : 'Delete'}><Trash2 /></Button></DialogTrigger><DialogContent><DialogTitle>{ar ? 'تأكيد الحذف' : 'Confirm deletion'}</DialogTitle><DialogDescription>{ar ? `هل تريد حذف "${label}" نهائيًا؟` : `Permanently delete "${label}"?`}</DialogDescription><div className="mt-5 flex justify-end gap-2"><Button variant="outline" onClick={() => setOpen(false)}>{ar ? 'إلغاء' : 'Cancel'}</Button><Button variant="danger" disabled={pending} onClick={() => void confirm()}>{pending ? <LoaderCircle className="animate-spin" /> : <Trash2 />}{ar ? 'حذف' : 'Delete'}</Button></div></DialogContent></Dialog>
 }
