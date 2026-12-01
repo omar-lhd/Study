@@ -19,12 +19,12 @@ function dayKey(date: Date) {
   return new Intl.DateTimeFormat('en-CA', { timeZone: APP_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).format(date)
 }
 
-function startOfWeek(date: Date) {
+function startOfWeekKey(date: Date) {
   const key = dayKey(date)
   const [year = 1970, month = 1, day = 1] = key.split('-').map(Number)
   const utc = new Date(Date.UTC(year, month - 1, day, 12))
   utc.setUTCDate(utc.getUTCDate() - utc.getUTCDay())
-  return utc.getTime()
+  return utc.toISOString().slice(0, 10)
 }
 
 function formatMinutes(milliseconds: number, ar: boolean) {
@@ -65,7 +65,7 @@ export function TodayDashboard() {
   }, [])
 
   const today = dayKey(new Date(now))
-  const weekStart = startOfWeek(new Date(now))
+  const weekStart = startOfWeekKey(new Date(now))
   const upcoming = useMemo(() => items.filter(item => item.due_at && !item.completed_at).sort((a, b) => Date.parse(a.due_at ?? '') - Date.parse(b.due_at ?? '')), [items])
   const openTasks = items.filter(item => (item.item_type === 'task' || item.item_type === 'homework') && !item.completed_at)
   const completedTasks = items.filter(item => (item.item_type === 'task' || item.item_type === 'homework') && item.completed_at)
@@ -74,7 +74,7 @@ export function TodayDashboard() {
   const activeGoals = goals.filter(goal => !goal.completed_at)
   const activeShared = sharedSessions.filter(session => session.status === 'active' || session.status === 'paused')
   const activeLocal = sessions.sessions.filter(session => session.status === 'active' || session.status === 'paused')
-  const weeklySessions = sessions.sessions.filter(session => session.startedAt !== null && session.startedAt >= weekStart)
+  const weeklySessions = sessions.sessions.filter(session => session.startedAt !== null && dayKey(new Date(session.startedAt)) >= weekStart)
   const weeklyStudyMs = weeklySessions.reduce((total, session) => total + elapsedMs(session, now), 0)
   const weeklyCompleted = weeklySessions.filter(session => session.status === 'completed').length
   const recentItems = upcoming.slice(0, 5)
