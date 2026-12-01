@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
-import { ArrowLeft, MessageCircle, Plus, Search, Send, Users, RefreshCw, BookOpen, Paperclip, Mic, Square, Bell, BellOff, Pin, X, Camera, Sparkles } from 'lucide-react'
+import { ArrowLeft, MessageCircle, Plus, Search, Send, Users, BookOpen, Paperclip, Mic, Square, Bell, BellOff, Pin, X, Camera, Sparkles } from 'lucide-react'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Textarea } from '@/components/ui/field'
@@ -244,7 +244,7 @@ export function CloudChatsExperience() {
     } finally {
       setDataLoading(false)
     }
-  }, [session, t])
+  }, [session, t, setActiveId])
 
   // Async data loading is the external-system synchronization this effect exists for.
   // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -824,9 +824,12 @@ export function CloudChatsExperience() {
 
   useEffect(() => {
     if (!targetConversationId || !conversations.some(item => item.id === targetConversationId)) return
-    setActiveId(targetConversationId)
-    setMobileThreadOpen(true)
-  }, [targetConversationId, conversations])
+    const timer = window.setTimeout(() => {
+      setActiveId(targetConversationId)
+      setMobileThreadOpen(true)
+    }, 0)
+    return () => window.clearTimeout(timer)
+  }, [targetConversationId, conversations, setActiveId])
 
   useEffect(() => {
     if (!targetStoryId || openedTargetStoryRef.current === targetStoryId) return
@@ -834,7 +837,7 @@ export function CloudChatsExperience() {
     if (!story) return
     openedTargetStoryRef.current = targetStoryId
     void openStory(story)
-  }, [targetStoryId, stories])
+  }, [targetStoryId, stories, openStory])
 
   if (!session) return <EmptyState icon={<Users />} title={t('cloud.auth.signInRequiredTitle')} description={t('cloud.auth.signInRequiredDescription')} />
 
