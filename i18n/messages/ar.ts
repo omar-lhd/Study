@@ -142,13 +142,13 @@ export const ar = {
   'chats.reaction.like': 'تفاعل بإعجاب',
   'chats.reaction.likeRemove': 'شيل تفاعل الإعجاب',
   'chats.storage.error': 'مقدرناش نقرا أو نحفظ بيانات الشات على الجهاز ده.',
-  'chats.composer.disabled': 'الإرسال مش متاح لسه',
+  'chats.composer.disabled': 'افتح محادثة عشان تقدر تبعت رسالة',
 
   'study.title': 'المذاكرة',
   'study.description': 'جلسات فردية وجماعية وغرف مذاكرة مفتوحة.',
-  'study.workspace.title': 'جاي للجلسات لاحقًا',
+  'study.workspace.title': 'جلسات المذاكرة',
   'study.workspace.description':
-    'شات الجلسة والسبورة المشتركة والحضور المباشر مع صحابك حزم منفصلة جاية بعدين.',
+    'أنشئ جلسات فردية أو جماعية، وتعاون داخل الغرف المباشرة، واجمع ملاحظاتك وأهدافك الدراسية في مكان واحد.',
 
   'sessions.create': 'جلسة جديدة',
   'sessions.tab.active': 'الشغالة',
@@ -165,7 +165,7 @@ export const ar = {
   'sessions.loadError.description': 'مقدرناش نقرا الجلسات المحفوظة على الجهاز ده.',
   'sessions.writeError': 'آخر تعديلاتك ماتحفظتش على الجهاز ده. ممكن المساحة مليانة أو التخزين متقفل.',
   'sessions.localNotice':
-    'الجلسات بتتحفظ على الجهاز ده بس. المشاركة والحضور المباشر مع صحابك مش متاحين لسه.',
+    'جلسات المذاكرة الفردية بتتحفظ على الجهاز ده. الجلسات الجماعية بتتزامن مع حسابك لما تكون متصل بالإنترنت.',
   'sessions.card.enter': 'ادخل الغرفة',
   'sessions.card.details': 'افتح التفاصيل',
   'sessions.card.summary': 'شوف الملخص',
@@ -384,7 +384,7 @@ export const ar = {
   'notifications.type.achievements': 'الإنجازات',
   'notifications.type.prayer': 'إشعارات الصلاة',
   'notifications.preferences.note':
-    'التفضيلات دي مش مفعّلة لسه. هتشتغل مع نظام الإشعارات في حزمة لاحقة.',
+    'صندوق الإشعارات داخل التطبيق بيتحدّث طول ما Study مفتوح. إشعارات المتصفح محتاجة إذن ومش بتشتغل كإشعارات خلفية.',
 
   'settings.title': 'الإعدادات',
   'settings.description': 'خصّص التطبيق على مزاجك.',
@@ -598,7 +598,7 @@ export const ar = {
 
   'sessions.phase2.goals': 'أهداف الجلسة',
   'sessions.phase2.room.board': 'اللوحة البيضاء',
-  'sessions.phase2.room.boardUnavailable': 'اللوحة البيضاء المشتركة هتكون متاحة في تحديث لاحق.',
+  'sessions.phase2.room.boardUnavailable': 'تعذر تحميل السبورة المشتركة. تحقق من اتصالك وحاول مرة تانية.',
   'sessions.phase2.room.releaseSeat': 'إخلاء مقعد التحدث',
 
 } as const

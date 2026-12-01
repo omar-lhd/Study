@@ -144,13 +144,13 @@ export const en: Record<MessageKey, string> = {
   'chats.reaction.like': 'React with a like',
   'chats.reaction.likeRemove': 'Remove like reaction',
   'chats.storage.error': 'Local Chats data could not be saved or read on this device.',
-  'chats.composer.disabled': 'Sending is not available yet',
+  'chats.composer.disabled': 'Open a conversation to send a message',
 
   'study.title': 'Study',
   'study.description': 'Solo and group sessions, plus open study rooms.',
-  'study.workspace.title': 'Coming to sessions later',
+  'study.workspace.title': 'Your study sessions',
   'study.workspace.description':
-    'Session chat, a shared whiteboard and real-time attendance with friends are separate upcoming packages.',
+    'Create solo or shared sessions, collaborate in live rooms, and keep study notes and goals together.',
 
   'sessions.create': 'New session',
   'sessions.tab.active': 'Active',
@@ -167,7 +167,7 @@ export const en: Record<MessageKey, string> = {
   'sessions.loadError.description': 'Saved sessions could not be read on this device.',
   'sessions.writeError': 'Your latest changes could not be saved on this device. Storage may be full or blocked.',
   'sessions.localNotice':
-    'Sessions are saved on this device only. Sharing and live attendance with friends are not available yet.',
+    'Personal solo sessions are saved on this device. Shared sessions sync through your account when you are online.',
   'sessions.card.enter': 'Enter room',
   'sessions.card.details': 'Open details',
   'sessions.card.summary': 'View summary',
@@ -386,7 +386,7 @@ export const en: Record<MessageKey, string> = {
   'notifications.type.achievements': 'Achievements',
   'notifications.type.prayer': 'Prayer notifications',
   'notifications.preferences.note':
-    'These preferences are not active yet. They arrive with the notification system in a later package.',
+    'Your in-app inbox refreshes while Study is open. Browser alerts require permission and are not background push notifications.',
 
   'settings.title': 'Settings',
   'settings.description': 'Make the app yours.',
@@ -602,7 +602,7 @@ export const en: Record<MessageKey, string> = {
 
   'sessions.phase2.goals': 'Session goals',
   'sessions.phase2.room.board': 'Whiteboard',
-  'sessions.phase2.room.boardUnavailable': 'The shared whiteboard will be available in a later update.',
+  'sessions.phase2.room.boardUnavailable': 'The shared whiteboard could not be loaded. Check your connection and try again.',
   'sessions.phase2.room.releaseSeat': 'Release speaking seat',
 
 }

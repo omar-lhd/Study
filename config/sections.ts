@@ -17,7 +17,6 @@ export interface SectionDef {
   icon: LucideIcon
   titleKey: MessageKey
   descriptionKey: MessageKey
-  /** True only when the route provides persisted, user-facing behaviour. */
 }
 
 export const PLANNER_SECTIONS: SectionDef[] = [
