@@ -252,16 +252,41 @@ function PlannerItemEditDialog({ item, subjects, chapters, ar, onSaved }: { item
     setPending(true)
     try {
       const due = String(form.get('due') ?? '')
+      const remind = String(form.get('remind') ?? '')
       const chapterId = String(form.get('chapter') ?? '') || null
       const selectedSubjectId = String(form.get('subject') ?? '') || null
       const chapter = chapters.find(candidate => candidate.id === chapterId)
       if (chapter && selectedSubjectId && chapter.subject_id !== selectedSubjectId) throw new Error('CHAPTER_SUBJECT_MISMATCH')
-      await updatePlannerItem(item.id, { title: String(form.get('title') ?? ''), itemType: String(form.get('type') ?? item.item_type) as PlannerItemType, subjectId: chapter?.subject_id ?? selectedSubjectId, chapterId, dueAt: due || null, details: String(form.get('details') ?? ''), completedAt: item.completed_at })
+      await updatePlannerItem(item.id, {
+        title: String(form.get('title') ?? ''),
+        itemType: String(form.get('type') ?? item.item_type) as PlannerItemType,
+        subjectId: chapter?.subject_id ?? selectedSubjectId,
+        chapterId,
+        dueAt: due || null,
+        remindAt: remind || null,
+        priority: String(form.get('priority') ?? 'normal') as 'low' | 'normal' | 'high' | 'urgent',
+        category: String(form.get('category') ?? ''),
+        status: String(form.get('status') ?? 'pending') as 'pending' | 'in_progress' | 'completed',
+        details: String(form.get('details') ?? ''),
+        completedAt: item.completed_at,
+      })
       setOpen(false); toast.success(ar ? 'تم تحديث العنصر.' : 'Item updated.'); onSaved()
     } catch (error) { toast.error(message(error, ar)) } finally { setPending(false) }
   }
-  const dueLocal = item.due_at ? new Date(new Date(item.due_at).getTime() - new Date(item.due_at).getTimezoneOffset() * 60000).toISOString().slice(0,16) : ''
-  return <Dialog open={open} onOpenChange={setOpen}><DialogTrigger asChild><Button size="sm" variant="ghost" aria-label={ar ? 'تعديل العنصر' : 'Edit item'}><Pencil /></Button></DialogTrigger><DialogContent><DialogTitle>{ar ? 'تعديل العنصر' : 'Edit item'}</DialogTitle><DialogDescription>{ar ? 'حدّث بيانات العنصر الدراسي.' : 'Update this academic item.'}</DialogDescription><form action={submit} className="mt-5 space-y-4"><div><Label htmlFor={`planner-edit-title-${item.id}`}>{ar ? 'العنوان' : 'Title'}</Label><Input id={`planner-edit-title-${item.id}`} name="title" required maxLength={180} defaultValue={item.title} /></div><div><Label htmlFor={`planner-edit-type-${item.id}`}>{ar ? 'النوع' : 'Type'}</Label><Select id={`planner-edit-type-${item.id}`} name="type" defaultValue={item.item_type}><option value="task">{ar ? 'مهمة' : 'Task'}</option><option value="homework">{ar ? 'واجب' : 'Homework'}</option><option value="lesson">{ar ? 'درس' : 'Lesson'}</option><option value="exam">{ar ? 'امتحان' : 'Exam'}</option></Select></div><div><Label htmlFor={`planner-edit-subject-${item.id}`}>{ar ? 'المادة' : 'Subject'}</Label><Select id={`planner-edit-subject-${item.id}`} name="subject" defaultValue={item.subject_id ?? ''}><option value="">{ar ? 'بدون مادة' : 'No subject'}</option>{subjects.map(subject => <option key={subject.id} value={subject.id}>{subject.title}</option>)}</Select></div><div><Label htmlFor={`planner-edit-chapter-${item.id}`}>{ar ? 'الفصل' : 'Chapter'}</Label><Select id={`planner-edit-chapter-${item.id}`} name="chapter" defaultValue={item.chapter_id ?? ''}><option value="">{ar ? 'بدون فصل' : 'No chapter'}</option>{chapters.map(chapter => <option key={chapter.id} value={chapter.id}>{subjects.find(subject => subject.id === chapter.subject_id)?.title} · {chapter.title}</option>)}</Select></div><div><Label htmlFor={`planner-edit-due-${item.id}`}>{ar ? 'الموعد' : 'Due date'}</Label><Input id={`planner-edit-due-${item.id}`} name="due" type="datetime-local" defaultValue={dueLocal} /></div><div><Label htmlFor={`planner-edit-details-${item.id}`}>{ar ? 'التفاصيل' : 'Details'}</Label><Textarea id={`planner-edit-details-${item.id}`} name="details" maxLength={5000} defaultValue={item.details} /></div><Button type="submit" disabled={pending}>{pending ? <LoaderCircle className="animate-spin" /> : <Pencil />}{ar ? 'حفظ التعديلات' : 'Save changes'}</Button></form></DialogContent></Dialog>
+  const localValue = (value: string | null) => value ? new Date(new Date(value).getTime() - new Date(value).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : ''
+  return <Dialog open={open} onOpenChange={setOpen}><DialogTrigger asChild><Button size="sm" variant="ghost" aria-label={ar ? 'تعديل العنصر' : 'Edit item'}><Pencil /></Button></DialogTrigger><DialogContent><DialogTitle>{ar ? 'تعديل العنصر' : 'Edit item'}</DialogTitle><DialogDescription>{ar ? 'حدّث بيانات العنصر الدراسي.' : 'Update this academic item.'}</DialogDescription><form action={submit} className="mt-5 space-y-4">
+    <div><Label htmlFor={`planner-edit-title-${item.id}`}>{ar ? 'العنوان' : 'Title'}</Label><Input id={`planner-edit-title-${item.id}`} name="title" required maxLength={180} defaultValue={item.title} /></div>
+    <div><Label htmlFor={`planner-edit-type-${item.id}`}>{ar ? 'النوع' : 'Type'}</Label><Select id={`planner-edit-type-${item.id}`} name="type" defaultValue={item.item_type}><option value="task">{ar ? 'مهمة' : 'Task'}</option><option value="homework">{ar ? 'واجب' : 'Homework'}</option><option value="lesson">{ar ? 'درس' : 'Lesson'}</option><option value="exam">{ar ? 'امتحان' : 'Exam'}</option></Select></div>
+    <div><Label htmlFor={`planner-edit-subject-${item.id}`}>{ar ? 'المادة' : 'Subject'}</Label><Select id={`planner-edit-subject-${item.id}`} name="subject" defaultValue={item.subject_id ?? ''}><option value="">{ar ? 'بدون مادة' : 'No subject'}</option>{subjects.map(subject => <option key={subject.id} value={subject.id}>{subject.title}</option>)}</Select></div>
+    <div><Label htmlFor={`planner-edit-chapter-${item.id}`}>{ar ? 'الفصل' : 'Chapter'}</Label><Select id={`planner-edit-chapter-${item.id}`} name="chapter" defaultValue={item.chapter_id ?? ''}><option value="">{ar ? 'بدون فصل' : 'No chapter'}</option>{chapters.map(chapter => <option key={chapter.id} value={chapter.id}>{subjects.find(subject => subject.id === chapter.subject_id)?.title} · {chapter.title}</option>)}</Select></div>
+    <div><Label htmlFor={`planner-edit-status-${item.id}`}>{ar ? 'الحالة' : 'Status'}</Label><Select id={`planner-edit-status-${item.id}`} name="status" defaultValue={item.status}><option value="pending">{ar ? 'قيد الانتظار' : 'Pending'}</option><option value="in_progress">{ar ? 'قيد التنفيذ' : 'In progress'}</option><option value="completed">{ar ? 'مكتمل' : 'Completed'}</option></Select></div>
+    <div><Label htmlFor={`planner-edit-priority-${item.id}`}>{ar ? 'الأولوية' : 'Priority'}</Label><Select id={`planner-edit-priority-${item.id}`} name="priority" defaultValue={item.priority}><option value="low">{ar ? 'منخفضة' : 'Low'}</option><option value="normal">{ar ? 'عادية' : 'Normal'}</option><option value="high">{ar ? 'مرتفعة' : 'High'}</option><option value="urgent">{ar ? 'عاجلة' : 'Urgent'}</option></Select></div>
+    <div><Label htmlFor={`planner-edit-category-${item.id}`}>{ar ? 'التصنيف' : 'Category'}</Label><Input id={`planner-edit-category-${item.id}`} name="category" maxLength={60} defaultValue={item.category} /></div>
+    <div><Label htmlFor={`planner-edit-due-${item.id}`}>{ar ? 'موعد الاستحقاق' : 'Due date'}</Label><Input id={`planner-edit-due-${item.id}`} name="due" type="datetime-local" defaultValue={localValue(item.due_at)} /></div>
+    <div><Label htmlFor={`planner-edit-remind-${item.id}`}>{ar ? 'وقت التذكير (أثناء فتح التطبيق)' : 'Reminder (while the app is open)'}</Label><Input id={`planner-edit-remind-${item.id}`} name="remind" type="datetime-local" defaultValue={localValue(item.remind_at)} /></div>
+    <div><Label htmlFor={`planner-edit-details-${item.id}`}>{ar ? 'التفاصيل' : 'Details'}</Label><Textarea id={`planner-edit-details-${item.id}`} name="details" maxLength={5000} defaultValue={item.details} /></div>
+    <Button type="submit" disabled={pending}>{pending ? <LoaderCircle className="animate-spin" /> : <Pencil />}{ar ? 'حفظ التعديلات' : 'Save changes'}</Button>
+  </form></DialogContent></Dialog>
 }
 
 function DeleteRecordDialog({ ar, label, onDelete }: { ar: boolean; label: string; onDelete: () => Promise<unknown> }) {
