@@ -1,14 +1,7 @@
 import {
-  BookMarked,
-  BookOpen,
-  CalendarCheck,
-  CalendarClock,
-  CalendarDays,
-  Flag,
-  GraduationCap,
-  Languages,
-  Palette,
-  type LucideIcon,
+  BellRing, BookMarked, BookOpen, CalendarCheck, CalendarClock, CalendarDays,
+  Camera, Flag, GraduationCap, HandHelping, Languages, Lock, Moon, Palette,
+  Smartphone, Swords, UserCog, UserRoundCheck, Users, Volume2, type LucideIcon,
 } from 'lucide-react'
 import type { MessageKey } from '@/i18n/config'
 
@@ -17,6 +10,7 @@ export interface SectionDef {
   icon: LucideIcon
   titleKey: MessageKey
   descriptionKey: MessageKey
+  implemented?: boolean
 }
 
 export const PLANNER_SECTIONS: SectionDef[] = [
@@ -26,20 +20,27 @@ export const PLANNER_SECTIONS: SectionDef[] = [
   { slug: 'exams', icon: Flag, titleKey: 'planner.exams', descriptionKey: 'planner.exams.description' },
   { slug: 'schedule', icon: CalendarClock, titleKey: 'planner.schedule', descriptionKey: 'planner.schedule.description' },
   { slug: 'calendar', icon: CalendarDays, titleKey: 'planner.calendar', descriptionKey: 'planner.calendar.description' },
-  { slug: 'goals', icon: BookMarked, titleKey: 'planner.goals', descriptionKey: 'planner.goals.description' },
+  { slug: 'goals', icon: BookMarked, titleKey: 'planner.goals', descriptionKey: 'planner.goals.description', implemented: true },
 ]
 
-/**
- * Community destinations without a complete backend-backed workflow are intentionally
- * not exposed. Member discovery and conversations remain available through Chats.
- */
-export const COMMUNITY_SECTIONS: SectionDef[] = []
+export const COMMUNITY_SECTIONS: SectionDef[] = [
+  { slug: 'friends', icon: UserRoundCheck, titleKey: 'community.friends', descriptionKey: 'community.friends.description' },
+  { slug: 'stories', icon: Camera, titleKey: 'community.stories', descriptionKey: 'community.stories.description' },
+  { slug: 'activity', icon: Users, titleKey: 'community.activity', descriptionKey: 'community.activity.description' },
+  { slug: 'challenges', icon: Swords, titleKey: 'community.challenges', descriptionKey: 'community.challenges.description' },
+  { slug: 'help', icon: HandHelping, titleKey: 'community.help', descriptionKey: 'community.help.description' },
+]
 
-/** Only language and appearance currently have persisted, app-wide effects. */
 export const SETTINGS_SECTIONS: SectionDef[] = [
-  { slug: 'language', icon: Languages, titleKey: 'settings.language', descriptionKey: 'settings.language.description' },
-  { slug: 'appearance', icon: Palette, titleKey: 'settings.appearance', descriptionKey: 'settings.appearance.description' },
+  { slug: 'language', icon: Languages, titleKey: 'settings.language', descriptionKey: 'settings.language.description', implemented: true },
+  { slug: 'appearance', icon: Palette, titleKey: 'settings.appearance', descriptionKey: 'settings.appearance.description', implemented: true },
+  { slug: 'account', icon: UserCog, titleKey: 'settings.account', descriptionKey: 'settings.account.description' },
+  { slug: 'privacy', icon: Lock, titleKey: 'settings.privacy', descriptionKey: 'settings.privacy.description' },
+  { slug: 'notifications', icon: BellRing, titleKey: 'settings.notifications', descriptionKey: 'settings.notifications.description' },
+  { slug: 'sound', icon: Volume2, titleKey: 'settings.sound', descriptionKey: 'settings.sound.description' },
+  { slug: 'devices', icon: Smartphone, titleKey: 'settings.devices', descriptionKey: 'settings.devices.description' },
+  { slug: 'focus', icon: Moon, titleKey: 'settings.focus', descriptionKey: 'settings.focus.description' },
+  { slug: 'groups', icon: Users, titleKey: 'settings.groups', descriptionKey: 'settings.groups.description' },
 ]
 
-/** Identity editing is provided on the profile overview; no placeholder subroutes are exposed. */
 export const PROFILE_SECTIONS: SectionDef[] = []
