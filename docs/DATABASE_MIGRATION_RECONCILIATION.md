@@ -24,9 +24,9 @@ The hosted ledger contains 45 applied migrations, ending at `20261127151514`. Th
 
 ## Missing baseline
 
-The earliest tracked Phase 1 migration alters `public.profiles` and relies on the initial tables `profiles`, `study_groups`, `group_members` and `invite_codes`. No repository migration creates that initial schema.
+The earliest tracked Phase 1 migration alters `public.profiles` and relies on the initial tables `profiles`, `study_groups`, `group_members` and `invite_codes`. No hosted migration creates that original schema. A local-only bootstrap was reconstructed from read-only catalog metadata and saved as `supabase/local-bootstrap.sql`; it is deliberately outside `supabase/migrations` so it cannot be applied to the hosted project.
 
-A disposable local Supabase stack was started through GitHub Actions after adding `supabase/config.toml`. The startup migration pass failed with `relation "public.profiles" does not exist`; the database reset and schema lint steps were therefore not reached. The initial attempt also exposed and corrected a migration ordering issue: the Phase 1 identity migration must precede the member-avatar Storage migration.
+The first disposable-stack attempt exposed a migration ordering issue and the Phase 1 identity migration was moved to the exact hosted ledger version, before member-avatar Storage. A subsequent full-stack startup then confirmed the missing initial `public.profiles` baseline. CI is now being changed to start only the local database, apply the local-only bootstrap, and then run the complete tracked migration chain. This remains a disposable local test; it does not connect to or modify the hosted project.
 
 ## Required before any hosted migration
 

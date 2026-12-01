@@ -24,3 +24,23 @@ jobs:
         if: always()
       - run: pnpm build
         if: always()
+
+  database-migrations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Start isolated local database only
+        run: supabase db start
+      - name: Bootstrap original schema in disposable local database
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/local-bootstrap.sql
+      - name: Apply all tracked migrations to the disposable database
+        run: supabase migration up --local
+      - name: Lint local database schema
+        run: supabase db lint --local
+      - name: Stop local Supabase stack
+        if: always()
+        run: supabase stop --no-backup || true
