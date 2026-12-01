@@ -8,9 +8,13 @@ import { Card } from '@/components/ui/card'
 import { PageHeader } from '@/components/ui/headers'
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { useT } from '@/components/providers/preferences-provider'
+import { usePreferences, useT } from '@/components/providers/preferences-provider'
 import type { MessageKey } from '@/i18n/messages/ar'
-import { useNow, useSessionFormatters, type SharedSessionSnapshot, listMySharedSessions, listMyStudyCommunities, listVisibleSharedStudySessions } from './use-sessions'
+import { useNow, useSessionFormatters, listMySharedSessions, listMyStudyCommunities, listVisibleSharedStudySessions, useSessions } from './use-sessions'
+import { sessionsStore } from './use-sessions'
+import { CreateSessionDialog } from './create-session-dialog'
+import { SessionCard as SoloSessionCard } from './session-card'
+import { groupSessions } from '@/lib/sessions/logic'
 import { SharedSessionCreateDialog } from './shared-session-create-dialog'
 import { cn } from '@/lib/utils'
 
@@ -61,14 +65,18 @@ function SessionCard({row,onOpen,now}:{row:Row;onOpen:(id:string)=>void;now:numb
 }
 
 export function SessionsOverview(){
- const t=useT();const router=useRouter()
+ const t=useT();const router=useRouter();const {locale}=usePreferences();const ar=locale==='ar'
+ const personal=useSessions()
+ const [personalTab,setPersonalTab]=useState<Group>('active')
+ const [soloCreateOpen,setSoloCreateOpen]=useState(false)
+ const personalGroups=useMemo(()=>groupSessions(personal.sessions),[personal.sessions])
  const [rows,setRows]=useState<Row[]>([])
  const [tab,setTab]=useState<Group>('active')
  const [loading,setLoading]=useState(true)
  const [error,setError]=useState<string|null>(null)
  const [refresh,setRefresh]=useState(0)
  const [communityCount,setCommunityCount]=useState(0)
- const now=useNow(1000,rows.some(r=>r.status==='active'))
+ const now=useNow(1000,rows.some(r=>r.status==='active')||personal.sessions.some(session=>session.status==='active'))
  const groups=useMemo(()=>({
   active:rows.filter(r=>r.status==='active'||r.status==='paused'),
   upcoming:rows.filter(r=>r.status==='scheduled'),
@@ -99,9 +107,16 @@ export function SessionsOverview(){
   return()=>{window.clearInterval(timer);window.removeEventListener('focus',handle);document.removeEventListener('visibilitychange',handle)}
  },[])
  const grouped=groups[tab]
+ const personalRows=personalGroups[personalTab]
  const trigger=<Button onClick={()=>{}}><Plus className="size-4"/>{t('sessions.create')}</Button>
  return <div className="space-y-5">
   <PageHeader title={t('study.title')} description={t('study.description')} actions={<div className="flex items-center gap-2"><Button variant="outline" size="sm" className="size-10 px-0" aria-label="تحديث الجلسات" onClick={()=>{setLoading(true);setError(null);setRefresh(v=>v+1)}}><RefreshCw className={cn('size-4',loading&&'animate-spin')}/></Button><SharedSessionCreateDialog trigger={trigger}/></div>}/>
+  <section className="space-y-3">
+   <div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-semibold">{ar?'جلساتك الشخصية':'Your personal sessions'}</h2><p className="text-xs text-muted-foreground">{ar?'جلسات خاصة محفوظة على هذا الجهاز، بدون صوت أو مشاركة بيانات.':'Private sessions saved on this device, without voice or shared data.'}</p></div><Button size="sm" variant="outline" onClick={()=>setSoloCreateOpen(true)}><Plus className="size-4"/>{ar?'جلسة شخصية جديدة':'New personal session'}</Button></div>
+   <div className="flex flex-wrap gap-2" role="group" aria-label={ar?'تصفية الجلسات الشخصية':'Filter personal sessions'}>{(['active','upcoming','completed'] as Group[]).map(value=><button key={value} type="button" onClick={()=>setPersonalTab(value)} aria-pressed={personalTab===value} className={cn('rounded-lg border px-3 py-2 text-xs font-medium',personalTab===value?'border-primary bg-primary/10 text-primary':'border-border text-muted-foreground')}>{ar?(value==='active'?'نشطة':value==='upcoming'?'قادمة':'السجل'):(value==='active'?'Active':value==='upcoming'?'Upcoming':'History')} · {personalGroups[value].length}</button>)}</div>
+   {personal.status==='loading'?<Card><LoadingState label={ar?'جاري تحميل جلساتك':'Loading personal sessions'}/></Card>:personalRows.length?<ul className="grid gap-3 md:grid-cols-2">{personalRows.map(session=><li key={session.id}><SoloSessionCard session={session} now={now}/></li>)}</ul>:<Card><EmptyState icon={<Timer/>} title={ar?(personalTab==='active'?'مفيش جلسات نشطة':personalTab==='upcoming'?'مفيش جلسات مجدولة':'لسه مفيش سجل جلسات'):(personalTab==='active'?'No active personal sessions':personalTab==='upcoming'?'No scheduled personal sessions':'No session history')} description={ar?'ابدأ جلسة شخصية لمتابعة وقت المذاكرة وأهدافك وملاحظاتك.':'Start a personal session to track study time, goals and notes.'} action={personalTab!=='completed'?<Button variant="outline" onClick={()=>setSoloCreateOpen(true)}><Plus className="size-4"/>{ar?'إنشاء جلسة':'Create session'}</Button>:undefined}/></Card>}
+   <CreateSessionDialog open={soloCreateOpen} onOpenChange={setSoloCreateOpen} onCreated={session=>router.push('/study/sessions/'+session.id)}/>
+  </section>
   <Card variant="panel" className="overflow-hidden border-primary/20 bg-gradient-to-br from-primary/10 via-card/70 to-cyan-500/5">
    <div className="flex flex-wrap items-center justify-between gap-3">
     <div className="flex items-center gap-3"><span className="grid size-11 place-items-center rounded-2xl bg-primary/15 text-primary"><Users className="size-5"/></span><div><p className="font-semibold">{t('sessions.phase2.live')}</p><p className="text-xs text-muted-foreground">{communityCount} · {t('sessions.phase2.community')}</p></div></div>
