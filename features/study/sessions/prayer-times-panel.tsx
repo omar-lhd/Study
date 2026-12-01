@@ -98,17 +98,20 @@ export function PrayerTimesPanel({ onPrayerReached, allowAutoPause = true, share
   const triggeredRef = useRef(new Set<string>())
 
   useEffect(() => {
-    try {
-      const raw = window.localStorage.getItem(STORAGE_KEY)
-      if (raw) {
-        const saved = JSON.parse(raw) as Partial<PrayerSettings>
-        const next = { ...DEFAULTS, ...saved }
-        setSettings(next)
-        setDraftCity(next.city)
-        setDraftCountry(next.country)
-        setDraftMethod(String(next.method))
-      }
-    } catch { /* Use safe defaults when local preferences are unavailable. */ }
+    const timer = window.setTimeout(() => {
+      try {
+        const raw = window.localStorage.getItem(STORAGE_KEY)
+        if (raw) {
+          const saved = JSON.parse(raw) as Partial<PrayerSettings>
+          const next = { ...DEFAULTS, ...saved }
+          setSettings(next)
+          setDraftCity(next.city)
+          setDraftCountry(next.country)
+          setDraftMethod(String(next.method))
+        }
+      } catch { /* Use safe defaults when local preferences are unavailable. */ }
+    }, 0)
+    return () => window.clearTimeout(timer)
   }, [])
 
   useEffect(() => {
@@ -158,9 +161,9 @@ export function PrayerTimesPanel({ onPrayerReached, allowAutoPause = true, share
         if (alive) setLoading(false)
       }
     }
-    void load()
+    const initial = window.setTimeout(() => void load(), 0)
     const refresh = window.setInterval(() => void load(), 6 * 60 * 60 * 1000)
-    return () => { alive = false; window.clearInterval(refresh) }
+    return () => { alive = false; window.clearTimeout(initial); window.clearInterval(refresh) }
   }, [settings, timezone, ar])
 
   useEffect(() => {
