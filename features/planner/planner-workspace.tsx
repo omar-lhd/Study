@@ -50,27 +50,6 @@ export function PlannerWorkspace({ section = 'overview' }: { section?: string })
     return () => window.clearTimeout(initial)
   }, [])
 
-  useEffect(() => {
-    const checkReminders = () => {
-      const now = Date.now()
-      for (const item of items) {
-        if (!item.remind_at || item.status === 'completed' || Date.parse(item.remind_at) > now) continue
-        const key = `psc:planner-reminder:${item.id}:${item.remind_at}`
-        try {
-          if (window.localStorage.getItem(key)) continue
-          toast.info(ar ? `تذكير: ${item.title}` : `Reminder: ${item.title}`)
-          if ('Notification' in window && Notification.permission === 'granted') {
-            try { new Notification(ar ? 'تذكير دراسي' : 'Study reminder', { body: item.title }) } catch { /* browser notification may be unavailable */ }
-          }
-          window.localStorage.setItem(key, '1')
-        } catch { /* Keep the in-app reminder usable if storage is blocked. */ }
-      }
-    }
-    checkReminders()
-    const timer = window.setInterval(checkReminders, 30_000)
-    return () => window.clearInterval(timer)
-  }, [items, ar])
-
   const sectionTypes: Record<string, PlannerItemType[]> = {
     lessons: ['lesson'],
     tasks: ['task', 'homework'],
