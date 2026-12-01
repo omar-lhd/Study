@@ -32,7 +32,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.0.0
       - name: Hold migrations until the local baseline is bootstrapped
         run: |
           mv supabase/migrations "$RUNNER_TEMP/study-migrations"
@@ -47,9 +47,9 @@ jobs:
           rm -rf supabase/migrations
           mv "$RUNNER_TEMP/study-migrations" supabase/migrations
       - name: Apply all tracked migrations to the disposable database
-        run: supabase migration up --local
+        run: supabase migration up
       - name: Lint local database schema
-        run: supabase db lint --local
+        run: supabase db lint
       - name: Stop local Supabase stack
         if: always()
         run: supabase stop --no-backup || true
