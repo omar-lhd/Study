@@ -1,5 +1,6 @@
 import {
   buildSession,
+  cancelSession,
   endSession,
   pauseSession,
   reconcile,
@@ -114,6 +115,7 @@ export function createSessionsStore(repository: SessionsRepository) {
     pause: (id: string) => replace(id, pauseSession),
     resume: (id: string) => replace(id, resumeSession),
     end: (id: string) => replace(id, endSession),
+    cancel: (id: string) => replace(id, cancelSession),
     reconcile: (id: string) => replace(id, reconcile),
     toggleGoal: (id: string, goalId: string) => replace(id, (session, now) => toggleGoal(session, goalId, now)),
     setNotes: (id: string, notes: string) => replace(id, (session, now) => setNotes(session, notes, now)),
