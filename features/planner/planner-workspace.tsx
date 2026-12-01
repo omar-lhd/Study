@@ -194,9 +194,42 @@ function SubjectDialog({ label, position, onCreated, ar }: { label: string; posi
 }
 
 function ItemDialog({ label, subjects, chapters, onCreated, ar }: { label: string; subjects: AcademicSubject[]; chapters: AcademicChapter[]; onCreated: () => void; ar: boolean }) {
-  const [open, setOpen] = useState(false); const [pending, setPending] = useState(false)
-  async function submit(form: FormData) { setPending(true); try { const chapterId = String(form.get('chapter') ?? '') || null; const selectedSubjectId = String(form.get('subject') ?? '') || null; const chapter = chapters.find(item => item.id === chapterId); if (chapter && selectedSubjectId && chapter.subject_id !== selectedSubjectId) throw new Error('CHAPTER_SUBJECT_MISMATCH'); await createPlannerItem({ title: String(form.get('title') ?? ''), itemType: String(form.get('type') ?? 'task') as PlannerItemType, subjectId: chapter?.subject_id ?? selectedSubjectId, chapterId, dueAt: String(form.get('due') ?? '') || null, details: String(form.get('details') ?? '') }); setOpen(false); onCreated() } catch (error) { toast.error(message(error, ar)) } finally { setPending(false) } }
-  return <Dialog open={open} onOpenChange={setOpen}><DialogTrigger asChild><Button size="sm"><Plus />{label}</Button></DialogTrigger><DialogContent><DialogTitle>{label}</DialogTitle><DialogDescription>{ar ? 'أضف مهمة، واجب، درس أو امتحان.' : 'Add a task, homework, lesson or exam.'}</DialogDescription><form action={submit} className="mt-5 space-y-4"><div><Label htmlFor="item-title">{ar ? 'العنوان' : 'Title'}</Label><Input id="item-title" name="title" required maxLength={180} autoFocus /></div><div><Label htmlFor="item-type">{ar ? 'النوع' : 'Type'}</Label><Select id="item-type" name="type" defaultValue="task"><option value="task">{ar ? 'مهمة' : 'Task'}</option><option value="homework">{ar ? 'واجب' : 'Homework'}</option><option value="lesson">{ar ? 'درس' : 'Lesson'}</option><option value="exam">{ar ? 'امتحان' : 'Exam'}</option></Select></div><div><Label htmlFor="item-subject">{ar ? 'المادة' : 'Subject'}</Label><Select id="item-subject" name="subject"><option value="">{ar ? 'بدون مادة' : 'No subject'}</option>{subjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.title}</option>)}</Select></div><div><Label htmlFor="item-chapter">{ar ? 'الفصل' : 'Chapter'}</Label><Select id="item-chapter" name="chapter"><option value="">{ar ? 'بدون فصل' : 'No chapter'}</option>{chapters.map(chapter => <option key={chapter.id} value={chapter.id}>{subjects.find(subject => subject.id === chapter.subject_id)?.title} · {chapter.title}</option>)}</Select></div><div><Label htmlFor="item-due">{ar ? 'الموعد' : 'Due date'}</Label><Input id="item-due" name="due" type="datetime-local" /></div><div><Label htmlFor="item-details">{ar ? 'التفاصيل' : 'Details'}</Label><Textarea id="item-details" name="details" maxLength={5000} placeholder={ar ? 'ملاحظات أو تفاصيل إضافية (اختياري)' : 'Notes or extra details (optional)'} /></div><Button type="submit" disabled={pending}>{pending ? <LoaderCircle className="animate-spin" /> : <CirclePlus />}{ar ? 'حفظ' : 'Save'}</Button></form></DialogContent></Dialog>
+  const [open, setOpen] = useState(false)
+  const [pending, setPending] = useState(false)
+  async function submit(form: FormData) {
+    setPending(true)
+    try {
+      const chapterId = String(form.get('chapter') ?? '') || null
+      const selectedSubjectId = String(form.get('subject') ?? '') || null
+      const chapter = chapters.find(item => item.id === chapterId)
+      if (chapter && selectedSubjectId && chapter.subject_id !== selectedSubjectId) throw new Error('CHAPTER_SUBJECT_MISMATCH')
+      await createPlannerItem({
+        title: String(form.get('title') ?? ''),
+        itemType: String(form.get('type') ?? 'task') as PlannerItemType,
+        subjectId: chapter?.subject_id ?? selectedSubjectId,
+        chapterId,
+        dueAt: String(form.get('due') ?? '') || null,
+        remindAt: String(form.get('remind') ?? '') || null,
+        priority: String(form.get('priority') ?? 'normal') as 'low' | 'normal' | 'high' | 'urgent',
+        category: String(form.get('category') ?? ''),
+        details: String(form.get('details') ?? ''),
+      })
+      setOpen(false)
+      onCreated()
+    } catch (error) { toast.error(message(error, ar)) } finally { setPending(false) }
+  }
+  return <Dialog open={open} onOpenChange={setOpen}><DialogTrigger asChild><Button size="sm"><Plus />{label}</Button></DialogTrigger><DialogContent><DialogTitle>{label}</DialogTitle><DialogDescription>{ar ? 'أضف مهمة، واجب، درس أو امتحان.' : 'Add a task, homework, lesson or exam.'}</DialogDescription><form action={submit} className="mt-5 space-y-4">
+    <div><Label htmlFor="item-title">{ar ? 'العنوان' : 'Title'}</Label><Input id="item-title" name="title" required maxLength={180} autoFocus /></div>
+    <div><Label htmlFor="item-type">{ar ? 'النوع' : 'Type'}</Label><Select id="item-type" name="type" defaultValue="task"><option value="task">{ar ? 'مهمة' : 'Task'}</option><option value="homework">{ar ? 'واجب' : 'Homework'}</option><option value="lesson">{ar ? 'درس' : 'Lesson'}</option><option value="exam">{ar ? 'امتحان' : 'Exam'}</option></Select></div>
+    <div><Label htmlFor="item-subject">{ar ? 'المادة' : 'Subject'}</Label><Select id="item-subject" name="subject"><option value="">{ar ? 'بدون مادة' : 'No subject'}</option>{subjects.map(subject => <option key={subject.id} value={subject.id}>{subject.title}</option>)}</Select></div>
+    <div><Label htmlFor="item-chapter">{ar ? 'الفصل' : 'Chapter'}</Label><Select id="item-chapter" name="chapter"><option value="">{ar ? 'بدون فصل' : 'No chapter'}</option>{chapters.map(chapter => <option key={chapter.id} value={chapter.id}>{subjects.find(subject => subject.id === chapter.subject_id)?.title} · {chapter.title}</option>)}</Select></div>
+    <div><Label htmlFor="item-category">{ar ? 'التصنيف' : 'Category'}</Label><Input id="item-category" name="category" maxLength={60} placeholder={ar ? 'مثال: مراجعة، مشروع، قراءة' : 'e.g. Revision, project, reading'} /></div>
+    <div><Label htmlFor="item-priority">{ar ? 'الأولوية' : 'Priority'}</Label><Select id="item-priority" name="priority" defaultValue="normal"><option value="low">{ar ? 'منخفضة' : 'Low'}</option><option value="normal">{ar ? 'عادية' : 'Normal'}</option><option value="high">{ar ? 'مرتفعة' : 'High'}</option><option value="urgent">{ar ? 'عاجلة' : 'Urgent'}</option></Select></div>
+    <div><Label htmlFor="item-due">{ar ? 'موعد الاستحقاق' : 'Due date'}</Label><Input id="item-due" name="due" type="datetime-local" /></div>
+    <div><Label htmlFor="item-remind">{ar ? 'وقت التذكير (يعمل أثناء فتح التطبيق)' : 'Reminder (while the app is open)'}</Label><Input id="item-remind" name="remind" type="datetime-local" /></div>
+    <div><Label htmlFor="item-details">{ar ? 'التفاصيل' : 'Details'}</Label><Textarea id="item-details" name="details" maxLength={5000} placeholder={ar ? 'ملاحظات أو تفاصيل إضافية (اختياري)' : 'Notes or extra details (optional)'} /></div>
+    <Button type="submit" disabled={pending}>{pending ? <LoaderCircle className="animate-spin" /> : <CirclePlus />}{ar ? 'حفظ' : 'Save'}</Button>
+  </form></DialogContent></Dialog>
 }
 
 function SubjectEditDialog({ subject, position, ar, onSaved }: { subject: AcademicSubject; position: number; ar: boolean; onSaved: () => void }) {
