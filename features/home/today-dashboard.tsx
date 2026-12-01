@@ -1,0 +1,145 @@
+'use client'
+
+import { useEffect, useMemo, useState } from 'react'
+import Link from 'next/link'
+import { Activity, ArrowUpRight, BookOpen, CalendarDays, CheckCircle2, Clock3, GraduationCap, ListChecks, Target, Timer, Users } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { EmptyState, LoadingState } from '@/components/ui/states'
+import { usePreferences } from '@/components/providers/preferences-provider'
+import { APP_TIME_ZONE } from '@/config/app'
+import { loadAcademicGoals, loadPlanner, type AcademicGoal, type PlannerItem, type AcademicSubject } from '@/lib/planner/service'
+import { elapsedMs } from '@/lib/sessions/logic'
+import { useSessions } from '@/features/study/sessions/use-sessions'
+import { listMySharedSessions } from '@/features/study/sessions/use-sessions'
+
+type SharedRow = { id: string; title: string; status: string; starts_at: string | null }
+
+function dayKey(date: Date) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: APP_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).format(date)
+}
+
+function startOfWeek(date: Date) {
+  const key = dayKey(date)
+  const [year = 1970, month = 1, day = 1] = key.split('-').map(Number)
+  const utc = new Date(Date.UTC(year, month - 1, day, 12))
+  utc.setUTCDate(utc.getUTCDate() - utc.getUTCDay())
+  return utc.getTime()
+}
+
+function formatMinutes(milliseconds: number, ar: boolean) {
+  const minutes = Math.round(milliseconds / 60_000)
+  if (minutes < 60) return ar ? `${minutes} دقيقة` : `${minutes} min`
+  const hours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  return ar ? `${hours} س ${rest} د` : `${hours}h ${rest}m`
+}
+
+export function TodayDashboard() {
+  const { locale } = usePreferences()
+  const ar = locale === 'ar'
+  const sessions = useSessions()
+  const [items, setItems] = useState<PlannerItem[]>([])
+  const [subjects, setSubjects] = useState<AcademicSubject[]>([])
+  const [goals, setGoals] = useState<AcademicGoal[]>([])
+  const [sharedSessions, setSharedSessions] = useState<SharedRow[]>([])
+  const [loading, setLoading] = useState(true)
+  const [plannerUnavailable, setPlannerUnavailable] = useState(false)
+  const [goalsUnavailable, setGoalsUnavailable] = useState(false)
+  const [now, setNow] = useState(() => Date.now())
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      Promise.all([
+        loadPlanner().then(result => { setItems(result.items); setSubjects(result.subjects) }).catch(() => setPlannerUnavailable(true)),
+        loadAcademicGoals().then(setGoals).catch(() => setGoalsUnavailable(true)),
+        listMySharedSessions().then(rows => setSharedSessions(rows as SharedRow[])).catch(() => setSharedSessions([])),
+      ]).finally(() => setLoading(false))
+    }, 0)
+    return () => window.clearTimeout(timer)
+  }, [])
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000)
+    return () => window.clearInterval(timer)
+  }, [])
+
+  const today = dayKey(new Date(now))
+  const weekStart = startOfWeek(new Date(now))
+  const upcoming = useMemo(() => items.filter(item => item.due_at && !item.completed_at).sort((a, b) => Date.parse(a.due_at ?? '') - Date.parse(b.due_at ?? '')), [items])
+  const openTasks = items.filter(item => (item.item_type === 'task' || item.item_type === 'homework') && !item.completed_at)
+  const completedTasks = items.filter(item => (item.item_type === 'task' || item.item_type === 'homework') && item.completed_at)
+  const upcomingExams = items.filter(item => item.item_type === 'exam' && !item.completed_at && item.due_at && Date.parse(item.due_at) >= now).sort((a, b) => Date.parse(a.due_at ?? '') - Date.parse(b.due_at ?? ''))
+  const todayItems = upcoming.filter(item => item.due_at && dayKey(new Date(item.due_at)) === today)
+  const activeGoals = goals.filter(goal => !goal.completed_at)
+  const activeShared = sharedSessions.filter(session => session.status === 'active' || session.status === 'paused')
+  const activeLocal = sessions.sessions.filter(session => session.status === 'active' || session.status === 'paused')
+  const weeklySessions = sessions.sessions.filter(session => session.startedAt !== null && session.startedAt >= weekStart)
+  const weeklyStudyMs = weeklySessions.reduce((total, session) => total + elapsedMs(session, now), 0)
+  const weeklyCompleted = weeklySessions.filter(session => session.status === 'completed').length
+  const recentItems = upcoming.slice(0, 5)
+
+  if (loading && sessions.status === 'loading') return <LoadingState label={ar ? 'جاري تجهيز يومك الدراسي' : 'Preparing your study day'} />
+
+  return <div className="space-y-6">
+    <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label={ar ? 'ملخص يومك' : 'Your study overview'}>
+      <Metric icon={GraduationCap} label={ar ? 'المواد' : 'Subjects'} value={subjects.length} href="/planner/subjects" />
+      <Metric icon={ListChecks} label={ar ? 'مهام مفتوحة' : 'Open tasks'} value={openTasks.length} href="/planner/tasks" />
+      <Metric icon={CalendarDays} label={ar ? 'امتحانات قادمة' : 'Upcoming exams'} value={upcomingExams.length} href="/planner/exams" />
+      <Metric icon={Clock3} label={ar ? 'وقت المذاكرة هذا الأسبوع' : 'Study time this week'} value={formatMinutes(weeklyStudyMs, ar)} href="/study" />
+    </section>
+
+    <section className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(16rem,0.8fr)]">
+      <Card className="space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <div><h2 className="font-semibold">{ar ? 'مواعيدك القادمة' : 'Upcoming academic work'}</h2><p className="text-xs text-muted-foreground">{ar ? 'المهام والدروس والامتحانات المسجلة في مخططك.' : 'Tasks, lessons and exams saved in your planner.'}</p></div>
+          <Button asChild size="sm" variant="ghost"><Link href="/planner/calendar">{ar ? 'التقويم' : 'Calendar'} <ArrowUpRight className="size-4" /></Link></Button>
+        </div>
+        {plannerUnavailable ? <EmptyState icon={<Activity />} title={ar ? 'المخطط غير متاح حاليًا' : 'Planner is temporarily unavailable'} description={ar ? 'تعذر تحميل بياناتك الدراسية. جرّب فتح المخطط مرة أخرى.' : 'Your academic data could not be loaded. Open the planner to retry.'} action={<Button asChild variant="outline"><Link href="/planner">{ar ? 'فتح المخطط' : 'Open planner'}</Link></Button>} /> : recentItems.length ? <ul className="divide-y divide-border">{recentItems.map(item => <li key={item.id} className="flex items-start gap-3 py-3">
+          <span className="mt-2 size-2 shrink-0 rounded-full" style={{ backgroundColor: item.subject?.color ?? 'var(--color-primary)' }} />
+          <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{item.title}</p><p className="text-xs text-muted-foreground">{item.subject?.title ?? (ar ? 'بدون مادة' : 'No subject')} · {itemTypeLabel(item.item_type, ar)}</p></div>
+          <time className="shrink-0 text-xs text-muted-foreground" dateTime={item.due_at ?? undefined}>{item.due_at ? new Intl.DateTimeFormat(ar ? 'ar-EG' : 'en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: APP_TIME_ZONE }).format(new Date(item.due_at)) : ''}</time>
+        </li>)}</ul> : <EmptyState icon={<CheckCircle2 />} title={ar ? 'مفيش مواعيد قادمة' : 'Nothing coming up'} description={ar ? 'أضف مهمة أو درس أو امتحان عشان تتابعه هنا.' : 'Add a task, lesson or exam to track it here.'} action={<Button asChild variant="outline"><Link href="/planner/tasks">{ar ? 'إضافة مهمة' : 'Add a task'}</Link></Button>} />}
+        {todayItems.length > 0 ? <p className="rounded-lg bg-primary/10 px-3 py-2 text-xs text-primary">{ar ? `عندك ${todayItems.length} مواعيد مستحقة اليوم.` : `You have ${todayItems.length} items due today.`}</p> : null}
+      </Card>
+
+      <div className="space-y-4">
+        <Card variant="panel" className="space-y-3">
+          <div className="flex items-center gap-2"><Target className="size-4 text-primary" /><h2 className="font-semibold">{ar ? 'أهدافك الدراسية' : 'Study goals'}</h2></div>
+          {goalsUnavailable ? <p className="text-sm text-muted-foreground">{ar ? 'تعذر تحميل الأهداف.' : 'Goals could not be loaded.'}</p> : <><p className="text-3xl font-semibold tabular-nums">{activeGoals.length}</p><p className="text-xs text-muted-foreground">{ar ? 'أهداف قيد التنفيذ' : 'Goals in progress'}</p></>}
+          <Button asChild size="sm" variant="outline" className="w-full"><Link href="/planner/goals">{ar ? 'عرض الأهداف' : 'View goals'}</Link></Button>
+        </Card>
+        <Card variant="panel" className="space-y-3">
+          <div className="flex items-center gap-2"><Users className="size-4 text-primary" /><h2 className="font-semibold">{ar ? 'جلسات المذاكرة' : 'Study sessions'}</h2></div>
+          <div className="flex items-end justify-between"><div><p className="text-3xl font-semibold tabular-nums">{activeLocal.length + activeShared.length}</p><p className="text-xs text-muted-foreground">{ar ? 'جلسات نشطة الآن' : 'Active now'}</p></div><div className="text-end"><p className="text-xl font-semibold tabular-nums">{weeklyCompleted}</p><p className="text-xs text-muted-foreground">{ar ? 'مكتملة هذا الأسبوع' : 'Completed this week'}</p></div></div>
+          <Button asChild size="sm" variant="outline" className="w-full"><Link href="/study">{ar ? 'فتح الجلسات' : 'Open sessions'}</Link></Button>
+        </Card>
+      </div>
+    </section>
+
+    <section className="grid gap-3 sm:grid-cols-3">
+      <MiniMetric icon={CheckCircle2} label={ar ? 'مهام مكتملة' : 'Completed tasks'} value={completedTasks.length} />
+      <MiniMetric icon={BookOpen} label={ar ? 'عناصر دراسية اليوم' : 'Items due today'} value={todayItems.length} />
+      <MiniMetric icon={Timer} label={ar ? 'جلسات هذا الأسبوع' : 'Sessions this week'} value={weeklySessions.length} />
+    </section>
+
+    <section className="flex flex-wrap gap-2">
+      <Button asChild><Link href="/study">{ar ? 'ابدأ جلسة مذاكرة' : 'Start studying'}</Link></Button>
+      <Button asChild variant="outline"><Link href="/planner/tasks">{ar ? 'أضف مهمة' : 'Add a task'}</Link></Button>
+      <Button asChild variant="outline"><Link href="/planner/schedule">{ar ? 'جدولي الأسبوعي' : 'Weekly schedule'}</Link></Button>
+    </section>
+  </div>
+}
+
+function itemTypeLabel(type: PlannerItem['item_type'], ar: boolean) {
+  if (!ar) return type === 'homework' ? 'Homework' : type[0].toUpperCase() + type.slice(1)
+  return ({ lesson: 'درس', task: 'مهمة', homework: 'واجب', exam: 'امتحان' })[type]
+}
+
+function Metric({ icon: Icon, label, value, href }: { icon: typeof GraduationCap; label: string; value: string | number; href: string }) {
+  return <Card variant="panel"><Link href={href} className="flex items-center gap-3"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Icon className="size-5" /></span><span className="min-w-0 flex-1"><span className="block text-xs text-muted-foreground">{label}</span><span className="block text-2xl font-semibold tabular-nums">{value}</span></span><ArrowUpRight className="size-4 text-muted-foreground" /></Link></Card>
+}
+
+function MiniMetric({ icon: Icon, label, value }: { icon: typeof Activity; label: string; value: number }) {
+  return <Card variant="panel" className="flex items-center gap-3"><Icon className="size-5 text-primary" /><div><p className="text-xl font-semibold tabular-nums">{value}</p><p className="text-xs text-muted-foreground">{label}</p></div></Card>
+}
