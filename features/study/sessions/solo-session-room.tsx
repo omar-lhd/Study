@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useEffect } from 'react'
 import { ArrowLeft, Check, Clock3, Pause, Play, RotateCcw, Target, XCircle } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Textarea } from '@/components/ui/field'
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
@@ -28,7 +28,7 @@ export function SoloSessionRoom({ id }: { id: string }) {
 
   if (snapshot.status === 'loading') return <LoadingState label={ar ? 'جاري تحميل جلسة المذاكرة' : 'Loading study session'} />
   if (snapshot.status === 'error') return <ErrorState title={ar ? 'تعذر تحميل جلساتك المحفوظة' : 'Could not load saved sessions'} />
-  if (!session) return <EmptyState title={ar ? 'الجلسة غير موجودة على هذا الجهاز' : 'This personal session is not available on this device'} action={<Button asChild variant="outline"><Link href="/study">{ar ? 'العودة للجلسات' : 'Back to sessions'}</Link></Button>} />
+  if (!session) return <EmptyState title={ar ? 'الجلسة غير موجودة على هذا الجهاز' : 'This personal session is not available on this device'} action={<Link href="/study" className={buttonVariants({ variant: "outline" })}>{ar ? 'العودة للجلسات' : 'Back to sessions'}</Link>} />
 
   const progress = goalProgress(session)
   const elapsed = elapsedMs(session, now)
@@ -38,7 +38,7 @@ export function SoloSessionRoom({ id }: { id: string }) {
 
   return <div className="mx-auto max-w-3xl space-y-5">
     <div className="flex items-center justify-between gap-3">
-      <Button asChild variant="ghost" size="sm"><Link href="/study"><ArrowLeft className="rtl:rotate-180" />{ar ? 'كل الجلسات' : 'All sessions'}</Link></Button>
+      <Link href="/study" className={buttonVariants({ variant: "ghost", size: "sm" })}><ArrowLeft className="rtl:rotate-180" />{ar ? 'كل الجلسات' : 'All sessions'}</Link>
       <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">{ar ? 'جلسة شخصية · على هذا الجهاز' : 'Personal session · This device'}</span>
     </div>
 
