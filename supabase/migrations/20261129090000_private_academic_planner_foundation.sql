@@ -31,10 +31,15 @@ create table if not exists public.academic_planner_items (
   subject_id uuid references public.academic_subjects(id) on delete set null,
   chapter_id uuid references public.academic_chapters(id) on delete set null,
   item_type text not null check (item_type in ('lesson', 'task', 'homework', 'exam')),
+  status text not null default 'pending' check (status in ('pending', 'in_progress', 'completed')),
+  priority text not null default 'normal' check (priority in ('low', 'normal', 'high', 'urgent')),
+  category text not null default '' check (char_length(category) <= 60),
+  remind_at timestamptz,
   title text not null check (char_length(btrim(title)) between 1 and 180),
   details text not null default '' check (char_length(details) <= 5000),
   due_at timestamptz,
   completed_at timestamptz,
+  constraint academic_planner_items_completion_status_check check ((status = 'completed') = (completed_at is not null)),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   check ((item_type in ('task', 'homework')) or completed_at is null)
@@ -43,6 +48,7 @@ create table if not exists public.academic_planner_items (
 create index if not exists academic_subjects_user_position_idx
   on public.academic_subjects(user_id, position, created_at);
 create index if not exists academic_chapters_subject_position_idx on public.academic_chapters(subject_id, position, created_at);
+create index if not exists academic_planner_items_reminder_idx on public.academic_planner_items(remind_at) where remind_at is not null and status <> 'completed';
 create index if not exists academic_planner_items_chapter_idx on public.academic_planner_items(chapter_id, created_at desc);
 create index if not exists academic_planner_items_user_due_idx
   on public.academic_planner_items(user_id, due_at) where completed_at is null;
