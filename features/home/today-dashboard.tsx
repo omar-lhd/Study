@@ -3,10 +3,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { Activity, ArrowUpRight, BookOpen, CalendarDays, CheckCircle2, Clock3, GraduationCap, ListChecks, Target, Timer, Users } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { buttonVariants } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState, LoadingState } from '@/components/ui/states'
 import { usePreferences } from '@/components/providers/preferences-provider'
+import { cn } from '@/lib/utils'
 import { APP_TIME_ZONE } from '@/config/app'
 import { loadAcademicGoals, loadPlanner, type AcademicGoal, type PlannerItem, type AcademicSubject } from '@/lib/planner/service'
 import { elapsedMs } from '@/lib/sessions/logic'
@@ -93,13 +94,13 @@ export function TodayDashboard() {
       <Card className="space-y-4">
         <div className="flex items-center justify-between gap-3">
           <div><h2 className="font-semibold">{ar ? 'مواعيدك القادمة' : 'Upcoming academic work'}</h2><p className="text-xs text-muted-foreground">{ar ? 'المهام والدروس والامتحانات المسجلة في مخططك.' : 'Tasks, lessons and exams saved in your planner.'}</p></div>
-          <Button asChild size="sm" variant="ghost"><Link href="/planner/calendar">{ar ? 'التقويم' : 'Calendar'} <ArrowUpRight className="size-4" /></Link></Button>
+          <Link href="/planner/calendar" className={buttonVariants({ size: "sm", variant: "ghost" })}>{ar ? 'التقويم' : 'Calendar'} <ArrowUpRight className="size-4" /></Link>
         </div>
-        {plannerUnavailable ? <EmptyState icon={<Activity />} title={ar ? 'المخطط غير متاح حاليًا' : 'Planner is temporarily unavailable'} description={ar ? 'تعذر تحميل بياناتك الدراسية. جرّب فتح المخطط مرة أخرى.' : 'Your academic data could not be loaded. Open the planner to retry.'} action={<Button asChild variant="outline"><Link href="/planner">{ar ? 'فتح المخطط' : 'Open planner'}</Link></Button>} /> : recentItems.length ? <ul className="divide-y divide-border">{recentItems.map(item => <li key={item.id} className="flex items-start gap-3 py-3">
+        {plannerUnavailable ? <EmptyState icon={<Activity />} title={ar ? 'المخطط غير متاح حاليًا' : 'Planner is temporarily unavailable'} description={ar ? 'تعذر تحميل بياناتك الدراسية. جرّب فتح المخطط مرة أخرى.' : 'Your academic data could not be loaded. Open the planner to retry.'} action={<Link href="/planner" className={buttonVariants({ variant: "outline" })}>{ar ? 'فتح المخطط' : 'Open planner'}</Link>} /> : recentItems.length ? <ul className="divide-y divide-border">{recentItems.map(item => <li key={item.id} className="flex items-start gap-3 py-3">
           <span className="mt-2 size-2 shrink-0 rounded-full" style={{ backgroundColor: item.subject?.color ?? 'var(--color-primary)' }} />
           <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{item.title}</p><p className="text-xs text-muted-foreground">{item.subject?.title ?? (ar ? 'بدون مادة' : 'No subject')} · {itemTypeLabel(item.item_type, ar)}</p></div>
           <time className="shrink-0 text-xs text-muted-foreground" dateTime={item.due_at ?? undefined}>{item.due_at ? new Intl.DateTimeFormat(ar ? 'ar-EG' : 'en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: APP_TIME_ZONE }).format(new Date(item.due_at)) : ''}</time>
-        </li>)}</ul> : <EmptyState icon={<CheckCircle2 />} title={ar ? 'مفيش مواعيد قادمة' : 'Nothing coming up'} description={ar ? 'أضف مهمة أو درس أو امتحان عشان تتابعه هنا.' : 'Add a task, lesson or exam to track it here.'} action={<Button asChild variant="outline"><Link href="/planner/tasks">{ar ? 'إضافة مهمة' : 'Add a task'}</Link></Button>} />}
+        </li>)}</ul> : <EmptyState icon={<CheckCircle2 />} title={ar ? 'مفيش مواعيد قادمة' : 'Nothing coming up'} description={ar ? 'أضف مهمة أو درس أو امتحان عشان تتابعه هنا.' : 'Add a task, lesson or exam to track it here.'} action={<Link href="/planner/tasks" className={buttonVariants({ variant: "outline" })}>{ar ? 'إضافة مهمة' : 'Add a task'}</Link>} />}
         {todayItems.length > 0 ? <p className="rounded-lg bg-primary/10 px-3 py-2 text-xs text-primary">{ar ? `عندك ${todayItems.length} مواعيد مستحقة اليوم.` : `You have ${todayItems.length} items due today.`}</p> : null}
       </Card>
 
@@ -107,12 +108,12 @@ export function TodayDashboard() {
         <Card variant="panel" className="space-y-3">
           <div className="flex items-center gap-2"><Target className="size-4 text-primary" /><h2 className="font-semibold">{ar ? 'أهدافك الدراسية' : 'Study goals'}</h2></div>
           {goalsUnavailable ? <p className="text-sm text-muted-foreground">{ar ? 'تعذر تحميل الأهداف.' : 'Goals could not be loaded.'}</p> : <><p className="text-3xl font-semibold tabular-nums">{activeGoals.length}</p><p className="text-xs text-muted-foreground">{ar ? 'أهداف قيد التنفيذ' : 'Goals in progress'}</p></>}
-          <Button asChild size="sm" variant="outline" className="w-full"><Link href="/planner/goals">{ar ? 'عرض الأهداف' : 'View goals'}</Link></Button>
+          <Link href="/planner/goals" className={cn(buttonVariants({ size: "sm", variant: "outline" }), "w-full")}>{ar ? 'عرض الأهداف' : 'View goals'}</Link>
         </Card>
         <Card variant="panel" className="space-y-3">
           <div className="flex items-center gap-2"><Users className="size-4 text-primary" /><h2 className="font-semibold">{ar ? 'جلسات المذاكرة' : 'Study sessions'}</h2></div>
           <div className="flex items-end justify-between"><div><p className="text-3xl font-semibold tabular-nums">{activeLocal.length + activeShared.length}</p><p className="text-xs text-muted-foreground">{ar ? 'جلسات نشطة الآن' : 'Active now'}</p></div><div className="text-end"><p className="text-xl font-semibold tabular-nums">{weeklyCompleted}</p><p className="text-xs text-muted-foreground">{ar ? 'مكتملة هذا الأسبوع' : 'Completed this week'}</p></div></div>
-          <Button asChild size="sm" variant="outline" className="w-full"><Link href="/study">{ar ? 'فتح الجلسات' : 'Open sessions'}</Link></Button>
+          <Link href="/study" className={cn(buttonVariants({ size: "sm", variant: "outline" }), "w-full")}>{ar ? 'فتح الجلسات' : 'Open sessions'}</Link>
         </Card>
       </div>
     </section>
@@ -124,15 +125,15 @@ export function TodayDashboard() {
     </section>
 
     <section className="flex flex-wrap gap-2">
-      <Button asChild><Link href="/study">{ar ? 'ابدأ جلسة مذاكرة' : 'Start studying'}</Link></Button>
-      <Button asChild variant="outline"><Link href="/planner/tasks">{ar ? 'أضف مهمة' : 'Add a task'}</Link></Button>
-      <Button asChild variant="outline"><Link href="/planner/schedule">{ar ? 'جدولي الأسبوعي' : 'Weekly schedule'}</Link></Button>
+      <Link href="/study" className={buttonVariants()}>{ar ? 'ابدأ جلسة مذاكرة' : 'Start studying'}</Link>
+      <Link href="/planner/tasks" className={buttonVariants({ variant: "outline" })}>{ar ? 'أضف مهمة' : 'Add a task'}</Link>
+      <Link href="/planner/schedule" className={buttonVariants({ variant: "outline" })}>{ar ? 'جدولي الأسبوعي' : 'Weekly schedule'}</Link>
     </section>
   </div>
 }
 
 function itemTypeLabel(type: PlannerItem['item_type'], ar: boolean) {
-  if (!ar) return type === 'homework' ? 'Homework' : type[0].toUpperCase() + type.slice(1)
+  if (!ar) return type === 'homework' ? 'Homework' : type.charAt(0).toUpperCase() + type.slice(1)
   return ({ lesson: 'درس', task: 'مهمة', homework: 'واجب', exam: 'امتحان' })[type]
 }
 
