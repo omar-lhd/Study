@@ -225,3 +225,18 @@ create trigger on_auth_user_created
 create trigger profiles_updated_at
   before update on public.profiles
   for each row execute function public.set_updated_at();
+
+-- Local-only stand-in for the explicitly bootstrapped code-admin UUID.
+-- The real hosted auth.users row is never read or copied into this disposable database.
+insert into auth.users (id, aud, role, email, created_at, updated_at, is_sso_user, is_anonymous)
+values (
+  'dadf0268-9596-4b5f-b8a0-e38368b7496e',
+  'authenticated',
+  'authenticated',
+  'local-bootstrap-admin@example.invalid',
+  now(),
+  now(),
+  false,
+  false
+)
+on conflict (id) do nothing;
