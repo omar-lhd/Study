@@ -4,7 +4,7 @@ import type { PersonalState, SessionGoal, StudySession } from './types'
 const SESSIONS_KEY = 'psc:study-sessions:v1'
 const PERSONAL_KEY = 'psc:study-sessions-personal:v1'
 
-const STATUSES = ['scheduled', 'active', 'paused', 'completed']
+const STATUSES = ['scheduled', 'active', 'paused', 'completed', 'canceled']
 const MODES = ['instant', 'scheduled']
 const VISIBILITIES = ['private', 'friends', 'open']
 const PERSONAL_STATUSES = ['coffee', 'restroom', 'quickTalk']
