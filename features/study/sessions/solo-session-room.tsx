@@ -21,6 +21,11 @@ export function SoloSessionRoom({ id }: { id: string }) {
   const now = useNow(1000, snapshot.sessions.some(session => session.id === id && session.status === 'active'))
   const format = useSessionFormatters()
   const session = snapshot.sessions.find(item => item.id === id)
+  const handlePrayerReached = useCallback((prayer: 'Fajr' | 'Dhuhr' | 'Asr' | 'Maghrib' | 'Isha') => {
+    if (session?.status !== 'active') return
+    sessionsStore.pause(id)
+    toast.info(ar ? `تم إيقاف الجلسة عند صلاة ${({ Fajr: 'الفجر', Dhuhr: 'الظهر', Asr: 'العصر', Maghrib: 'المغرب', Isha: 'العشاء' }[prayer])}` : `Session paused for ${prayer}`)
+  }, [id, session?.status, ar])
 
   useEffect(() => {
     if (!session || session.status !== 'active' || remainingMs(session, now) > 0) return
@@ -37,11 +42,6 @@ export function SoloSessionRoom({ id }: { id: string }) {
   const remaining = remainingMs(session, now)
   const ratio = progressRatio(session, now)
   const closed = session.status === 'completed' || session.status === 'canceled'
-  const handlePrayerReached = useCallback((prayer: 'Fajr' | 'Dhuhr' | 'Asr' | 'Maghrib' | 'Isha') => {
-    if (session.status !== 'active') return
-    sessionsStore.pause(id)
-    toast.info(ar ? `تم إيقاف الجلسة عند صلاة ${({ Fajr: 'الفجر', Dhuhr: 'الظهر', Asr: 'العصر', Maghrib: 'المغرب', Isha: 'العشاء' }[prayer])}` : `Session paused for ${prayer}`)
-  }, [id, session.status, ar])
 
   return <div className="mx-auto max-w-3xl space-y-5">
     <div className="flex items-center justify-between gap-3">
