@@ -26,7 +26,7 @@ export function SessionCard({ session, now }: { session: StudySession; now: numb
           ? t('sessions.meta.startedAt', { when: format.dateTime(session.startedAt) })
           : null
 
-  const actionLabel = live
+  const actionLabel = session.status === 'canceled' ? t('sessions.card.details') : live
     ? t('sessions.card.enter')
     : session.status === 'completed'
       ? t('sessions.card.summary')
