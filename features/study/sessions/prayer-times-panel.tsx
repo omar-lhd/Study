@@ -212,7 +212,7 @@ export function PrayerTimesPanel({ onPrayerReached, allowAutoPause = true, share
   }
 
   function clearDeviceLocation() {
-    saveSettings({ ...settings, coordinates: null })
+    saveSettings({ ...settings, city: draftCity.trim() || settings.city, country: draftCountry.trim() || settings.country, coordinates: null })
   }
 
   return <Card className="space-y-3">
@@ -234,6 +234,7 @@ export function PrayerTimesPanel({ onPrayerReached, allowAutoPause = true, share
           <div><Label htmlFor="prayer-country">{ar ? 'الدولة' : 'Country'}</Label><Input id="prayer-country" value={draftCountry} onChange={event => setDraftCountry(event.target.value)} /></div>
         </div>
         <div><Label htmlFor="prayer-method">{ar ? 'طريقة الحساب' : 'Calculation method'}</Label><Select id="prayer-method" value={draftMethod} onChange={event => setDraftMethod(event.target.value)}><option value="5">{ar ? 'الهيئة المصرية العامة للمساحة' : 'Egyptian General Authority of Survey'}</option><option value="4">{ar ? 'أم القرى' : 'Umm Al-Qura'}</option><option value="3">{ar ? 'رابطة العالم الإسلامي' : 'Muslim World League'}</option><option value="2">{ar ? 'الجمعية الإسلامية لأمريكا الشمالية' : 'ISNA'}</option></Select></div>
+        {settings.coordinates ? <p className="text-xs text-primary">{ar ? 'يتم استخدام موقع الجهاز المحفوظ.' : 'Saved device coordinates are currently in use.'}</p> : null}
         <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={useDeviceLocation}><MapPin />{ar ? 'استخدم موقعي' : 'Use my location'}</Button>{settings.coordinates ? <Button size="sm" variant="ghost" onClick={clearDeviceLocation}>{ar ? 'استخدم المدينة المكتوبة' : 'Use manual city'}</Button> : null}<Button size="sm" onClick={() => void saveLocation()} disabled={saving}><Save />{ar ? 'حفظ' : 'Save'}</Button></div>
         {allowAutoPause ? <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={sharedSession ? settings.autoPauseShared : settings.autoPausePersonal} onChange={event => saveSettings({ ...settings, [sharedSession ? 'autoPauseShared' : 'autoPausePersonal']: event.target.checked })} />{ar ? 'إيقاف الجلسة تلقائيًا عند دخول وقت الصلاة' : 'Automatically pause the session at prayer time'}</label> : null}
         <p className="text-xs text-muted-foreground">{ar ? (sharedSession ? 'في الجلسات المشتركة، جهاز المضيف هو الذي يراقب الموعد؛ وعند الإيقاف يتوقف مؤقت الجلسة لدى الجميع. يجب أن يظل جهاز المضيف داخل الجلسة. قد تختلف الحسابات دقائق عن توقيت المسجد المحلي.' : 'يعمل الإيقاف التلقائي على الجهاز الذي يظل مفتوحًا داخل الجلسة. قد تختلف الحسابات دقائق عن توقيت المسجد المحلي.') : (sharedSession ? 'For shared sessions, the host device monitors the time and pauses the shared timer for everyone. The host must stay in the room. Calculated times may differ slightly from your local mosque.' : 'Auto-pause runs on this device while the session stays open. Calculated times may differ slightly from your local mosque.')}</p>
