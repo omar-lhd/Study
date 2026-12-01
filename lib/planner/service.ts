@@ -23,6 +23,10 @@ export interface PlannerItem {
   subject_id: string | null
   chapter_id: string | null
   item_type: PlannerItemType
+  status: 'pending' | 'in_progress' | 'completed'
+  priority: 'low' | 'normal' | 'high' | 'urgent'
+  category: string
+  remind_at: string | null
   title: string
   details: string
   due_at: string | null
@@ -36,7 +40,7 @@ export async function loadPlanner() {
     cloudRest<AcademicSubject[]>('academic_subjects?select=id,title,stage,description,color,position&order=position.asc,created_at.asc'),
     cloudRest<AcademicChapter[]>('academic_chapters?select=id,subject_id,title,description,position&order=position.asc,created_at.asc'),
     cloudRest<PlannerItem[]>(
-      'academic_planner_items?select=id,subject_id,chapter_id,item_type,title,details,due_at,completed_at,subject:academic_subjects(title,color),chapter:academic_chapters(title)&order=due_at.asc.nullslast,created_at.desc',
+      'academic_planner_items?select=id,subject_id,chapter_id,item_type,status,priority,category,remind_at,title,details,due_at,completed_at,subject:academic_subjects(title,color),chapter:academic_chapters(title)&order=due_at.asc.nullslast,created_at.desc',
     ),
   ])
   return { subjects, chapters, items }
@@ -111,6 +115,9 @@ export async function createPlannerItem(input: {
   subjectId: string | null
   chapterId?: string | null
   dueAt: string | null
+  remindAt?: string | null
+  priority?: 'low' | 'normal' | 'high' | 'urgent'
+  category?: string
   details?: string
 }) {
   return cloudRest<PlannerItem[]>('academic_planner_items', {
@@ -122,6 +129,9 @@ export async function createPlannerItem(input: {
       item_type: input.itemType,
       subject_id: input.subjectId,
       chapter_id: input.chapterId ?? null,
+      priority: input.priority ?? 'normal',
+      category: (input.category ?? '').trim().slice(0, 60),
+      remind_at: input.remindAt ? new Date(input.remindAt).toISOString() : null,
       due_at: input.dueAt ? new Date(input.dueAt).toISOString() : null,
     }),
   })
@@ -133,6 +143,10 @@ export async function updatePlannerItem(itemId: string, input: {
   subjectId: string | null
   chapterId?: string | null
   dueAt: string | null
+  remindAt?: string | null
+  priority?: 'low' | 'normal' | 'high' | 'urgent'
+  category?: string
+  status?: 'pending' | 'in_progress' | 'completed'
   details?: string
   completedAt?: string | null
 }) {
@@ -145,8 +159,12 @@ export async function updatePlannerItem(itemId: string, input: {
       item_type: input.itemType,
       subject_id: input.subjectId,
       chapter_id: input.chapterId ?? null,
+      status: input.status ?? (input.completedAt ? 'completed' : 'pending'),
+      priority: input.priority ?? 'normal',
+      category: (input.category ?? '').trim().slice(0, 60),
+      remind_at: input.remindAt ? new Date(input.remindAt).toISOString() : null,
       due_at: input.dueAt ? new Date(input.dueAt).toISOString() : null,
-      completed_at: input.itemType === 'task' || input.itemType === 'homework' ? input.completedAt ?? null : null,
+      completed_at: (input.status === 'completed' || (!input.status && input.completedAt)) && (input.itemType === 'task' || input.itemType === 'homework') ? input.completedAt ?? new Date().toISOString() : null,
     }),
   })
 }
@@ -162,7 +180,7 @@ export async function setPlannerItemCompleted(item: PlannerItem, completed: bool
   return cloudRest<PlannerItem[]>(`academic_planner_items?id=eq.${encodeURIComponent(item.id)}`, {
     method: 'PATCH',
     headers: { Prefer: 'return=representation' },
-    body: JSON.stringify({ completed_at: completed ? new Date().toISOString() : null }),
+    body: JSON.stringify({ status: completed ? 'completed' : 'pending', completed_at: completed ? new Date().toISOString() : null }),
   })
 }
 
