@@ -109,10 +109,60 @@ function PlannerRow({ item, subjects, ar, onChanged }: { item: PlannerItem; subj
   return <li className="flex items-start gap-3 px-4 py-3"><span className="mt-2 size-2 shrink-0 rounded-full" style={{ backgroundColor: item.subject?.color ?? 'var(--color-muted-foreground)' }} /><div className="min-w-0 flex-1"><p className={item.completed_at ? 'font-medium text-muted-foreground line-through' : 'font-medium'}>{item.title}</p><p className="text-sm text-muted-foreground">{item.subject?.title ?? (ar ? 'بدون مادة' : 'No subject')}{due ? ` · ${due}` : ''}</p>{item.details ? <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">{item.details}</p> : null}</div><div className="flex shrink-0 items-center gap-1">{completable ? <Button aria-label={ar ? (item.completed_at ? 'إعادة فتح المهمة' : 'إنهاء المهمة') : (item.completed_at ? 'Reopen task' : 'Complete task')} variant="outline" size="sm" disabled={pending} onClick={() => void toggleCompletion()}>{pending ? <LoaderCircle className="animate-spin" /> : item.completed_at ? (ar ? 'إعادة فتح' : 'Reopen') : <Check />}</Button> : <span className="rounded-full bg-secondary px-2 py-1 text-xs text-muted-foreground">{item.item_type}</span>}<PlannerItemEditDialog item={item} subjects={subjects} ar={ar} onSaved={onChanged} /><DeleteRecordDialog ar={ar} label={item.title} onDelete={() => deletePlannerItem(item.id).then(() => { toast.success(ar ? 'تم حذف العنصر.' : 'Item deleted.'); onChanged() })} /></div></li>
 }
 
+function SubjectCard({ subject, chapters, ar, onChanged }: { subject: AcademicSubject; chapters: AcademicChapter[]; ar: boolean; onChanged: () => void }) {
+  return <Card variant="panel" className="space-y-3">
+    <div className="flex items-start gap-3">
+      <span className="mt-1 size-3 shrink-0 rounded-full" style={{ backgroundColor: subject.color }} />
+      <div className="min-w-0 flex-1">
+        <p className="truncate font-semibold">{subject.title}</p>
+        {subject.stage ? <p className="text-xs text-muted-foreground">{subject.stage}</p> : null}
+        {subject.description ? <p className="mt-1 text-sm text-muted-foreground">{subject.description}</p> : null}
+      </div>
+      <SubjectEditDialog subject={subject} position={subject.position} ar={ar} onSaved={onChanged} />
+      <DeleteRecordDialog ar={ar} label={subject.title} onDelete={() => deleteSubject(subject.id).then(() => { toast.success(ar ? 'تم حذف المادة.' : 'Subject deleted.'); onChanged() })} />
+    </div>
+    <div className="space-y-2 border-t border-border pt-3">
+      <div className="flex items-center justify-between gap-2"><h3 className="text-xs font-semibold text-muted-foreground">{ar ? 'الفصول والوحدات' : 'Chapters & units'}</h3><ChapterDialog subjectId={subject.id} position={chapters.length} ar={ar} onSaved={onChanged} /></div>
+      {chapters.length ? <ul className="space-y-2">{chapters.map(chapter => <li key={chapter.id} className="flex items-start gap-2 rounded-lg bg-secondary/50 px-3 py-2">
+        <BookOpen className="mt-0.5 size-4 shrink-0 text-primary" />
+        <div className="min-w-0 flex-1"><p className="text-sm font-medium">{chapter.title}</p>{chapter.description ? <p className="text-xs text-muted-foreground">{chapter.description}</p> : null}</div>
+        <ChapterEditDialog chapter={chapter} ar={ar} onSaved={onChanged} />
+        <DeleteRecordDialog ar={ar} label={chapter.title} onDelete={() => deleteChapter(chapter.id).then(() => { toast.success(ar ? 'تم حذف الفصل.' : 'Chapter deleted.'); onChanged() })} />
+      </li>)}</ul> : <p className="text-xs text-muted-foreground">{ar ? 'لم تضف فصولًا لهذه المادة بعد.' : 'No chapters added to this subject yet.'}</p>}
+    </div>
+  </Card>
+}
+
+function ChapterDialog({ subjectId, position, ar, onSaved }: { subjectId: string; position: number; ar: boolean; onSaved: () => void }) {
+  const [open, setOpen] = useState(false)
+  const [pending, setPending] = useState(false)
+  async function submit(form: FormData) {
+    setPending(true)
+    try {
+      await createChapter({ subjectId, title: String(form.get('title') ?? ''), description: String(form.get('description') ?? ''), position })
+      setOpen(false); toast.success(ar ? 'تمت إضافة الفصل.' : 'Chapter added.'); onSaved()
+    } catch (error) { toast.error(message(error, ar)) } finally { setPending(false) }
+  }
+  return <Dialog open={open} onOpenChange={setOpen}><DialogTrigger asChild><Button size="sm" variant="ghost"><Plus />{ar ? 'إضافة فصل' : 'Add chapter'}</Button></DialogTrigger><DialogContent><DialogTitle>{ar ? 'فصل جديد' : 'New chapter'}</DialogTitle><DialogDescription>{ar ? 'نظّم الدروس داخل المادة.' : 'Organise lessons within this subject.'}</DialogDescription><form action={submit} className="mt-4 space-y-3"><div><Label htmlFor={`chapter-title-${subjectId}`}>{ar ? 'اسم الفصل' : 'Chapter name'}</Label><Input id={`chapter-title-${subjectId}`} name="title" required maxLength={120} /></div><div><Label htmlFor={`chapter-description-${subjectId}`}>{ar ? 'الوصف' : 'Description'}</Label><Textarea id={`chapter-description-${subjectId}`} name="description" maxLength={2000} /></div><Button type="submit" disabled={pending}>{pending ? <LoaderCircle className="animate-spin" /> : <CirclePlus />}{ar ? 'حفظ الفصل' : 'Save chapter'}</Button></form></DialogContent></Dialog>
+}
+
+function ChapterEditDialog({ chapter, ar, onSaved }: { chapter: AcademicChapter; ar: boolean; onSaved: () => void }) {
+  const [open, setOpen] = useState(false)
+  const [pending, setPending] = useState(false)
+  async function submit(form: FormData) {
+    setPending(true)
+    try {
+      await updateChapter(chapter.id, { title: String(form.get('title') ?? ''), description: String(form.get('description') ?? ''), position: chapter.position })
+      setOpen(false); toast.success(ar ? 'تم تحديث الفصل.' : 'Chapter updated.'); onSaved()
+    } catch (error) { toast.error(message(error, ar)) } finally { setPending(false) }
+  }
+  return <Dialog open={open} onOpenChange={setOpen}><DialogTrigger asChild><Button size="sm" variant="ghost" aria-label={ar ? 'تعديل الفصل' : 'Edit chapter'}><Pencil /></Button></DialogTrigger><DialogContent><DialogTitle>{ar ? 'تعديل الفصل' : 'Edit chapter'}</DialogTitle><form action={submit} className="mt-4 space-y-3"><div><Label htmlFor={`chapter-edit-title-${chapter.id}`}>{ar ? 'اسم الفصل' : 'Chapter name'}</Label><Input id={`chapter-edit-title-${chapter.id}`} name="title" required maxLength={120} defaultValue={chapter.title} /></div><div><Label htmlFor={`chapter-edit-description-${chapter.id}`}>{ar ? 'الوصف' : 'Description'}</Label><Textarea id={`chapter-edit-description-${chapter.id}`} name="description" maxLength={2000} defaultValue={chapter.description} /></div><Button type="submit" disabled={pending}>{pending ? <LoaderCircle className="animate-spin" /> : <Pencil />}{ar ? 'حفظ التعديلات' : 'Save changes'}</Button></form></DialogContent></Dialog>
+}
+
 function SubjectDialog({ label, position, onCreated, ar }: { label: string; position: number; onCreated: () => void; ar: boolean }) {
   const [open, setOpen] = useState(false); const [pending, setPending] = useState(false)
-  async function submit(form: FormData) { setPending(true); try { await createSubject({ title: String(form.get('title') ?? ''), color: String(form.get('color') ?? '#6d5dfc'), position }); setOpen(false); onCreated() } catch (error) { toast.error(message(error, ar)) } finally { setPending(false) } }
-  return <Dialog open={open} onOpenChange={setOpen}><DialogTrigger asChild><Button variant="outline" size="sm"><Plus />{label}</Button></DialogTrigger><DialogContent><DialogTitle>{label}</DialogTitle><DialogDescription>{ar ? 'المادة دي هتفضل خاصة بحسابك.' : 'This subject stays private to your account.'}</DialogDescription><form action={submit} className="mt-5 space-y-4"><div><Label htmlFor="subject-title">{ar ? 'اسم المادة' : 'Subject name'}</Label><Input id="subject-title" name="title" required maxLength={80} autoFocus /></div><div><Label htmlFor="subject-color">{ar ? 'اللون' : 'Colour'}</Label><Input id="subject-color" name="color" type="color" defaultValue="#6d5dfc" /></div><Button type="submit" disabled={pending}>{pending ? <LoaderCircle className="animate-spin" /> : <CirclePlus />}{ar ? 'حفظ المادة' : 'Save subject'}</Button></form></DialogContent></Dialog>
+  async function submit(form: FormData) { setPending(true); try { await createSubject({ title: String(form.get('title') ?? ''), stage: String(form.get('stage') ?? ''), description: String(form.get('description') ?? ''), color: String(form.get('color') ?? '#6d5dfc'), position }); setOpen(false); onCreated() } catch (error) { toast.error(message(error, ar)) } finally { setPending(false) } }
+  return <Dialog open={open} onOpenChange={setOpen}><DialogTrigger asChild><Button variant="outline" size="sm"><Plus />{label}</Button></DialogTrigger><DialogContent><DialogTitle>{label}</DialogTitle><DialogDescription>{ar ? 'المادة دي هتفضل خاصة بحسابك.' : 'This subject stays private to your account.'}</DialogDescription><form action={submit} className="mt-5 space-y-4"><div><Label htmlFor="subject-title">{ar ? 'اسم المادة' : 'Subject name'}</Label><Input id="subject-title" name="title" required maxLength={80} autoFocus /></div><div><Label htmlFor="subject-stage">{ar ? 'المرحلة الدراسية' : 'Academic stage'}</Label><Input id="subject-stage" name="stage" maxLength={80} placeholder={ar ? 'مثال: الصف الثالث الثانوي' : 'e.g. Year 12'} /></div><div><Label htmlFor="subject-description">{ar ? 'وصف المادة' : 'Subject description'}</Label><Textarea id="subject-description" name="description" maxLength={1000} /></div><div><Label htmlFor="subject-color">{ar ? 'اللون' : 'Colour'}</Label><Input id="subject-color" name="color" type="color" defaultValue="#6d5dfc" /></div><Button type="submit" disabled={pending}>{pending ? <LoaderCircle className="animate-spin" /> : <CirclePlus />}{ar ? 'حفظ المادة' : 'Save subject'}</Button></form></DialogContent></Dialog>
 }
 
 function ItemDialog({ label, subjects, onCreated, ar }: { label: string; subjects: AcademicSubject[]; onCreated: () => void; ar: boolean }) {
