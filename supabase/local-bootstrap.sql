@@ -64,7 +64,7 @@ returns event_trigger
 language plpgsql
 security definer
 set search_path = pg_catalog
-as $
+as $rls$
 declare
   cmd record;
   tbl name;
@@ -93,7 +93,7 @@ begin
     end if;
   end loop;
 end;
-$;
+$rls$;
 
 drop event trigger if exists ensure_rls;
 create event trigger ensure_rls
