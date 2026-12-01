@@ -80,7 +80,7 @@ export function TodayDashboard() {
   const weeklyCompleted = weeklySessions.filter(session => session.status === 'completed').length
   const recentItems = upcoming.slice(0, 5)
 
-  if (loading && sessions.status === 'loading') return <LoadingState label={ar ? 'جاري تجهيز يومك الدراسي' : 'Preparing your study day'} />
+  if (loading || sessions.status === 'loading') return <LoadingState label={ar ? 'جاري تجهيز يومك الدراسي' : 'Preparing your study day'} />
 
   return <div className="space-y-6">
     <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label={ar ? 'ملخص يومك' : 'Your study overview'}>
