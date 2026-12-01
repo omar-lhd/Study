@@ -153,18 +153,19 @@ The current implementation work is on `feature/study-phase3-integrated-completio
 - Home dashboard now reads real subjects, planner items, goals and study-session data instead of placeholder cards.
 - Personal solo sessions have create/schedule/start/pause/resume/finish/cancel/history flows and a dedicated timer/notes/goals room. Personal solo session records remain device-local in this implementation.
 - Shared study sessions continue to use the existing authenticated cloud session lifecycle, group membership checks, realtime state, audio-only seats, chat, files, notes and whiteboard.
+- Prayer times now use the free AlAdhan API with manual city/country or explicit device-location permission, selectable calculation method, Hijri date and next-prayer countdown. Optional auto-pause is available for personal sessions and for shared sessions from the host device; the shared timer pause is visible to all participants.
 
 ### Validation and live-backend state
 
-- GitHub Actions run `46544254155` on commit `bd90bb8f39fe91aa76f6db4c2296354318e02887`: dependency install, TypeScript, ESLint, unit tests and production build all **PASS**.
-- Vercel generated a **READY** preview deployment for the same branch head.
+- GitHub Actions run `46545036038` on commit `98322ef530748ee017999716afd4fc4cd81a444e`: dependency install, TypeScript, ESLint, unit tests and production build all **PASS**.
+- No Vercel deployment is currently recorded for this exact latest commit. Older READY previews predate the latest prayer/session changes and must not be treated as current.
 - The verified Supabase target is `private-study-community` / `qoujujwecszmwcabevmv`. Its live migration ledger currently ends at `20261127151514`; the academic planner foundation and academic-goals migrations in this branch are **not applied**.
 - No Supabase migration was applied, no paid project/branch/resource was created, no production deployment was made, and `main` was not changed.
 
 ### Remaining Phase 2 acceptance work
 
 - Apply the pending academic planner/goals migrations only after an explicit production-migration approval; until then, academic pages cannot be runtime-verified against the live database.
-- Prayer-time integration and automatic shared-session prayer pauses are not implemented yet.
+- Prayer-time auto-pause is device-driven: the host device must remain in the shared room for the shared pause to occur. There is no server-side scheduler or background prayer-pause worker. Calculated times can differ from local mosque timetables; verify the selected city/method and test with the community's local timetable.
 - Reminder delivery is foreground/in-app only; reliable background push delivery is not implemented.
 - Personal solo sessions are local to one browser/device and do not sync across devices.
 - Complete authenticated browser/device checks for academic CRUD, chapter/subject RLS, reminder behavior, solo-session timer recovery, and shared-session behavior with at least two approved accounts.
