@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect } from 'react'
+import { useCallback, useEffect } from 'react'
 import { ArrowLeft, Check, Clock3, Pause, Play, RotateCcw, Target, XCircle } from 'lucide-react'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -10,6 +10,7 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 import { usePreferences } from '@/components/providers/preferences-provider'
 import { elapsedMs, formatClock, goalProgress, progressRatio, remainingMs } from '@/lib/sessions/logic'
 import { sessionsStore } from './use-sessions'
+import { PrayerTimesPanel } from './prayer-times-panel'
 import { useNow, useSessionFormatters, useSessions } from './use-sessions'
 
 export function SoloSessionRoom({ id }: { id: string }) {
@@ -35,6 +36,11 @@ export function SoloSessionRoom({ id }: { id: string }) {
   const remaining = remainingMs(session, now)
   const ratio = progressRatio(session, now)
   const closed = session.status === 'completed' || session.status === 'canceled'
+  const handlePrayerReached = useCallback((prayer: 'Fajr' | 'Dhuhr' | 'Asr' | 'Maghrib' | 'Isha') => {
+    if (session.status !== 'active') return
+    sessionsStore.pause(id)
+    toast.info(ar ? `تم إيقاف الجلسة عند صلاة ${({ Fajr: 'الفجر', Dhuhr: 'الظهر', Asr: 'العصر', Maghrib: 'المغرب', Isha: 'العشاء' }[prayer])}` : `Session paused for ${prayer}`)
+  }, [id, session.status, ar])
 
   return <div className="mx-auto max-w-3xl space-y-5">
     <div className="flex items-center justify-between gap-3">
@@ -69,6 +75,8 @@ export function SoloSessionRoom({ id }: { id: string }) {
         {session.status === 'scheduled' ? <Button variant="ghost" className="text-danger" onClick={() => sessionsStore.cancel(id)}><XCircle />{ar ? 'إلغاء الجلسة' : 'Cancel session'}</Button> : null}
       </div> : <div className="rounded-xl bg-primary/10 p-4 text-center"><p className="font-semibold">{ar ? (session.status === 'canceled' ? 'تم إلغاء الجلسة' : 'اكتملت جلسة المذاكرة') : (session.status === 'canceled' ? 'Session canceled' : 'Study session completed')}</p><p className="mt-1 text-sm text-muted-foreground">{ar ? `ذاكرت ${formatClock(elapsed)}` : `You studied for ${formatClock(elapsed)}`}</p></div>}
     </Card>
+
+    <PrayerTimesPanel onPrayerReached={handlePrayerReached} />
 
     {session.goals.length ? <Card className="space-y-3">
       <div className="flex items-center justify-between gap-3"><h2 className="flex items-center gap-2 font-semibold"><Target className="size-4 text-primary" />{ar ? 'أهداف الجلسة' : 'Session goals'}</h2><span className="text-xs text-muted-foreground tabular-nums">{progress.done}/{progress.total}</span></div>
