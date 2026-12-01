@@ -85,7 +85,7 @@ export function PlannerWorkspace({ section = 'overview' }: { section?: string })
       </header>
 
       {showSubjects ? <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-label={copy.subjects}>
-        {subjects.map((subject) => <Card key={subject.id} variant="panel" className="flex items-center gap-3"><span className="size-3 rounded-full" style={{ backgroundColor: subject.color }} /><span className="min-w-0 flex-1 truncate font-medium">{subject.title}</span><SubjectEditDialog subject={subject} position={subject.position} ar={ar} onSaved={() => void refresh()} /><DeleteRecordDialog ar={ar} label={subject.title} onDelete={() => deleteSubject(subject.id).then(() => { toast.success(ar ? 'تم حذف المادة.' : 'Subject deleted.'); refresh() })} /></Card>)}
+        {subjects.map((subject) => <SubjectCard key={subject.id} subject={subject} chapters={chapters.filter(chapter => chapter.subject_id === subject.id)} ar={ar} onChanged={() => void refresh()} />)}
         {!subjects.length && <Card className="sm:col-span-2 lg:col-span-3"><EmptyState icon={<BookOpen />} title={copy.emptySubjects} action={<SubjectDialog label={copy.addSubject} position={0} onCreated={() => void refresh()} ar={ar} />} /></Card>}
       </section> : null}
 
