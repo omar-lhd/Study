@@ -1,4 +1,4 @@
-export type SessionStatus = 'scheduled' | 'active' | 'paused' | 'completed'
+export type SessionStatus = 'scheduled' | 'active' | 'paused' | 'completed' | 'canceled'
 export type SessionMode = 'instant' | 'scheduled'
 /** UI-level setting only. It is stored but not enforced until a backend exists. */
 export type SessionVisibility = 'private' | 'friends' | 'open'
