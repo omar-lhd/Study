@@ -17,7 +17,7 @@ import {
   type FormErrors,
   type SessionFormValues,
 } from '@/lib/sessions/validation'
-import type { SessionMode, SessionVisibility, StudySession } from '@/lib/sessions/types'
+import type { SessionMode, StudySession } from '@/lib/sessions/types'
 import { cn } from '@/lib/utils'
 import { sessionsStore } from './use-sessions'
 
@@ -293,21 +293,6 @@ function CreateSessionForm({ onClose, onCreated }: FormProps) {
             ))}
           </ul>
         ) : null}
-      </div>
-
-      <div>
-        <Label>{t('sessions.visibility.label')}</Label>
-        <OptionGroup<SessionVisibility>
-          label={t('sessions.visibility.label')}
-          value={values.visibility}
-          onChange={(visibility) => update('visibility', visibility)}
-          options={[
-            { value: 'private', label: t('sessions.visibility.private') },
-            { value: 'friends', label: t('sessions.visibility.friends') },
-            { value: 'open', label: t('sessions.visibility.open') },
-          ]}
-        />
-        <p className="mt-1.5 text-xs text-muted-foreground">{t('sessions.visibility.note')}</p>
       </div>
 
       <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
