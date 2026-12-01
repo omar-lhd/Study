@@ -118,6 +118,7 @@ export async function createPlannerItem(input: {
   remindAt?: string | null
   priority?: 'low' | 'normal' | 'high' | 'urgent'
   category?: string
+  status?: 'pending' | 'in_progress'
   details?: string
 }) {
   return cloudRest<PlannerItem[]>('academic_planner_items', {
@@ -129,6 +130,7 @@ export async function createPlannerItem(input: {
       item_type: input.itemType,
       subject_id: input.subjectId,
       chapter_id: input.chapterId ?? null,
+      status: input.itemType === 'task' || input.itemType === 'homework' ? input.status ?? 'pending' : 'pending',
       priority: input.priority ?? 'normal',
       category: (input.category ?? '').trim().slice(0, 60),
       remind_at: input.remindAt ? new Date(input.remindAt).toISOString() : null,
