@@ -37,13 +37,13 @@ function dateKeyInZone(date: Date, timeZone: string) {
 }
 
 function shiftDate(key: string, offset: number) {
-  const [year = '1970', month = '01', day = '01'] = key.split('-').map(Number)
+  const [year = 1970, month = 1, day = 1] = key.split('-').map(Number)
   const date = new Date(Date.UTC(year, month - 1, day + offset, 12))
   return date.toISOString().slice(0, 10)
 }
 
 function apiDate(key: string) {
-  const [year = 1970, month = 1, day = 1] = key.split('-')
+  const [year = '1970', month = '01', day = '01'] = key.split('-')
   return `${day}-${month}-${year}`
 }
 
