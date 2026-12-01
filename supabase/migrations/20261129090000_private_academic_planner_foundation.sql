@@ -80,7 +80,7 @@ create policy academic_planner_items_owner_all on public.academic_planner_items
     and (chapter_id is null or exists (
       select 1 from public.academic_chapters c
       where c.id = chapter_id and c.user_id = (select auth.uid())
-        and (subject_id is null or c.subject_id = subject_id)
+        and c.subject_id = subject_id
     ))
   )
   with check (
