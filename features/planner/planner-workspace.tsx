@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } 
 import { Input, Label, Select, Textarea } from '@/components/ui/field'
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 import { usePreferences } from '@/components/providers/preferences-provider'
-import { createPlannerItem, createSubject, deletePlannerItem, deleteSubject, loadPlanner, setPlannerItemCompleted, updatePlannerItem, updateSubject, type AcademicSubject, type PlannerItem } from '@/lib/planner/service'
+import { createChapter, createPlannerItem, createSubject, deleteChapter, deletePlannerItem, deleteSubject, loadPlanner, setPlannerItemCompleted, updateChapter, updatePlannerItem, updateSubject, type AcademicChapter, type AcademicSubject, type PlannerItem } from '@/lib/planner/service'
 import type { PlannerItemType } from '@/lib/planner/validation'
 
 function message(error: unknown, ar = false) {
@@ -24,6 +24,7 @@ export function PlannerWorkspace({ section = 'overview' }: { section?: string })
   const { locale } = usePreferences()
   const ar = locale === 'ar'
   const [subjects, setSubjects] = useState<AcademicSubject[]>([])
+  const [chapters, setChapters] = useState<AcademicChapter[]>([])
   const [items, setItems] = useState<PlannerItem[]>([])
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
 
@@ -32,6 +33,7 @@ export function PlannerWorkspace({ section = 'overview' }: { section?: string })
     try {
       const next = await loadPlanner()
       setSubjects(next.subjects)
+      setChapters(next.chapters)
       setItems(next.items)
       setState('ready')
     } catch (error) {
@@ -78,7 +80,7 @@ export function PlannerWorkspace({ section = 'overview' }: { section?: string })
         <div className="space-y-1"><h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{copy.title}</h1><p className="text-sm text-muted-foreground sm:text-base">{copy.description}</p></div>
         <div className="flex gap-2">
           {showSubjectAction ? <SubjectDialog label={copy.addSubject} position={subjects.length} onCreated={() => void refresh()} ar={ar} /> : null}
-          {showItemAction ? <ItemDialog label={copy.addItem} subjects={subjects} onCreated={() => void refresh()} ar={ar} /> : null}
+          {showItemAction ? <ItemDialog label={copy.addItem} subjects={subjects} chapters={chapters} onCreated={() => void refresh()} ar={ar} /> : null}
         </div>
       </header>
 
@@ -90,7 +92,7 @@ export function PlannerWorkspace({ section = 'overview' }: { section?: string })
       {showItems ? <>
         <section className="space-y-3" aria-labelledby="planner-items"><div className="flex items-center justify-between"><h2 id="planner-items" className="text-lg font-semibold">{copy.items}</h2>{completedCount ? <span className="text-sm text-muted-foreground">{completedCount} {copy.completed.toLowerCase()}</span> : null}</div>
           <Card padding="none" className="overflow-hidden">
-            {openItems.length ? <ul className="divide-y divide-border">{openItems.map((item) => <PlannerRow key={item.id} item={item} subjects={subjects} ar={ar} onChanged={() => void refresh()} />)}</ul> : <EmptyState icon={<ClipboardCheck />} title={copy.emptyItems} action={<ItemDialog label={copy.addItem} subjects={subjects} onCreated={() => void refresh()} ar={ar} />} />}
+            {openItems.length ? <ul className="divide-y divide-border">{openItems.map((item) => <PlannerRow key={item.id} item={item} subjects={subjects} chapters={chapters} ar={ar} onChanged={() => void refresh()} />)}</ul> : <EmptyState icon={<ClipboardCheck />} title={copy.emptyItems} action={<ItemDialog label={copy.addItem} subjects={subjects} onCreated={() => void refresh()} ar={ar} />} />}
           </Card>
         </section>
         {completedItems.length ? <section className="space-y-3"><h2 className="text-lg font-semibold">{copy.history}</h2><Card padding="none" className="overflow-hidden"><ul className="divide-y divide-border">{completedItems.map((item) => <PlannerRow key={item.id} item={item} subjects={subjects} ar={ar} onChanged={() => void refresh()} />)}</ul></Card></section> : null}
