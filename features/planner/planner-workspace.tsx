@@ -26,6 +26,8 @@ export function PlannerWorkspace({ section = 'overview' }: { section?: string })
   const ar = locale === 'ar'
   const [subjects, setSubjects] = useState<AcademicSubject[]>([])
   const [chapters, setChapters] = useState<AcademicChapter[]>([])
+  const [taskStatusFilter, setTaskStatusFilter] = useState<'all' | 'pending' | 'in_progress' | 'completed'>('all')
+  const [priorityFilter, setPriorityFilter] = useState<'all' | 'low' | 'normal' | 'high' | 'urgent'>('all')
   const [items, setItems] = useState<PlannerItem[]>([])
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading')
 
@@ -48,15 +50,37 @@ export function PlannerWorkspace({ section = 'overview' }: { section?: string })
     return () => window.clearTimeout(initial)
   }, [])
 
+  useEffect(() => {
+    const checkReminders = () => {
+      const now = Date.now()
+      for (const item of items) {
+        if (!item.remind_at || item.status === 'completed' || Date.parse(item.remind_at) > now) continue
+        const key = `psc:planner-reminder:${item.id}:${item.remind_at}`
+        try {
+          if (window.localStorage.getItem(key)) continue
+          toast.info(ar ? `تذكير: ${item.title}` : `Reminder: ${item.title}`)
+          if ('Notification' in window && Notification.permission === 'granted') {
+            try { new Notification(ar ? 'تذكير دراسي' : 'Study reminder', { body: item.title }) } catch { /* browser notification may be unavailable */ }
+          }
+          window.localStorage.setItem(key, '1')
+        } catch { /* Keep the in-app reminder usable if storage is blocked. */ }
+      }
+    }
+    checkReminders()
+    const timer = window.setInterval(checkReminders, 30_000)
+    return () => window.clearInterval(timer)
+  }, [items, ar])
+
   const sectionTypes: Record<string, PlannerItemType[]> = {
     lessons: ['lesson'],
     tasks: ['task', 'homework'],
     exams: ['exam'],
   }
   const selectedTypes = sectionTypes[section]
-  const sectionItems = selectedTypes ? items.filter((item) => selectedTypes.includes(item.item_type)) : items
-  const openItems = sectionItems.filter((item) => !item.completed_at)
-  const completedItems = sectionItems.filter((item) => Boolean(item.completed_at))
+  const baseSectionItems = selectedTypes ? items.filter((item) => selectedTypes.includes(item.item_type)) : items
+  const sectionItems = section === 'tasks' ? baseSectionItems.filter(item => (taskStatusFilter === 'all' || item.status === taskStatusFilter) && (priorityFilter === 'all' || item.priority === priorityFilter)) : baseSectionItems
+  const openItems = sectionItems.filter((item) => item.status !== 'completed')
+  const completedItems = sectionItems.filter((item) => item.status === 'completed')
   const completedCount = completedItems.length
   const showSubjects = section === 'overview' || section === 'subjects'
   const showItems = section !== 'subjects'
@@ -91,7 +115,7 @@ export function PlannerWorkspace({ section = 'overview' }: { section?: string })
       </section> : null}
 
       {showItems ? <>
-        <section className="space-y-3" aria-labelledby="planner-items"><div className="flex items-center justify-between"><h2 id="planner-items" className="text-lg font-semibold">{copy.items}</h2>{completedCount ? <span className="text-sm text-muted-foreground">{completedCount} {copy.completed.toLowerCase()}</span> : null}</div>
+        <section className="space-y-3" aria-labelledby="planner-items">{section === 'tasks' ? <div className="flex flex-wrap gap-3 rounded-xl border border-border bg-card p-3"><div className="min-w-40 flex-1"><Label htmlFor="task-status-filter">{ar ? 'الحالة' : 'Status'}</Label><Select id="task-status-filter" value={taskStatusFilter} onChange={event => setTaskStatusFilter(event.target.value as typeof taskStatusFilter)}><option value="all">{ar ? 'كل الحالات' : 'All statuses'}</option><option value="pending">{ar ? 'قيد الانتظار' : 'Pending'}</option><option value="in_progress">{ar ? 'قيد التنفيذ' : 'In progress'}</option><option value="completed">{ar ? 'مكتمل' : 'Completed'}</option></Select></div><div className="min-w-40 flex-1"><Label htmlFor="task-priority-filter">{ar ? 'الأولوية' : 'Priority'}</Label><Select id="task-priority-filter" value={priorityFilter} onChange={event => setPriorityFilter(event.target.value as typeof priorityFilter)}><option value="all">{ar ? 'كل الأولويات' : 'All priorities'}</option><option value="low">{ar ? 'منخفضة' : 'Low'}</option><option value="normal">{ar ? 'عادية' : 'Normal'}</option><option value="high">{ar ? 'مرتفعة' : 'High'}</option><option value="urgent">{ar ? 'عاجلة' : 'Urgent'}</option></Select></div></div> : null}<div className="flex items-center justify-between"><h2 id="planner-items" className="text-lg font-semibold">{copy.items}</h2>{completedCount ? <span className="text-sm text-muted-foreground">{completedCount} {copy.completed.toLowerCase()}</span> : null}</div>
           <Card padding="none" className="overflow-hidden">
             {openItems.length ? <ul className="divide-y divide-border">{openItems.map((item) => <PlannerRow key={item.id} item={item} subjects={subjects} chapters={chapters} ar={ar} onChanged={() => void refresh()} />)}</ul> : <EmptyState icon={<ClipboardCheck />} title={copy.emptyItems} action={<ItemDialog label={copy.addItem} subjects={subjects} chapters={chapters} onCreated={() => void refresh()} ar={ar} />} />}
           </Card>
