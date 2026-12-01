@@ -746,6 +746,43 @@ export function CloudChatsExperience() {
     }
   }
 
+  async function deleteStory(story: Story) {
+    if (!session || story.owner_id !== session.user.id) return
+    const confirmed = window.confirm(locale === 'ar'
+      ? 'هل تريد حذف قصتك نهائيًا؟ لن يتمكن الأعضاء من رؤيتها بعد ذلك.'
+      : 'Delete this story permanently? Other members will no longer be able to view it.')
+    if (!confirmed) return
+    setBusy(true)
+    setError('')
+    setStatus('')
+    try {
+      const deleted = await cloudRest<Pick<Story, 'id'>[]>(
+        `stories?id=eq.${encodeURIComponent(story.id)}&owner_id=eq.${encodeURIComponent(session.user.id)}`,
+        { method: 'DELETE', headers: { Prefer: 'return=representation' } },
+      )
+      if (!deleted.length) throw new Error(locale === 'ar' ? 'لم يتم العثور على القصة أو لا تملك صلاحية حذفها.' : 'The story was not found or you do not have permission to delete it.')
+      setStories(current => current.filter(item => item.id !== story.id))
+      setSeenStoryIds(current => current.filter(id => id !== story.id))
+      setActiveStory(null)
+      setStoryViewers([])
+      if (story.storage_path) {
+        try {
+          await cloudStorageRemove(story.storage_path)
+        } catch {
+          setStatus(locale === 'ar'
+            ? 'تم حذف القصة، لكن تعذر تنظيف ملف الصورة. ستظل الصورة خاصة وغير قابلة للوصول من التطبيق.'
+            : 'The story was deleted, but its private image file could not be cleaned up.')
+          return
+        }
+      }
+      setStatus(locale === 'ar' ? 'تم حذف القصة.' : 'Story deleted.')
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : t('cloud.error.publishStory'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   async function searchMessages(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const query = messageSearchQuery.trim().slice(0, 100)
@@ -872,9 +909,6 @@ export function CloudChatsExperience() {
       {notificationsOpen ? <section className="study-chat-notification-panel study-glass-standard rounded-2xl p-3"><h3 className="mb-2 font-semibold">{t('cloud.notifications.title')}</h3>{notifications.length ? <div className="max-h-64 overflow-y-auto">{notifications.map(notification => <button key={notification.id} type="button" onClick={() => void openNotification(notification)} className={`mb-1 block w-full rounded-xl p-3 text-start text-sm transition hover:bg-secondary/60 ${notification.read_at ? 'opacity-70' : 'bg-primary/10'}`}><span className="block font-medium">{notificationLabel(notification)}</span><span className="mt-1 block text-xs text-muted-foreground">{members.find(item => item.id === notification.actor_id)?.display_name ?? t('cloud.members.member')} · {new Date(notification.created_at).toLocaleTimeString(locale === 'ar' ? 'ar-EG' : 'en-US')}</span></button>)}</div> : <p className="text-sm text-muted-foreground">{t('cloud.notifications.empty')}</p>}</section> : null}
       {profileOpen ? <form onSubmit={saveProfile} className="study-chat-profile-form study-glass-elevated grid gap-3 rounded-[1.65rem] p-4 sm:grid-cols-3"><div className="flex items-center gap-3 sm:col-span-3"><Avatar name={profileName} src={profile?.avatar_url ?? undefined} size="lg"/><div className="grid min-w-0 gap-1.5"><Label htmlFor="profile-avatar">{t('cloud.profile.avatar')}</Label><input id="profile-avatar" type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" disabled={busy} onChange={event => setProfileAvatarFile(event.target.files?.[0] ?? null)} className="max-w-full text-xs"/>{profileAvatarFile ? <p className="truncate text-xs text-muted-foreground">{profileAvatarFile.name}</p> : <p className="text-xs text-muted-foreground">{t('cloud.profile.avatarHint')}</p>}</div></div>{uploadProgress !== null && uploadKind === 'avatar' ? <div className="flex items-center gap-2 rounded-xl bg-secondary/50 p-2 sm:col-span-3"><progress value={uploadProgress} max={100} aria-label={t('cloud.messages.uploadProgress')} className="h-2 min-w-0 flex-1"/><span className="text-xs tabular-nums">{uploadProgress}%</span><Button type="button" size="sm" variant="ghost" onClick={cancelUpload}>{t('cloud.messages.cancelUpload')}</Button></div> : null}<div className="grid gap-1"><Label htmlFor="profile-display-name">{t('cloud.profile.displayName')}</Label><Input id="profile-display-name" value={profileName} onChange={e => setProfileName(e.target.value)} required maxLength={80} disabled={busy}/></div><div className="grid gap-1"><Label htmlFor="profile-username">{t('cloud.profile.username')}</Label><Input id="profile-username" value={profileUsername} onChange={e => setProfileUsername(e.target.value)} minLength={3} maxLength={24} placeholder={t('cloud.profile.username')} disabled={busy}/></div><div className="grid gap-1"><Label htmlFor="profile-bio">{t('cloud.profile.bio')}</Label><Input id="profile-bio" value={profileBio} onChange={e => setProfileBio(e.target.value)} maxLength={160} placeholder={t('cloud.profile.bio')} disabled={busy}/></div><Button type="submit" disabled={busy || !profileName.trim()}>{t('cloud.profile.save')}</Button></form> : null}
 
-      {error ? <p role="alert" className="rounded-lg border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger">{error}</p> : null}
-      {status ? <p role="status" className="rounded-lg bg-primary/10 px-3 py-2 text-sm text-muted-foreground">{status}</p> : null}
-
       {error ? <p role="alert" className="study-glass-standard rounded-2xl border border-danger/30 px-3 py-2 text-sm text-danger">{error}</p> : null}
       {status ? <p role="status" className="study-glass-subtle rounded-xl px-3 py-2 text-sm text-muted-foreground">{status}</p> : null}
 
@@ -998,7 +1032,7 @@ export function CloudChatsExperience() {
             {activeStory.signed_url ? <img src={activeStory.signed_url} alt={t('cloud.stories.imageAlt')} className="max-h-[55dvh] w-full rounded-xl object-contain"/> : null}
             {activeStory.text_content ? <p className="whitespace-pre-wrap break-words rounded-xl bg-secondary p-4 text-base" dir="auto">{activeStory.text_content}</p> : null}
             <div className="flex items-center justify-between"><span className="text-xs text-muted-foreground">{activeStory.audience === 'community' ? t('cloud.stories.community') : t('cloud.stories.selected')}</span><Button size="sm" variant="outline" onClick={() => void toggleStoryReaction(activeStory.id)} disabled={activeStory.owner_id === session.user.id}>👍 {t('cloud.stories.react')}</Button></div>
-            {activeStory.owner_id === session.user.id ? <section className="border-t border-border pt-3"><h3 className="mb-2 text-sm font-semibold">{t('cloud.stories.viewers')} ({storyViewers.length})</h3>{storyViewers.length ? <ul className="max-h-32 overflow-y-auto">{storyViewers.map(viewer => <li key={viewer.id} className="flex justify-between gap-2 py-1 text-xs"><span>{viewer.display_name}</span><span className="text-muted-foreground">{new Date(viewer.viewed_at).toLocaleTimeString(locale === 'ar' ? 'ar-EG' : 'en-US')}</span></li>)}</ul> : <p className="text-xs text-muted-foreground">{t('cloud.stories.noViewers')}</p>}</section> : null}
+            {activeStory.owner_id === session.user.id ? <section className="border-t border-border pt-3"><div className="mb-2 flex items-center justify-between gap-3"><h3 className="text-sm font-semibold">{t('cloud.stories.viewers')} ({storyViewers.length})</h3><Button size="sm" variant="danger" disabled={busy} onClick={() => void deleteStory(activeStory)}>{locale === 'ar' ? 'حذف القصة' : 'Delete story'}</Button></div>{storyViewers.length ? <ul className="max-h-32 overflow-y-auto">{storyViewers.map(viewer => <li key={viewer.id} className="flex justify-between gap-2 py-1 text-xs"><span>{viewer.display_name}</span><span className="text-muted-foreground">{new Date(viewer.viewed_at).toLocaleTimeString(locale === 'ar' ? 'ar-EG' : 'en-US')}</span></li>)}</ul> : <p className="text-xs text-muted-foreground">{t('cloud.stories.noViewers')}</p>}</section> : null}
           </div> : null}
         </DialogContent>
       </Dialog>
