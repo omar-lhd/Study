@@ -157,8 +157,8 @@ The current implementation work is on `feature/study-phase3-integrated-completio
 
 ### Validation and live-backend state
 
-- GitHub Actions run `46545036038` on commit `98322ef530748ee017999716afd4fc4cd81a444e`: dependency install, TypeScript, ESLint, unit tests and production build all **PASS**.
-- No Vercel deployment is currently recorded for this exact latest commit. Older READY previews predate the latest prayer/session changes and must not be treated as current.
+- GitHub Actions run `46545190865` on commit `d13ee95197e6730ab22b54de729802a447c8b77c`: dependency install, TypeScript, ESLint, unit tests and production build all **PASS**.
+- No Vercel deployment is currently recorded for this exact latest commit. Older READY previews predate the latest prayer/session changes and must not be treated as current. Vercel rejected a new preview with HTTP 402 because the free daily deployment allowance (>100 deployments) is exhausted; retry is available after 24 hours. No plan upgrade or paid resource was created.
 - The verified Supabase target is `private-study-community` / `qoujujwecszmwcabevmv`. Its live migration ledger currently ends at `20261127151514`; the academic planner foundation and academic-goals migrations in this branch are **not applied**.
 - No Supabase migration was applied, no paid project/branch/resource was created, no production deployment was made, and `main` was not changed.
 
