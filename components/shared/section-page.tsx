@@ -1,10 +1,7 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { ChevronRight } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
-import { Card } from '@/components/ui/card'
 import { PageHeader } from '@/components/ui/headers'
-import { EmptyState } from '@/components/ui/states'
 import type { SectionDef } from '@/config/sections'
 import type { MessageKey } from '@/i18n/config'
 import { getServerTranslator } from '@/lib/preferences/server'
@@ -13,14 +10,12 @@ interface Props {
   section: SectionDef
   parentHref: string
   parentLabelKey: MessageKey
-  placeholderKey: MessageKey
-  children?: ReactNode
+  children: ReactNode
 }
 
-/** Route shell for a product area. Renders real content when passed, otherwise an honest placeholder. */
-export async function SectionPage({ section, parentHref, parentLabelKey, placeholderKey, children }: Props) {
+/** Route shell for a section that always renders its implemented feature. */
+export async function SectionPage({ section, parentHref, parentLabelKey, children }: Props) {
   const { t } = await getServerTranslator()
-  const Icon = section.icon
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -33,18 +28,8 @@ export async function SectionPage({ section, parentHref, parentLabelKey, placeho
           {t(parentLabelKey)}
         </Link>
       </nav>
-      <PageHeader
-        title={t(section.titleKey)}
-        description={t(section.descriptionKey)}
-        actions={
-          section.implemented ? null : <Badge variant="accent">{t('common.plannedIn')}</Badge>
-        }
-      />
-      {children ?? (
-        <Card>
-          <EmptyState icon={<Icon />} title={t('state.empty.title')} description={t(placeholderKey)} />
-        </Card>
-      )}
+      <PageHeader title={t(section.titleKey)} description={t(section.descriptionKey)} />
+      {children}
     </div>
   )
 }
