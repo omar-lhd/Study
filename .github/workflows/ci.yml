@@ -37,8 +37,8 @@ jobs:
         run: |
           mv supabase/migrations "$RUNNER_TEMP/study-migrations"
           mkdir -p supabase/migrations
-      - name: Start isolated local Supabase stack without applying migrations
-        run: supabase start --exclude studio,inbucket,edge-runtime,logflare,vector,supavisor,analytics,imgproxy
+      - name: Start isolated local database without applying migrations
+        run: supabase db start
       - name: Bootstrap original schema in disposable local database
         run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/local-bootstrap.sql
       - name: Restore the tracked migration chain
