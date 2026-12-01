@@ -17,6 +17,7 @@ function message(error: unknown, ar = false) {
   if (code === 'TITLE_INVALID') return ar ? 'اكتب عنوانًا صحيحًا.' : 'Enter a valid title.'
   if (code === 'COLOR_INVALID') return ar ? 'اختر لونًا صالحًا.' : 'Choose a valid colour.'
   if (code === 'DETAILS_INVALID') return ar ? 'التفاصيل أطول من المسموح.' : 'The details are too long.'
+  if (code === 'CHAPTER_SUBJECT_MISMATCH') return ar ? 'الفصل المحدد لا يتبع المادة المختارة.' : 'The selected chapter belongs to a different subject.'
   return ar ? 'حصلت مشكلة أثناء حفظ التغييرات. حاول مرة أخرى.' : 'Something went wrong while saving your changes. Please try again.'
 }
 
@@ -167,7 +168,7 @@ function SubjectDialog({ label, position, onCreated, ar }: { label: string; posi
 
 function ItemDialog({ label, subjects, chapters, onCreated, ar }: { label: string; subjects: AcademicSubject[]; chapters: AcademicChapter[]; onCreated: () => void; ar: boolean }) {
   const [open, setOpen] = useState(false); const [pending, setPending] = useState(false)
-  async function submit(form: FormData) { setPending(true); try { await createPlannerItem({ title: String(form.get('title') ?? ''), itemType: String(form.get('type') ?? 'task') as PlannerItemType, subjectId: String(form.get('subject') ?? '') || null, chapterId: String(form.get('chapter') ?? '') || null, dueAt: String(form.get('due') ?? '') || null, details: String(form.get('details') ?? '') }); setOpen(false); onCreated() } catch (error) { toast.error(message(error, ar)) } finally { setPending(false) } }
+  async function submit(form: FormData) { setPending(true); try { const chapterId = String(form.get('chapter') ?? '') || null; const selectedSubjectId = String(form.get('subject') ?? '') || null; const chapter = chapters.find(item => item.id === chapterId); if (chapter && selectedSubjectId && chapter.subject_id !== selectedSubjectId) throw new Error('CHAPTER_SUBJECT_MISMATCH'); await createPlannerItem({ title: String(form.get('title') ?? ''), itemType: String(form.get('type') ?? 'task') as PlannerItemType, subjectId: chapter?.subject_id ?? selectedSubjectId, chapterId, dueAt: String(form.get('due') ?? '') || null, details: String(form.get('details') ?? '') }); setOpen(false); onCreated() } catch (error) { toast.error(message(error, ar)) } finally { setPending(false) } }
   return <Dialog open={open} onOpenChange={setOpen}><DialogTrigger asChild><Button size="sm"><Plus />{label}</Button></DialogTrigger><DialogContent><DialogTitle>{label}</DialogTitle><DialogDescription>{ar ? 'أضف مهمة، واجب، درس أو امتحان.' : 'Add a task, homework, lesson or exam.'}</DialogDescription><form action={submit} className="mt-5 space-y-4"><div><Label htmlFor="item-title">{ar ? 'العنوان' : 'Title'}</Label><Input id="item-title" name="title" required maxLength={180} autoFocus /></div><div><Label htmlFor="item-type">{ar ? 'النوع' : 'Type'}</Label><Select id="item-type" name="type" defaultValue="task"><option value="task">{ar ? 'مهمة' : 'Task'}</option><option value="homework">{ar ? 'واجب' : 'Homework'}</option><option value="lesson">{ar ? 'درس' : 'Lesson'}</option><option value="exam">{ar ? 'امتحان' : 'Exam'}</option></Select></div><div><Label htmlFor="item-subject">{ar ? 'المادة' : 'Subject'}</Label><Select id="item-subject" name="subject"><option value="">{ar ? 'بدون مادة' : 'No subject'}</option>{subjects.map((subject) => <option key={subject.id} value={subject.id}>{subject.title}</option>)}</Select></div><div><Label htmlFor="item-chapter">{ar ? 'الفصل' : 'Chapter'}</Label><Select id="item-chapter" name="chapter"><option value="">{ar ? 'بدون فصل' : 'No chapter'}</option>{chapters.map(chapter => <option key={chapter.id} value={chapter.id}>{subjects.find(subject => subject.id === chapter.subject_id)?.title} · {chapter.title}</option>)}</Select></div><div><Label htmlFor="item-due">{ar ? 'الموعد' : 'Due date'}</Label><Input id="item-due" name="due" type="datetime-local" /></div><div><Label htmlFor="item-details">{ar ? 'التفاصيل' : 'Details'}</Label><Textarea id="item-details" name="details" maxLength={5000} placeholder={ar ? 'ملاحظات أو تفاصيل إضافية (اختياري)' : 'Notes or extra details (optional)'} /></div><Button type="submit" disabled={pending}>{pending ? <LoaderCircle className="animate-spin" /> : <CirclePlus />}{ar ? 'حفظ' : 'Save'}</Button></form></DialogContent></Dialog>
 }
 
@@ -191,7 +192,11 @@ function PlannerItemEditDialog({ item, subjects, chapters, ar, onSaved }: { item
     setPending(true)
     try {
       const due = String(form.get('due') ?? '')
-      await updatePlannerItem(item.id, { title: String(form.get('title') ?? ''), itemType: String(form.get('type') ?? item.item_type) as PlannerItemType, subjectId: String(form.get('subject') ?? '') || null, chapterId: String(form.get('chapter') ?? '') || null, dueAt: due || null, details: String(form.get('details') ?? ''), completedAt: item.completed_at })
+      const chapterId = String(form.get('chapter') ?? '') || null
+      const selectedSubjectId = String(form.get('subject') ?? '') || null
+      const chapter = chapters.find(candidate => candidate.id === chapterId)
+      if (chapter && selectedSubjectId && chapter.subject_id !== selectedSubjectId) throw new Error('CHAPTER_SUBJECT_MISMATCH')
+      await updatePlannerItem(item.id, { title: String(form.get('title') ?? ''), itemType: String(form.get('type') ?? item.item_type) as PlannerItemType, subjectId: chapter?.subject_id ?? selectedSubjectId, chapterId, dueAt: due || null, details: String(form.get('details') ?? ''), completedAt: item.completed_at })
       setOpen(false); toast.success(ar ? 'تم تحديث العنصر.' : 'Item updated.'); onSaved()
     } catch (error) { toast.error(message(error, ar)) } finally { setPending(false) }
   }
