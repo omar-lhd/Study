@@ -99,7 +99,7 @@ export function PlannerWorkspace({ section = 'overview' }: { section?: string })
             {openItems.length ? <ul className="divide-y divide-border">{openItems.map((item) => <PlannerRow key={item.id} item={item} subjects={subjects} chapters={chapters} ar={ar} onChanged={() => void refresh()} />)}</ul> : <EmptyState icon={<ClipboardCheck />} title={copy.emptyItems} action={<ItemDialog label={copy.addItem} subjects={subjects} chapters={chapters} onCreated={() => void refresh()} ar={ar} />} />}
           </Card>
         </section>
-        {completedItems.length ? <section className="space-y-3"><h2 className="text-lg font-semibold">{copy.history}</h2><Card padding="none" className="overflow-hidden"><ul className="divide-y divide-border">{completedItems.map((item) => <PlannerRow key={item.id} item={item} subjects={subjects} ar={ar} onChanged={() => void refresh()} />)}</ul></Card></section> : null}
+        {completedItems.length ? <section className="space-y-3"><h2 className="text-lg font-semibold">{copy.history}</h2><Card padding="none" className="overflow-hidden"><ul className="divide-y divide-border">{completedItems.map((item) => <PlannerRow key={item.id} item={item} subjects={subjects} chapters={chapters} ar={ar} onChanged={() => void refresh()} />)}</ul></Card></section> : null}
       </> : null}
     </div>
   )
