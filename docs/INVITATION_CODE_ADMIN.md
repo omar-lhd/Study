@@ -32,7 +32,7 @@
 - Responsive layout, existing Study component tokens, current app locale direction, and theme.
 
 ## Testing and deployment
-- Database migration: `supabase/migrations/20261125130000_invitation_code_admin.sql`.
+- Database migration: `supabase/migrations/20261125132213_invitation_code_admin.sql`.
 - Edge Function source: `supabase/functions/invite-code-admin/index.ts`.
 - Migration was applied to the verified live project `qoujujwecszmwcabevmv`; the fixed initial admin UUID was verified in `code_admins`.
 - Edge Function is deployed and JWT verification is enabled.
@@ -49,4 +49,4 @@ The authenticated app gate checks membership as before. If a non-member is a cod
 - A rollback-only SQL test verified the last-administrator revocation guard.
 - GitHub CI passed on the feature branch: TypeScript, ESLint, unit tests, and production build.
 - Vercel preview build is READY. Authenticated browser E2E against a live user session remains the final manual acceptance step.
-- Additional migrations: `supabase/migrations/20261125133000_code_admin_group_audit_action.sql` (group-created audit event) and `supabase/migrations/20261125134500_code_admin_bootstrap_audit.sql` (initial administrator audit record).
+- Additional migrations: `supabase/migrations/20261125133212_code_admin_group_audit_action.sql` (group-created audit event) and `supabase/migrations/20261125133639_code_admin_bootstrap_audit.sql` (initial administrator audit record).
