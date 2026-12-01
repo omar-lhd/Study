@@ -4,53 +4,99 @@ import { isCompletablePlannerItem, normalizeGoalDescription, normalizeGoalTarget
 export interface AcademicSubject {
   id: string
   title: string
+  stage: string
+  description: string
   color: string
+  position: number
+}
+
+export interface AcademicChapter {
+  id: string
+  subject_id: string
+  title: string
+  description: string
   position: number
 }
 
 export interface PlannerItem {
   id: string
   subject_id: string | null
+  chapter_id: string | null
   item_type: PlannerItemType
   title: string
   details: string
   due_at: string | null
   completed_at: string | null
   subject: Pick<AcademicSubject, 'title' | 'color'> | null
+  chapter: Pick<AcademicChapter, 'title'> | null
 }
 
 export async function loadPlanner() {
-  const [subjects, items] = await Promise.all([
-    cloudRest<AcademicSubject[]>('academic_subjects?select=id,title,color,position&order=position.asc,created_at.asc'),
+  const [subjects, chapters, items] = await Promise.all([
+    cloudRest<AcademicSubject[]>('academic_subjects?select=id,title,stage,description,color,position&order=position.asc,created_at.asc'),
+    cloudRest<AcademicChapter[]>('academic_chapters?select=id,subject_id,title,description,position&order=position.asc,created_at.asc'),
     cloudRest<PlannerItem[]>(
-      'academic_planner_items?select=id,subject_id,item_type,title,details,due_at,completed_at,subject:academic_subjects(title,color)&order=due_at.asc.nullslast,created_at.desc',
+      'academic_planner_items?select=id,subject_id,chapter_id,item_type,title,details,due_at,completed_at,subject:academic_subjects(title,color),chapter:academic_chapters(title)&order=due_at.asc.nullslast,created_at.desc',
     ),
   ])
-  return { subjects, items }
+  return { subjects, chapters, items }
 }
 
-export async function createSubject(input: { title: string; color: string; position: number }) {
+export async function createSubject(input: { title: string; stage: string; description: string; color: string; position: number }) {
   return cloudRest<AcademicSubject[]>('academic_subjects', {
     method: 'POST',
     headers: { Prefer: 'return=representation' },
     body: JSON.stringify({
       title: normalizePlannerTitle(input.title, 80),
+      stage: input.stage.trim().slice(0, 80),
+      description: normalizePlannerDetails(input.description).slice(0, 1000),
       color: normalizePlannerColor(input.color),
       position: input.position,
     }),
   })
 }
 
-export async function updateSubject(subjectId: string, input: { title: string; color: string; position: number }) {
+export async function updateSubject(subjectId: string, input: { title: string; stage: string; description: string; color: string; position: number }) {
   return cloudRest<AcademicSubject[]>(`academic_subjects?id=eq.${encodeURIComponent(subjectId)}`, {
     method: 'PATCH',
     headers: { Prefer: 'return=representation' },
     body: JSON.stringify({
       title: normalizePlannerTitle(input.title, 80),
+      stage: input.stage.trim().slice(0, 80),
+      description: normalizePlannerDetails(input.description).slice(0, 1000),
       color: normalizePlannerColor(input.color),
       position: input.position,
     }),
   })
+}
+
+export async function createChapter(input: { subjectId: string; title: string; description: string; position: number }) {
+  return cloudRest<AcademicChapter[]>('academic_chapters', {
+    method: 'POST',
+    headers: { Prefer: 'return=representation' },
+    body: JSON.stringify({
+      subject_id: input.subjectId,
+      title: normalizePlannerTitle(input.title, 120),
+      description: normalizePlannerDetails(input.description).slice(0, 2000),
+      position: input.position,
+    }),
+  })
+}
+
+export async function updateChapter(chapterId: string, input: { title: string; description: string; position: number }) {
+  return cloudRest<AcademicChapter[]>(`academic_chapters?id=eq.${encodeURIComponent(chapterId)}`, {
+    method: 'PATCH',
+    headers: { Prefer: 'return=representation' },
+    body: JSON.stringify({
+      title: normalizePlannerTitle(input.title, 120),
+      description: normalizePlannerDetails(input.description).slice(0, 2000),
+      position: input.position,
+    }),
+  })
+}
+
+export async function deleteChapter(chapterId: string) {
+  return cloudRest<void>(`academic_chapters?id=eq.${encodeURIComponent(chapterId)}`, { method: 'DELETE' })
 }
 
 export async function deleteSubject(subjectId: string) {
@@ -63,6 +109,7 @@ export async function createPlannerItem(input: {
   title: string
   itemType: PlannerItemType
   subjectId: string | null
+  chapterId?: string | null
   dueAt: string | null
   details?: string
 }) {
@@ -74,6 +121,7 @@ export async function createPlannerItem(input: {
       details: normalizePlannerDetails(input.details ?? ''),
       item_type: input.itemType,
       subject_id: input.subjectId,
+      chapter_id: input.chapterId ?? null,
       due_at: input.dueAt ? new Date(input.dueAt).toISOString() : null,
     }),
   })
@@ -83,6 +131,7 @@ export async function updatePlannerItem(itemId: string, input: {
   title: string
   itemType: PlannerItemType
   subjectId: string | null
+  chapterId?: string | null
   dueAt: string | null
   details?: string
   completedAt?: string | null
@@ -95,6 +144,7 @@ export async function updatePlannerItem(itemId: string, input: {
       details: normalizePlannerDetails(input.details ?? ''),
       item_type: input.itemType,
       subject_id: input.subjectId,
+      chapter_id: input.chapterId ?? null,
       due_at: input.dueAt ? new Date(input.dueAt).toISOString() : null,
       completed_at: input.itemType === 'task' || input.itemType === 'homework' ? input.completedAt ?? null : null,
     }),
