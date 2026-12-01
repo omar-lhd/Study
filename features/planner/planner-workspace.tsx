@@ -102,7 +102,7 @@ export function PlannerWorkspace({ section = 'overview' }: { section?: string })
   )
 }
 
-function PlannerRow({ item, subjects, ar, onChanged }: { item: PlannerItem; subjects: AcademicSubject[]; ar: boolean; onChanged: () => void }) {
+function PlannerRow({ item, subjects, chapters, ar, onChanged }: { item: PlannerItem; subjects: AcademicSubject[]; chapters: AcademicChapter[]; ar: boolean; onChanged: () => void }) {
   const [pending, setPending] = useState(false)
   const completable = item.item_type === 'task' || item.item_type === 'homework'
   const due = item.due_at ? new Intl.DateTimeFormat(ar ? 'ar-EG' : 'en-US', { dateStyle: 'medium' }).format(new Date(item.due_at)) : null
