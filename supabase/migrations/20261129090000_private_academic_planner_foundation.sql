@@ -89,6 +89,11 @@ create policy academic_planner_items_owner_all on public.academic_planner_items
       select 1 from public.academic_subjects s
       where s.id = subject_id and s.user_id = (select auth.uid())
     ))
+    and (chapter_id is null or exists (
+      select 1 from public.academic_chapters c
+      where c.id = chapter_id and c.user_id = (select auth.uid())
+        and (subject_id is null or c.subject_id = subject_id)
+    ))
   );
 
 revoke all on public.academic_subjects, public.academic_chapters, public.academic_planner_items from anon;
