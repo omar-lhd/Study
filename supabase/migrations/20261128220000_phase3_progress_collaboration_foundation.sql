@@ -556,6 +556,63 @@ drop policy if exists study_challenge_progress_update on public.study_challenge_
 revoke all on public.study_teams,public.study_team_members,public.study_challenges,public.study_challenge_participants from anon,authenticated;
 grant select on public.study_teams,public.study_team_members,public.study_challenges,public.study_challenge_participants to authenticated;
 
+create table if not exists public.study_bonds (
+  id uuid primary key default gen_random_uuid(),
+  member_low uuid not null references auth.users(id) on delete cascade,
+  member_high uuid not null references auth.users(id) on delete cascade,
+  status text not null default 'pending' check(status in ('pending','active','paused','ended')),
+  level integer not null default 0 check(level>=0),
+  xp_total bigint not null default 0 check(xp_total>=0),
+  cycle_hours integer not null default 48 check(cycle_hours=48),
+  next_deadline_at timestamptz,
+  created_by uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  ended_by uuid references auth.users(id) on delete set null,
+  ended_at timestamptz,
+  check(member_low<member_high),
+  unique(member_low,member_high)
+);
+create table if not exists public.study_bond_members (
+  bond_id uuid not null references public.study_bonds(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  accepted_at timestamptz,
+  left_at timestamptz,
+  primary key(bond_id,user_id)
+);
+-- Pair members are restricted by the parent bond's two member UUIDs; no cross-bond invite rows are accepted.
+create table if not exists public.study_bond_missions (
+  id uuid primary key default gen_random_uuid(),
+  bond_id uuid not null references public.study_bonds(id) on delete cascade,
+  mission_key text not null,
+  title jsonb not null default '{}'::jsonb,
+  description jsonb not null default '{}'::jsonb,
+  goal_config jsonb not null default '{}'::jsonb,
+  reward_points integer,
+  enabled boolean not null default false,
+  starts_at timestamptz,
+  ends_at timestamptz,
+  created_at timestamptz not null default now(),
+  unique(bond_id,mission_key),
+  check(reward_points is null or reward_points>=0)
+);
+create table if not exists public.study_bond_events (
+  id uuid primary key default gen_random_uuid(),
+  bond_id uuid not null references public.study_bonds(id) on delete cascade,
+  actor_id uuid references auth.users(id) on delete set null,
+  source_event_type text not null,
+  source_event_id uuid not null,
+  event_type text not null,
+  payload jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(),
+  unique(bond_id,source_event_type,source_event_id)
+);
+
+alter table public.study_bonds enable row level security;
+alter table public.study_bond_members enable row level security;
+alter table public.study_bond_missions enable row level security;
+alter table public.study_bond_events enable row level security;
+
 -- STUDY BONDS: explicit pair invite/accept/leave lifecycle, with pair-bound access.
 -- Study Bond state is private to the pair; accepted member rows and read access are
 -- created only by the two authenticated lifecycle functions.
@@ -792,76 +849,6 @@ end;
 $function$;
 revoke all on function public.join_study_challenge(uuid) from public,anon;
 grant execute on function public.join_study_challenge(uuid) to authenticated;
-
--- PRIVATE STUDY BONDS: paired members, configured 48h cadence, opt-in public sharing.
-create table if not exists public.study_bonds (
-  id uuid primary key default gen_random_uuid(),
-  member_low uuid not null references auth.users(id) on delete cascade,
-  member_high uuid not null references auth.users(id) on delete cascade,
-  status text not null default 'pending' check(status in ('pending','active','paused','ended')),
-  level integer not null default 0 check(level>=0),
-  xp_total bigint not null default 0 check(xp_total>=0),
-  cycle_hours integer not null default 48 check(cycle_hours=48),
-  next_deadline_at timestamptz,
-  created_by uuid not null references auth.users(id) on delete cascade,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  ended_by uuid references auth.users(id) on delete set null,
-  ended_at timestamptz,
-  check(member_low<member_high),
-  unique(member_low,member_high)
-);
-create table if not exists public.study_bond_members (
-  bond_id uuid not null references public.study_bonds(id) on delete cascade,
-  user_id uuid not null references auth.users(id) on delete cascade,
-  accepted_at timestamptz,
-  left_at timestamptz,
-  primary key(bond_id,user_id)
-);
--- Pair members are restricted by the parent bond's two member UUIDs; no cross-bond invite rows are accepted.
-create table if not exists public.study_bond_missions (
-  id uuid primary key default gen_random_uuid(),
-  bond_id uuid not null references public.study_bonds(id) on delete cascade,
-  mission_key text not null,
-  title jsonb not null default '{}'::jsonb,
-  description jsonb not null default '{}'::jsonb,
-  goal_config jsonb not null default '{}'::jsonb,
-  reward_points integer,
-  enabled boolean not null default false,
-  starts_at timestamptz,
-  ends_at timestamptz,
-  created_at timestamptz not null default now(),
-  unique(bond_id,mission_key),
-  check(reward_points is null or reward_points>=0)
-);
-create table if not exists public.study_bond_events (
-  id uuid primary key default gen_random_uuid(),
-  bond_id uuid not null references public.study_bonds(id) on delete cascade,
-  actor_id uuid references auth.users(id) on delete set null,
-  source_event_type text not null,
-  source_event_id uuid not null,
-  event_type text not null,
-  payload jsonb not null default '{}'::jsonb,
-  created_at timestamptz not null default now(),
-  unique(bond_id,source_event_type,source_event_id)
-);
-alter table public.study_bonds enable row level security;
-alter table public.study_bond_members enable row level security;
-alter table public.study_bond_missions enable row level security;
-alter table public.study_bond_events enable row level security;
-drop policy if exists study_bonds_member_read on public.study_bonds;
-create policy study_bonds_member_read on public.study_bonds for select to authenticated
-using(exists(select 1 from public.study_bond_members m where m.bond_id=id and m.user_id=(select auth.uid()) and m.left_at is null));
-drop policy if exists study_bond_members_self_read on public.study_bond_members;
-create policy study_bond_members_self_read on public.study_bond_members for select to authenticated using(user_id=(select auth.uid()));
-drop policy if exists study_bond_missions_member_read on public.study_bond_missions;
-create policy study_bond_missions_member_read on public.study_bond_missions for select to authenticated
-using(exists(select 1 from public.study_bond_members m where m.bond_id=study_bond_missions.bond_id and m.user_id=(select auth.uid()) and m.left_at is null));
-drop policy if exists study_bond_events_member_read on public.study_bond_events;
-create policy study_bond_events_member_read on public.study_bond_events for select to authenticated
-using(exists(select 1 from public.study_bond_members m where m.bond_id=study_bond_events.bond_id and m.user_id=(select auth.uid()) and m.left_at is null));
-revoke all on public.study_bonds,public.study_bond_members,public.study_bond_missions,public.study_bond_events from anon,authenticated;
-grant select on public.study_bonds,public.study_bond_members,public.study_bond_missions,public.study_bond_events to authenticated;
 
 -- Explicit no-write client posture for challenge progress and bond progression.
 -- Dedicated authenticated RPCs will be added in the feature implementation layer.
