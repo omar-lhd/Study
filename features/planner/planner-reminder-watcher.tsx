@@ -2,7 +2,6 @@
 
 import { useEffect } from 'react'
 import { toast } from 'sonner'
-import { APP_TIME_ZONE } from '@/config/app'
 import { loadPlanner } from '@/lib/planner/service'
 
 export function PlannerReminderWatcher() {
