@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { BellRing, Clock3, MapPin, RefreshCw, Save } from 'lucide-react'
+import { BellRing, Clock3, MapPin, Save } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -37,7 +37,7 @@ function dateKeyInZone(date: Date, timeZone: string) {
 }
 
 function shiftDate(key: string, offset: number) {
-  const [year = 1970, month = 1, day = 1] = key.split('-').map(Number)
+  const [year = '1970', month = '01', day = '01'] = key.split('-').map(Number)
   const date = new Date(Date.UTC(year, month - 1, day + offset, 12))
   return date.toISOString().slice(0, 10)
 }
