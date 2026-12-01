@@ -28,6 +28,7 @@ export default async function SettingsSectionPage({ params }: Props) {
       section={def}
       parentHref="/settings"
       parentLabelKey="nav.settings"
+      placeholderKey="settings.planned"
     >
       {section === 'language' ? <LanguageSettings /> : section === 'appearance' ? <AppearanceSettings /> : undefined}
     </SectionPage>

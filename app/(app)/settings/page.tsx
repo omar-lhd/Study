@@ -14,7 +14,7 @@ export default async function SettingsPage() {
   return (
     <div className="mx-auto max-w-3xl">
       <PageHeader title={t('settings.title')} description={t('settings.description')} />
-      <SectionLinks basePath="/settings" sections={SETTINGS_SECTIONS} />
+      <SectionLinks basePath="/settings" sections={SETTINGS_SECTIONS} showStatus />
     </div>
   )
 }

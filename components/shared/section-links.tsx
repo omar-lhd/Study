@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { ChevronRight } from 'lucide-react'
+import { Badge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
 import type { SectionDef } from '@/config/sections'
 import { getServerTranslator } from '@/lib/preferences/server'
@@ -7,15 +8,16 @@ import { getServerTranslator } from '@/lib/preferences/server'
 interface Props {
   basePath: string
   sections: SectionDef[]
+  showStatus?: boolean
 }
 
-export async function SectionLinks({ basePath, sections }: Props) {
+export async function SectionLinks({ basePath, sections, showStatus }: Props) {
   const { t } = await getServerTranslator()
 
   return (
     <Card padding="none" className="overflow-hidden">
       <ul className="divide-y divide-border">
-        {sections.map(({ slug, icon: Icon, titleKey, descriptionKey }) => (
+        {sections.map(({ slug, icon: Icon, titleKey, descriptionKey, implemented }) => (
           <li key={slug}>
             <Link
               href={`${basePath}/${slug}`}
@@ -28,6 +30,11 @@ export async function SectionLinks({ basePath, sections }: Props) {
                 <span className="block font-medium">{t(titleKey)}</span>
                 <span className="block truncate text-sm text-muted-foreground">{t(descriptionKey)}</span>
               </span>
+              {showStatus ? (
+                <Badge variant={implemented ? 'success' : 'neutral'} className="hidden sm:inline-flex">
+                  {implemented ? t('settings.status.implemented') : t('settings.status.planned')}
+                </Badge>
+              ) : null}
               <ChevronRight className="size-4 shrink-0 text-muted-foreground rtl:-scale-x-100" aria-hidden="true" />
             </Link>
           </li>
