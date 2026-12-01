@@ -36,4 +36,4 @@ jobs:
         run: supabase db lint --local
       - name: Stop local Supabase stack
         if: always()
-        run: supabase stop --no-backup
+        run: supabase stop --no-backup || true
