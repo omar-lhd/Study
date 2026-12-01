@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { SessionRoom } from '@/features/study/sessions/session-room'
+import { StudySessionEntry } from '@/features/study/sessions/study-session-entry'
 import { getServerTranslator } from '@/lib/preferences/server'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -9,5 +9,5 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function SessionRoomPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  return <SessionRoom id={id} />
+  return <StudySessionEntry id={id} />
 }
