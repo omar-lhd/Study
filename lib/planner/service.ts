@@ -159,7 +159,7 @@ export async function updatePlannerItem(itemId: string, input: {
       item_type: input.itemType,
       subject_id: input.subjectId,
       chapter_id: input.chapterId ?? null,
-      status: input.status ?? (input.completedAt ? 'completed' : 'pending'),
+      status: input.itemType === 'task' || input.itemType === 'homework' ? input.status ?? (input.completedAt ? 'completed' : 'pending') : 'pending',
       priority: input.priority ?? 'normal',
       category: (input.category ?? '').trim().slice(0, 60),
       remind_at: input.remindAt ? new Date(input.remindAt).toISOString() : null,
