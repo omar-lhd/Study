@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, BookOpen, Check, ChevronDown, Headphones, Grid3X3, History as HistoryIcon, LogOut, MessageCircle, MicOff, MoreHorizontal, Pause, Play, Plus, Send, Target, Timer, Users, Volume2, VolumeX, Mic, X, Coffee, Toilet, MessagesSquare, ImagePlus, Pencil } from 'lucide-react'
+import { ArrowLeft, BookOpen, Check, ChevronDown, Headphones, Grid3X3, History as HistoryIcon, LogOut, MessageCircle, MicOff, MoreHorizontal, Pause, Play, Plus, Send, Target, Timer, Users, Volume2, VolumeX, Mic, X, Coffee, Toilet, MessagesSquare, ImagePlus, Pencil, BellRing } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -21,6 +21,7 @@ import {
 } from './use-sessions'
 import { AgoraAudio } from './agora-audio'
 import { SessionWhiteboard } from './session-whiteboard'
+import { PrayerTimesPanel } from './prayer-times-panel'
 
 function sessionFileName(file:File){
  const clean=file.name.normalize('NFKC').replace(/[^\p{L}\p{N}._ -]/gu,'_').trim().slice(0,120)
@@ -175,7 +176,7 @@ export function SessionRoom({id}:{id:string}){
  const [rtcStatus,setRtcStatus]=useState<'connecting'|'connected'|'disconnected'|'error'>('connecting')
  const [rtcError,setRtcError]=useState<string|null>(null)
  const [timeDelta,setTimeDelta]=useState(600)
- const [panel,setPanel]=useState<'goals'|'chat'|'history'|'notes'|'files'|'board'>('goals')
+ const [panel,setPanel]=useState<'goals'|'chat'|'history'|'notes'|'files'|'board'|'prayer'>('goals')
  const now=useNow(1000,snapshot?.status==='active'||Boolean(snapshot?.resume_at)||pauseRequests.length>0||timeRequests.length>0)
  const elapsed=useMemo(()=>snapshot?Math.max(0,snapshot.accumulated_study_seconds+(snapshot.status==='active'&&snapshot.server_now?Math.floor((now-new Date(snapshot.server_now).getTime())/1000):0)):0,[snapshot,now])
  const remaining=snapshot?Math.max(0,snapshot.planned_duration_seconds-elapsed):0
@@ -474,8 +475,8 @@ export function SessionRoom({id}:{id:string}){
     <button type="button" onClick={()=>void changePersonalStatus(participantPersonalStatus(current)==='restroom'?null:'restroom')} aria-pressed={current?.personal_status==='restroom'} className={cn('grid size-9 place-items-center rounded-full border transition',current?.personal_status==='restroom'?'border-cyan-300 bg-cyan-400/20 text-cyan-200':'border-white/10 bg-white/5 text-slate-200')} aria-label="دورة المياه"><Toilet className="size-4"/></button>
     <button type="button" onClick={()=>void changePersonalStatus(participantPersonalStatus(current)==='quick_talk'?null:'quick_talk')} aria-pressed={current?.personal_status==='quick_talk'} className={cn('grid size-9 place-items-center rounded-full border transition',current?.personal_status==='quick_talk'?'border-violet-300 bg-violet-400/20 text-violet-200':'border-white/10 bg-white/5 text-slate-200')} aria-label="محادثة قصيرة"><MessagesSquare className="size-4"/></button>
    </div>
-  <div className="study-room-tools grid shrink-0 grid-cols-4 gap-1.5">
-   {(['goals','history','notes','files','board'] as const).map(p=><button key={p} onClick={()=>{setPanel(p);setPanelOpen(true)}} className={cn('flex min-h-11 flex-col items-center justify-center gap-1 rounded-xl border px-1 text-[10px] font-medium',panel===p?'border-violet-400/40 bg-violet-500/15 text-violet-200':'border-white/10 bg-[#10122d]/80 text-slate-300')}><span className="text-violet-300">{p==='goals'?<Target/>:p==='history'?<HistoryIcon/>:p==='notes'?<BookOpen/>:p==='files'?<Pencil/>:<Grid3X3/>}</span>{p==='history'?'سجل الجلسة':p==='files'?'الملفات':t(('sessions.phase2.room.'+p) as MessageKey)}</button>)}
+  <div className="study-room-tools grid shrink-0 grid-cols-3 gap-1.5 sm:grid-cols-6">
+   {(['goals','history','notes','files','board','prayer'] as const).map(p=><button key={p} onClick={()=>{setPanel(p);setPanelOpen(true)}} className={cn('flex min-h-11 flex-col items-center justify-center gap-1 rounded-xl border px-1 text-[10px] font-medium',panel===p?'border-violet-400/40 bg-violet-500/15 text-violet-200':'border-white/10 bg-[#10122d]/80 text-slate-300')}><span className="text-violet-300">{p==='goals'?<Target/>:p==='history'?<HistoryIcon/>:p==='notes'?<BookOpen/>:p==='files'?<Pencil/>:p==='prayer'?<BellRing/>:<Grid3X3/>}</span>{p==='history'?'سجل الجلسة':p==='files'?'الملفات':p==='prayer'?(userId===snapshot.host_id?'مواقيت الصلاة · إيقاف المضيف':'مواقيت الصلاة'):t(('sessions.phase2.room.'+p) as MessageKey)}</button>)}
   </div>
   {panelOpen&&panel!=='board'?<div className="fixed inset-x-3 bottom-24 top-24 z-[65] flex flex-col gap-2 overflow-hidden"><div className="flex shrink-0 justify-end"><button type="button" onClick={()=>setPanelOpen(false)} className="grid size-9 place-items-center rounded-full border border-white/10 bg-[#111333]" aria-label="Close session panel"><X className="size-4"/></button></div><div className="min-h-0 flex-1 overflow-hidden">
   {panel==='goals'?<Card className="h-full min-h-0 overflow-y-auto border-violet-400/15 bg-[#0d102b]/90 p-3"><div className="mb-3 flex items-center gap-2 font-semibold"><Target className="size-4 text-violet-300"/>{t('sessions.phase2.room.goals')}</div><div className="max-h-[calc(100%-5rem)] space-y-2 overflow-y-auto">{goals.map(g=><button key={g.id} onClick={()=>toggleGoal(g)} className="flex w-full items-center gap-2 rounded-xl bg-white/5 p-3 text-start text-sm"><span className={cn('grid size-5 place-items-center rounded-md border',g.completed?'border-cyan-400 bg-cyan-500/20 text-cyan-300':'border-white/20')}>{g.completed?<Check className="size-3.5"/>:null}</span><span className={cn(g.completed?'text-slate-500 line-through':'')}>{g.text}</span></button>)}</div><form className="mt-3 flex gap-2" onSubmit={e=>{e.preventDefault();void addGoal()}}><input value={goalDraft} onChange={e=>setGoalDraft(e.target.value)} placeholder={t('sessions.phase2.room.goalPlaceholder')} className="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/20 px-3 py-2 text-sm"/><Button disabled={!goalDraft.trim()}><Send className="size-4"/></Button></form></Card>:null}
