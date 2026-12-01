@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { CalendarClock, History, Info, Plus, Timer, TriangleAlert, Users, DoorOpen, UsersRound, Wifi, WifiOff, RefreshCw } from 'lucide-react'
+import { CalendarClock, History, Plus, Timer, TriangleAlert, Users, UsersRound, Wifi, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { PageHeader } from '@/components/ui/headers'
@@ -11,7 +11,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { usePreferences, useT } from '@/components/providers/preferences-provider'
 import type { MessageKey } from '@/i18n/messages/ar'
 import { useNow, useSessionFormatters, listMySharedSessions, listMyStudyCommunities, listVisibleSharedStudySessions, useSessions } from './use-sessions'
-import { sessionsStore } from './use-sessions'
 import { CreateSessionDialog } from './create-session-dialog'
 import { SessionCard as SoloSessionCard } from './session-card'
 import { groupSessions } from '@/lib/sessions/logic'
@@ -35,7 +34,6 @@ function SessionCard({row,onOpen,now}:{row:Row;onOpen:(id:string)=>void;now:numb
  const starts=row.starts_at?new Date(row.starts_at):null
  const planned=row.planned_duration_seconds
  const started=row.started_at?new Date(row.started_at).getTime():null
- const end=row.ended_at?new Date(row.ended_at):null
  const seconds=row.status==='active'&&started!==null?Math.max(0,Math.floor((now-started)/1000)):0
  const remaining=Math.max(0,planned-seconds)
  const active=row.status==='active'||row.status==='paused'
