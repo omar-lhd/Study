@@ -135,3 +135,39 @@ Work continues on `feature/study-phase1-completion`, created directly from `feat
 - Notifications still expose only the existing session-start/invitation preference fields; the remaining notification categories are visibly marked planned. Delivery is still polling-based, not a completed Realtime notification pipeline.
 - Live OTP delivery/configuration, activation-code lifecycle tests, two-account/two-device chat and Story authorization, Storage/RLS checks, offline retry QA, and function-by-function `SECURITY DEFINER` review remain unverified.
 - E2EE remains **NOT IMPLEMENTED**. Existing server-readable message content and media must not be described as end-to-end encrypted.
+
+
+## Phase 2 — Academic system and study sessions (active implementation branch)
+
+The current implementation work is on `feature/study-phase3-integrated-completion`, in draft PR #7 (base: `feature/phase2-academics-sessions`). It has not been merged to `main`.
+
+### Implemented in the current branch
+
+- Private academic subjects with colour, stage and description metadata.
+- Subject chapters/units with create, edit and delete; lessons and other planner items can be linked to a subject and chapter.
+- Tasks, homework, lessons and exams with persisted due dates, task status, priority, category and reminder time.
+- Task status/priority filters, completion/reopen actions, item editing/deletion and completed history.
+- In-app reminders while the authenticated app is open; browser notifications are used only when notification permission was already granted. This is not a background push-notification service.
+- Private academic goals with create/edit/complete/reopen/delete.
+- Academic calendar and weekly schedule views, both driven by persisted planner records.
+- Home dashboard now reads real subjects, planner items, goals and study-session data instead of placeholder cards.
+- Personal solo sessions have create/schedule/start/pause/resume/finish/cancel/history flows and a dedicated timer/notes/goals room. Personal solo session records remain device-local in this implementation.
+- Shared study sessions continue to use the existing authenticated cloud session lifecycle, group membership checks, realtime state, audio-only seats, chat, files, notes and whiteboard.
+
+### Validation and live-backend state
+
+- GitHub Actions run `46544254155` on commit `bd90bb8f39fe91aa76f6db4c2296354318e02887`: dependency install, TypeScript, ESLint, unit tests and production build all **PASS**.
+- Vercel generated a **READY** preview deployment for the same branch head.
+- The verified Supabase target is `private-study-community` / `qoujujwecszmwcabevmv`. Its live migration ledger currently ends at `20261127151514`; the academic planner foundation and academic-goals migrations in this branch are **not applied**.
+- No Supabase migration was applied, no paid project/branch/resource was created, no production deployment was made, and `main` was not changed.
+
+### Remaining Phase 2 acceptance work
+
+- Apply the pending academic planner/goals migrations only after an explicit production-migration approval; until then, academic pages cannot be runtime-verified against the live database.
+- Prayer-time integration and automatic shared-session prayer pauses are not implemented yet.
+- Reminder delivery is foreground/in-app only; reliable background push delivery is not implemented.
+- Personal solo sessions are local to one browser/device and do not sync across devices.
+- Complete authenticated browser/device checks for academic CRUD, chapter/subject RLS, reminder behavior, solo-session timer recovery, and shared-session behavior with at least two approved accounts.
+- Review the UI at mobile and desktop sizes and verify Arabic/English RTL/LTR behavior on the actual preview.
+
+Do not describe Phase 2 as fully accepted until the pending migration decision and the remaining runtime/feature checks are resolved.
