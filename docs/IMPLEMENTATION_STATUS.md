@@ -49,8 +49,7 @@ This document describes the current code state on `feature/study-phase3-integrat
 ## Verification state
 
 - GitHub Actions runs TypeScript, ESLint, unit tests and production build.
-- A local Supabase migration test was attempted in an isolated disposable stack. It did not reach migration reset because the repository lacks the original database baseline (the first tracked Phase 1 migration alters `public.profiles`, but no tracked migration creates the initial `profiles`, `study_groups`, `group_members` and `invite_codes` tables).
-- The live project also contains five applied migrations whose SQL files are absent from the repository. See [Database migration reconciliation](./DATABASE_MIGRATION_RECONCILIATION.md).
+- The 45 applied hosted migration sources are now represented in the repository at their exact hosted version IDs. A local-only baseline bootstrap was reconstructed from read-only catalog metadata and is kept outside `supabase/migrations`. GitHub Actions now tests the full chain on a disposable local Supabase stack; see [Database migration reconciliation](./DATABASE_MIGRATION_RECONCILIATION.md).
 - No migration has been applied to the hosted Supabase project during this work.
 - Vercel Preview deployments are disabled for the project while the user has explicitly requested no deployments. No Production deployment or `main` change was made.
 

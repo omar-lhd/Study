@@ -10,8 +10,8 @@
 
 The hosted ledger contains 45 applied migrations, ending at `20261127151514`. The repository contained 43 migration files before version reconciliation:
 
-- 40 tracked files match applied migration names. Their filename versions differed from the hosted ledger versions, so the 39 mismatched filenames were renamed to the exact applied versions while preserving their SQL blob contents.
-- Five applied migrations have no corresponding SQL file in the repository:
+- All 45 applied migration names now have matching SQL files in the repository. The 39 mismatched tracked filenames were renamed to the exact hosted ledger versions while preserving their SQL blob contents.
+- Five previously missing applied migration sources were restored verbatim from the hosted `supabase_migrations.schema_migrations.statements` ledger using a read-only query:
   - `20261125145650_secure_admin_code_values`
   - `20261125150248_add_invite_code_tier`
   - `20261126143954_phase2_shared_study_sessions`
@@ -24,9 +24,9 @@ The hosted ledger contains 45 applied migrations, ending at `20261127151514`. Th
 
 ## Missing baseline
 
-The earliest tracked Phase 1 migration alters `public.profiles` and relies on the initial tables `profiles`, `study_groups`, `group_members` and `invite_codes`. No hosted migration creates that original schema. A local-only bootstrap was reconstructed from read-only catalog metadata and saved as `supabase/local-bootstrap.sql`; it is deliberately outside `supabase/migrations` so it cannot be applied to the hosted project.
+The earliest tracked Phase 1 migration alters `public.profiles` and relies on the original tables `profiles`, `study_groups`, `group_members` and `invite_codes`. No hosted migration creates that original schema. A local-only bootstrap was reconstructed from read-only catalog metadata and saved as `supabase/local-bootstrap.sql`; it is deliberately outside `supabase/migrations` so it cannot be applied to the hosted project.
 
-The first disposable-stack attempt exposed a migration ordering issue and the Phase 1 identity migration was moved to the exact hosted ledger version, before member-avatar Storage. A subsequent full-stack startup then confirmed the missing initial `public.profiles` baseline. CI is now being changed to start only the local database, apply the local-only bootstrap, and then run the complete tracked migration chain. This remains a disposable local test; it does not connect to or modify the hosted project.
+The Phase 1 identity migration was moved to the exact hosted ledger version, before member-avatar Storage. CI now temporarily holds the tracked migrations, starts a disposable Supabase stack without applying them, loads the local-only baseline, restores the migration chain, applies all 48 tracked migrations, and runs the database linter. This workflow is isolated from the hosted project; the result is still pending.
 
 ## Required before any hosted migration
 
