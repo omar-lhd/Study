@@ -81,7 +81,7 @@ function countdown(milliseconds: number, ar: boolean) {
   return ar ? `${hours}س ${minutes}د ${seconds}ث` : `${hours}h ${minutes}m ${seconds}s`
 }
 
-export function PrayerTimesPanel({ onPrayerReached }: { onPrayerReached?: (prayer: PrayerName) => void }) {
+export function PrayerTimesPanel({ onPrayerReached, allowAutoPause = true, sharedSession = false }: { onPrayerReached?: (prayer: PrayerName) => void; allowAutoPause?: boolean; sharedSession?: boolean }) {
   const { locale } = usePreferences()
   const ar = locale === 'ar'
   const [settings, setSettings] = useState<PrayerSettings>(DEFAULTS)
@@ -164,7 +164,7 @@ export function PrayerTimesPanel({ onPrayerReached }: { onPrayerReached?: (praye
   }, [settings, timezone, ar])
 
   useEffect(() => {
-    if (!settings.autoPause || !onPrayerReached) return
+    if (!allowAutoPause || !settings.autoPause || !onPrayerReached) return
     for (const prayer of schedule) {
       const key = `${prayer.dateKey}:${prayer.name}`
       if (prayer.at <= now && prayer.at > now - 90_000 && !triggeredRef.current.has(key)) {
@@ -172,7 +172,7 @@ export function PrayerTimesPanel({ onPrayerReached }: { onPrayerReached?: (praye
         onPrayerReached(prayer.name)
       }
     }
-  }, [now, onPrayerReached, schedule, settings.autoPause])
+  }, [allowAutoPause, now, onPrayerReached, schedule, settings.autoPause])
 
   const nextPrayer = useMemo(() => schedule.find(prayer => prayer.at > now) ?? null, [schedule, now])
   const todayKey = dateKeyInZone(new Date(now), timezone)
@@ -231,8 +231,8 @@ export function PrayerTimesPanel({ onPrayerReached }: { onPrayerReached?: (praye
         </div>
         <div><Label htmlFor="prayer-method">{ar ? 'طريقة الحساب' : 'Calculation method'}</Label><Select id="prayer-method" value={draftMethod} onChange={event => setDraftMethod(event.target.value)}><option value="5">{ar ? 'الهيئة المصرية العامة للمساحة' : 'Egyptian General Authority of Survey'}</option><option value="4">{ar ? 'أم القرى' : 'Umm Al-Qura'}</option><option value="3">{ar ? 'رابطة العالم الإسلامي' : 'Muslim World League'}</option><option value="2">{ar ? 'الجمعية الإسلامية لأمريكا الشمالية' : 'ISNA'}</option></Select></div>
         <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={useDeviceLocation}><MapPin />{ar ? 'استخدم موقعي' : 'Use my location'}</Button>{settings.coordinates ? <Button size="sm" variant="ghost" onClick={clearDeviceLocation}>{ar ? 'استخدم المدينة المكتوبة' : 'Use manual city'}</Button> : null}<Button size="sm" onClick={() => void saveLocation()} disabled={saving}><Save />{ar ? 'حفظ' : 'Save'}</Button></div>
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={settings.autoPause} onChange={event => saveSettings({ ...settings, autoPause: event.target.checked })} />{ar ? 'إيقاف الجلسة تلقائيًا عند دخول وقت الصلاة' : 'Automatically pause the session at prayer time'}</label>
-        <p className="text-xs text-muted-foreground">{ar ? 'يعمل الإيقاف التلقائي على الجهاز الذي يظل مفتوحًا داخل الجلسة. قد تختلف الحسابات دقائق عن توقيت المسجد المحلي.' : 'Auto-pause runs on the device while the session stays open. Calculated times may differ slightly from your local mosque.'}</p>
+        {allowAutoPause ? <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={settings.autoPause} onChange={event => saveSettings({ ...settings, autoPause: event.target.checked })} />{ar ? 'إيقاف الجلسة تلقائيًا عند دخول وقت الصلاة' : 'Automatically pause the session at prayer time'}</label> : null}
+        <p className="text-xs text-muted-foreground">{ar ? (sharedSession ? 'في الجلسات المشتركة، جهاز المضيف هو الذي يراقب الموعد؛ وعند الإيقاف يتوقف مؤقت الجلسة لدى الجميع. يجب أن يظل جهاز المضيف داخل الجلسة. قد تختلف الحسابات دقائق عن توقيت المسجد المحلي.' : 'يعمل الإيقاف التلقائي على الجهاز الذي يظل مفتوحًا داخل الجلسة. قد تختلف الحسابات دقائق عن توقيت المسجد المحلي.') : (sharedSession ? 'For shared sessions, the host device monitors the time and pauses the shared timer for everyone. The host must stay in the room. Calculated times may differ slightly from your local mosque.' : 'Auto-pause runs on this device while the session stays open. Calculated times may differ slightly from your local mosque.')}</p>
       </div>
     </details>
   </Card>
