@@ -9,7 +9,7 @@ import { Input, Label, Select } from '@/components/ui/field'
 import { usePreferences } from '@/components/providers/preferences-provider'
 
 type Coordinates = { latitude: number; longitude: number }
-type PrayerSettings = { city: string; country: string; method: number; school: number; coordinates: Coordinates | null; autoPause: boolean }
+type PrayerSettings = { city: string; country: string; method: number; school: number; coordinates: Coordinates | null; autoPausePersonal: boolean; autoPauseShared: boolean }
 type PrayerName = 'Fajr' | 'Dhuhr' | 'Asr' | 'Maghrib' | 'Isha'
 type PrayerEntry = { name: PrayerName; at: number; dateKey: string }
 type ApiPayload = {
@@ -22,7 +22,7 @@ type ApiPayload = {
 }
 
 const STORAGE_KEY = 'psc:prayer-settings:v1'
-const DEFAULTS: PrayerSettings = { city: 'Cairo', country: 'Egypt', method: 5, school: 0, coordinates: null, autoPause: false }
+const DEFAULTS: PrayerSettings = { city: 'Cairo', country: 'Egypt', method: 5, school: 0, coordinates: null, autoPausePersonal: false, autoPauseShared: false }
 const PRAYERS: PrayerName[] = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha']
 
 function partsInZone(date: Date, timeZone: string) {
@@ -102,8 +102,8 @@ export function PrayerTimesPanel({ onPrayerReached, allowAutoPause = true, share
       try {
         const raw = window.localStorage.getItem(STORAGE_KEY)
         if (raw) {
-          const saved = JSON.parse(raw) as Partial<PrayerSettings>
-          const next = { ...DEFAULTS, ...saved }
+          const saved = JSON.parse(raw) as Partial<PrayerSettings> & { autoPause?: boolean }
+          const next = { ...DEFAULTS, ...saved, autoPausePersonal: saved.autoPausePersonal ?? saved.autoPause ?? false, autoPauseShared: saved.autoPauseShared ?? false }
           setSettings(next)
           setDraftCity(next.city)
           setDraftCountry(next.country)
@@ -167,7 +167,8 @@ export function PrayerTimesPanel({ onPrayerReached, allowAutoPause = true, share
   }, [settings, timezone, ar])
 
   useEffect(() => {
-    if (!allowAutoPause || !settings.autoPause || !onPrayerReached) return
+    const autoPauseEnabled = sharedSession ? settings.autoPauseShared : settings.autoPausePersonal
+    if (!allowAutoPause || !autoPauseEnabled || !onPrayerReached) return
     for (const prayer of schedule) {
       const key = `${prayer.dateKey}:${prayer.name}`
       if (prayer.at <= now && prayer.at > now - 90_000 && !triggeredRef.current.has(key)) {
@@ -175,7 +176,7 @@ export function PrayerTimesPanel({ onPrayerReached, allowAutoPause = true, share
         onPrayerReached(prayer.name)
       }
     }
-  }, [allowAutoPause, now, onPrayerReached, schedule, settings.autoPause])
+  }, [allowAutoPause, now, onPrayerReached, schedule, settings.autoPausePersonal, settings.autoPauseShared, sharedSession])
 
   const nextPrayer = useMemo(() => schedule.find(prayer => prayer.at > now) ?? null, [schedule, now])
   const todayKey = dateKeyInZone(new Date(now), timezone)
@@ -234,7 +235,7 @@ export function PrayerTimesPanel({ onPrayerReached, allowAutoPause = true, share
         </div>
         <div><Label htmlFor="prayer-method">{ar ? 'طريقة الحساب' : 'Calculation method'}</Label><Select id="prayer-method" value={draftMethod} onChange={event => setDraftMethod(event.target.value)}><option value="5">{ar ? 'الهيئة المصرية العامة للمساحة' : 'Egyptian General Authority of Survey'}</option><option value="4">{ar ? 'أم القرى' : 'Umm Al-Qura'}</option><option value="3">{ar ? 'رابطة العالم الإسلامي' : 'Muslim World League'}</option><option value="2">{ar ? 'الجمعية الإسلامية لأمريكا الشمالية' : 'ISNA'}</option></Select></div>
         <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={useDeviceLocation}><MapPin />{ar ? 'استخدم موقعي' : 'Use my location'}</Button>{settings.coordinates ? <Button size="sm" variant="ghost" onClick={clearDeviceLocation}>{ar ? 'استخدم المدينة المكتوبة' : 'Use manual city'}</Button> : null}<Button size="sm" onClick={() => void saveLocation()} disabled={saving}><Save />{ar ? 'حفظ' : 'Save'}</Button></div>
-        {allowAutoPause ? <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={settings.autoPause} onChange={event => saveSettings({ ...settings, autoPause: event.target.checked })} />{ar ? 'إيقاف الجلسة تلقائيًا عند دخول وقت الصلاة' : 'Automatically pause the session at prayer time'}</label> : null}
+        {allowAutoPause ? <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={sharedSession ? settings.autoPauseShared : settings.autoPausePersonal} onChange={event => saveSettings({ ...settings, [sharedSession ? 'autoPauseShared' : 'autoPausePersonal']: event.target.checked })} />{ar ? 'إيقاف الجلسة تلقائيًا عند دخول وقت الصلاة' : 'Automatically pause the session at prayer time'}</label> : null}
         <p className="text-xs text-muted-foreground">{ar ? (sharedSession ? 'في الجلسات المشتركة، جهاز المضيف هو الذي يراقب الموعد؛ وعند الإيقاف يتوقف مؤقت الجلسة لدى الجميع. يجب أن يظل جهاز المضيف داخل الجلسة. قد تختلف الحسابات دقائق عن توقيت المسجد المحلي.' : 'يعمل الإيقاف التلقائي على الجهاز الذي يظل مفتوحًا داخل الجلسة. قد تختلف الحسابات دقائق عن توقيت المسجد المحلي.') : (sharedSession ? 'For shared sessions, the host device monitors the time and pauses the shared timer for everyone. The host must stay in the room. Calculated times may differ slightly from your local mosque.' : 'Auto-pause runs on this device while the session stays open. Calculated times may differ slightly from your local mosque.')}</p>
       </div>
     </details>
