@@ -1,8 +1,12 @@
 name: CI
 on:
-  pull_request:
   push:
-    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: study-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -16,4 +20,38 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm lint
+      - run: pnpm test
+        if: always()
       - run: pnpm build
+        if: always()
+
+  database-migrations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.0.0
+      - name: Hold migrations until the local baseline is bootstrapped
+        run: |
+          mv supabase/migrations "$RUNNER_TEMP/study-migrations"
+          mkdir -p supabase/migrations
+      - name: Start isolated local database without applying migrations
+        run: supabase db start
+      - name: Bootstrap original schema in disposable local database
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/local-bootstrap.sql
+      - name: Restore the tracked migration chain
+        if: always()
+        run: |
+          rm -rf supabase/migrations
+          mv "$RUNNER_TEMP/study-migrations" supabase/migrations
+      - name: Apply all tracked migrations to the disposable database
+        run: supabase migration up
+      - name: Test database persistence and authorization with pgTAP
+        run: supabase test db --local
+      - name: Lint local database schema
+        run: supabase db lint
+      - name: Stop local Supabase stack
+        if: always()
+        run: supabase stop --no-backup || true

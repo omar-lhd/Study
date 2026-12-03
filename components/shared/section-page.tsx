@@ -36,9 +36,7 @@ export async function SectionPage({ section, parentHref, parentLabelKey, placeho
       <PageHeader
         title={t(section.titleKey)}
         description={t(section.descriptionKey)}
-        actions={
-          section.implemented ? null : <Badge variant="accent">{t('common.plannedIn')}</Badge>
-        }
+        actions={section.implemented ? null : <Badge variant="accent">{t('common.plannedIn')}</Badge>}
       />
       {children ?? (
         <Card>

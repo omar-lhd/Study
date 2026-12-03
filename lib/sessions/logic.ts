@@ -102,6 +102,11 @@ export function resumeSession(session: StudySession, now: number): StudySession 
   return { ...session, status: 'active', runningSince: now, updatedAt: now }
 }
 
+export function cancelSession(session: StudySession, now: number): StudySession {
+  if (session.status !== 'scheduled') return session
+  return { ...session, status: 'canceled', runningSince: null, endedAt: now, updatedAt: now }
+}
+
 export function endSession(session: StudySession, now: number): StudySession {
   const current = reconcile(session, now)
   if (current.status === 'completed' || current.status === 'scheduled') return current
@@ -133,7 +138,7 @@ export function setNotes(session: StudySession, notes: string, now: number): Stu
 export type SessionGroup = 'active' | 'upcoming' | 'completed'
 
 export function groupOf(session: StudySession): SessionGroup {
-  if (session.status === 'completed') return 'completed'
+  if (session.status === 'completed' || session.status === 'canceled') return 'completed'
   if (session.status === 'scheduled') return 'upcoming'
   return 'active'
 }

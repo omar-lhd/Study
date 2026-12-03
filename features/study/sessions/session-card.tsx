@@ -18,7 +18,7 @@ export function SessionCard({ session, now }: { session: StudySession; now: numb
   const live = session.status === 'active' || session.status === 'paused'
 
   const timeLine =
-    session.status === 'completed' && session.endedAt !== null
+    (session.status === 'completed' || session.status === 'canceled') && session.endedAt !== null
       ? t('sessions.meta.endedAt', { when: format.dateTime(session.endedAt) })
       : session.status === 'scheduled' && session.scheduledFor !== null
         ? t('sessions.meta.startsAt', { when: format.dateTime(session.scheduledFor) })
@@ -26,7 +26,7 @@ export function SessionCard({ session, now }: { session: StudySession; now: numb
           ? t('sessions.meta.startedAt', { when: format.dateTime(session.startedAt) })
           : null
 
-  const actionLabel = live
+  const actionLabel = session.status === 'canceled' ? t('sessions.card.details') : live
     ? t('sessions.card.enter')
     : session.status === 'completed'
       ? t('sessions.card.summary')

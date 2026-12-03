@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
   buildSession,
+  cancelSession,
   elapsedMs,
   endSession,
   formatClock,
@@ -66,6 +67,15 @@ describe('timer calculations', () => {
     const ended = endSession(buildSession(instant, T0, 's1'), T0 + 7 * MIN)
     assert.equal(ended.status, 'completed')
     assert.equal(elapsedMs(ended, T0 + 100 * MIN), 7 * MIN)
+  })
+
+  it('cancels scheduled sessions without starting their timer', () => {
+    const scheduled = buildSession({ ...instant, mode: 'scheduled', scheduledFor: T0 + 60 * MIN }, T0, 's-cancel')
+    const canceled = cancelSession(scheduled, T0 + 5 * MIN)
+    assert.equal(canceled.status, 'canceled')
+    assert.equal(canceled.endedAt, T0 + 5 * MIN)
+    assert.equal(elapsedMs(canceled, T0 + 100 * MIN), 0)
+    assert.equal(cancelSession(canceled, T0 + 6 * MIN), canceled)
   })
 
   it('starts a scheduled session only from the scheduled state', () => {

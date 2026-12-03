@@ -1,12 +1,5 @@
 import {
-  Bell,
-  BookOpenCheck,
-  CalendarDays,
-  House,
-  MessageCircle,
-  Settings,
-  UserRound,
-  Users,
+  Bell, BookOpenCheck, CalendarDays, House, MessageCircle, Settings, UserRound, Users,
   type LucideIcon,
 } from 'lucide-react'
 import type { MessageKey } from '@/i18n/config'

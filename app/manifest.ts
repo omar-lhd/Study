@@ -9,8 +9,8 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     short_name: t('app.nameShort'),
     start_url: '/',
     display: 'standalone',
-    background_color: '#0e1517',
-    theme_color: '#0e1517',
+    background_color: '#111629',
+    theme_color: '#7867F7',
     icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
   }
 }

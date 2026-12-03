@@ -1,6 +1,9 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { SectionPage } from '@/components/shared/section-page'
+import { PlannerWorkspace } from '@/features/planner/planner-workspace'
+import { GoalsWorkspace } from '@/features/planner/goals-workspace'
+import { CalendarWorkspace } from '@/features/planner/calendar-workspace'
+import { WeeklyScheduleWorkspace } from '@/features/planner/weekly-schedule-workspace'
 import { PLANNER_SECTIONS } from '@/config/sections'
 import { getServerTranslator } from '@/lib/preferences/server'
 
@@ -22,12 +25,9 @@ export default async function PlannerSectionPage({ params }: Props) {
   const def = PLANNER_SECTIONS.find((item) => item.slug === section)
   if (!def) notFound()
 
-  return (
-    <SectionPage
-      section={def}
-      parentHref="/planner"
-      parentLabelKey="nav.planner"
-      placeholderKey="planner.empty"
-    />
-  )
+  if (section === 'goals') return <GoalsWorkspace />
+  if (section === 'calendar') return <CalendarWorkspace />
+  if (section === 'schedule') return <WeeklyScheduleWorkspace />
+
+  return <PlannerWorkspace section={section} />
 }

@@ -8,5 +8,5 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function ProfilePage() {
-  return <ProfileView />
+  return <div className="mx-auto max-w-3xl"><ProfileView /></div>
 }

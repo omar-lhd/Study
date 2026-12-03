@@ -1,27 +1,7 @@
 import {
-  BellRing,
-  BookMarked,
-  BookOpen,
-  CalendarCheck,
-  CalendarClock,
-  CalendarDays,
-  Camera,
-  Flag,
-  GraduationCap,
-  HandHelping,
-  Languages,
-  Lock,
-  Moon,
-  Palette,
-  Smartphone,
-  Sparkles,
-  Swords,
-  UserCog,
-  UserRoundCheck,
-  Users,
-  UsersRound,
-  Volume2,
-  type LucideIcon,
+  BellRing, BookMarked, BookOpen, CalendarCheck, CalendarClock, CalendarDays,
+  Camera, Flag, GraduationCap, HandHelping, Languages, Lock, Moon, Palette,
+  Smartphone, Swords, UserCog, UserRoundCheck, Users, Volume2, type LucideIcon,
 } from 'lucide-react'
 import type { MessageKey } from '@/i18n/config'
 
@@ -30,7 +10,6 @@ export interface SectionDef {
   icon: LucideIcon
   titleKey: MessageKey
   descriptionKey: MessageKey
-  /** Only sections marked implemented render real behaviour. Everything else is a placeholder. */
   implemented?: boolean
 }
 
@@ -41,7 +20,7 @@ export const PLANNER_SECTIONS: SectionDef[] = [
   { slug: 'exams', icon: Flag, titleKey: 'planner.exams', descriptionKey: 'planner.exams.description' },
   { slug: 'schedule', icon: CalendarClock, titleKey: 'planner.schedule', descriptionKey: 'planner.schedule.description' },
   { slug: 'calendar', icon: CalendarDays, titleKey: 'planner.calendar', descriptionKey: 'planner.calendar.description' },
-  { slug: 'goals', icon: BookMarked, titleKey: 'planner.goals', descriptionKey: 'planner.goals.description' },
+  { slug: 'goals', icon: BookMarked, titleKey: 'planner.goals', descriptionKey: 'planner.goals.description', implemented: true },
 ]
 
 export const COMMUNITY_SECTIONS: SectionDef[] = [
@@ -61,14 +40,7 @@ export const SETTINGS_SECTIONS: SectionDef[] = [
   { slug: 'sound', icon: Volume2, titleKey: 'settings.sound', descriptionKey: 'settings.sound.description' },
   { slug: 'devices', icon: Smartphone, titleKey: 'settings.devices', descriptionKey: 'settings.devices.description' },
   { slug: 'focus', icon: Moon, titleKey: 'settings.focus', descriptionKey: 'settings.focus.description' },
-  { slug: 'groups', icon: UsersRound, titleKey: 'settings.groups', descriptionKey: 'settings.groups.description' },
+  { slug: 'groups', icon: Users, titleKey: 'settings.groups', descriptionKey: 'settings.groups.description' },
 ]
 
-export const PROFILE_SECTIONS: SectionDef[] = [
-  { slug: 'identity', icon: UserCog, titleKey: 'profile.section.identity', descriptionKey: 'profile.section.identity.description' },
-  { slug: 'academic', icon: GraduationCap, titleKey: 'profile.section.academic', descriptionKey: 'profile.section.academic.description' },
-  { slug: 'xp', icon: Sparkles, titleKey: 'profile.section.xp', descriptionKey: 'profile.section.xp.description' },
-  { slug: 'achievements', icon: Flag, titleKey: 'profile.section.achievements', descriptionKey: 'profile.section.achievements.description' },
-  { slug: 'bonds', icon: UsersRound, titleKey: 'profile.section.bonds', descriptionKey: 'profile.section.bonds.description' },
-  { slug: 'privacy', icon: Lock, titleKey: 'profile.section.privacy', descriptionKey: 'profile.section.privacy.description' },
-]
+export const PROFILE_SECTIONS: SectionDef[] = []

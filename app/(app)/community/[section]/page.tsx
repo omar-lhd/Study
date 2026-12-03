@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { SectionPage } from '@/components/shared/section-page'
+import { CommunityChallengesView } from '@/features/community/challenges-view'
 import { COMMUNITY_SECTIONS } from '@/config/sections'
 import { getServerTranslator } from '@/lib/preferences/server'
 
@@ -21,6 +22,8 @@ export default async function CommunitySectionPage({ params }: Props) {
   const { section } = await params
   const def = COMMUNITY_SECTIONS.find((item) => item.slug === section)
   if (!def) notFound()
+
+  if (section === 'challenges') return <CommunityChallengesView />
 
   return (
     <SectionPage
