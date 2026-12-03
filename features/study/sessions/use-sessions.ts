@@ -908,7 +908,6 @@ export function subscribeMyStudyBondsRealtime(onChange:()=>void) {
   let heartbeatTimer:number|undefined
   let tokenTimer:number|undefined
   let ref=1
-  const topicPromise= getValidCloudSession().then(session=>({topic:`realtime:study-bonds-${session.user.id}`}))
   const clearTimers=()=>{
     if(heartbeatTimer!==undefined)window.clearInterval(heartbeatTimer)
     if(tokenTimer!==undefined)window.clearInterval(tokenTimer)
@@ -925,7 +924,7 @@ export function subscribeMyStudyBondsRealtime(onChange:()=>void) {
       const base=process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/,'')
       const key=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
       if(!base||!key)throw new Error('SUPABASE_ENV_NOT_CONFIGURED')
-      const topic=(await topicPromise).topic
+      const topic=`realtime:study-bonds-${session.user.id}`
       const url=new URL(base.replace(/^https:/,'wss:').replace(/^http:/,'ws:')+'/realtime/v1/websocket')
       url.searchParams.set('apikey',key)
       url.searchParams.set('vsn','1.0.0')

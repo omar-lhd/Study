@@ -9,8 +9,7 @@ values
  ('10000000-0000-4000-8000-000000000003','authenticated','authenticated','bond-outsider@example.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now());
 
 set local role authenticated;
-select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true);
-select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+do $ begin perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true); perform set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","role":"authenticated"}',true); end $;
 
 select lives_ok(
   $$select public.create_study_bond('10000000-0000-4000-8000-000000000002'::uuid)$$,
@@ -22,16 +21,14 @@ select is(
   'the inviter can read their pending bond'
 );
 
-select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
-select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
+do $ begin perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true); perform set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000002","role":"authenticated"}',true); end $;
 select is(
   (select count(*)::integer from public.study_bonds),
   1,
   'the invited partner can discover the pending invitation'
 );
 
-select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true);
-select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000003","role":"authenticated"}',true);
+do $ begin perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true); perform set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000003","role":"authenticated"}',true); end $;
 select is(
   (select count(*)::integer from public.study_bonds),
   0,

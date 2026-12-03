@@ -228,12 +228,12 @@ export function ProfileView() {
             <Label htmlFor="study-bond-partner">{ar ? 'اختار صديقًا من مجموعاتك' : 'Choose a study-group member'}</Label>
             <select id="study-bond-partner" value={selectedPartnerId} onChange={event => setSelectedPartnerId(event.target.value)} className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm" disabled={bondLoading || bondBusy}>
               <option value="">{ar ? 'اختار عضوًا…' : 'Select a member…'}</option>
-              {bondPeers.filter(person => !bondRows.some(bond => bond.status !== 'ended' && (bond.member_low === person.id || bond.member_high === person.id))).map(person => <option key={person.id} value={person.id}>{person.display_name}{person.username ? ' · @' + person.username : ''}</option>)}
+              {bondPeers.filter(person => !bondRows.some(bond => (bond.member_low === person.id || bond.member_high === person.id))).map(person => <option key={person.id} value={person.id}>{person.display_name}{person.username ? ' · @' + person.username : ''}</option>)}
             </select>
           </div>
           <div className="flex items-end"><Button type="submit" disabled={!selectedPartnerId || bondBusy || bondLoading}>{bondBusy ? (ar ? 'جاري التنفيذ…' : 'Working…') : (ar ? 'إرسال دعوة' : 'Send invitation')}</Button></div>
         </form>
-        {bondError ? <p role="alert" className="rounded-xl border border-danger/30 bg-danger/5 p-3 text-sm text-danger">{bondError}</p> : null}
+        {bondError ? <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-danger/30 bg-danger/5 p-3 text-sm text-danger"><span>{bondError}</span><Button type="button" size="sm" variant="outline" disabled={bondBusy} onClick={() => { setBondLoading(true); void refreshBonds().catch(() => setBondError(ar ? 'تعذر تحميل روابط المذاكرة.' : 'Could not refresh Study Bonds.')).finally(() => setBondLoading(false)) }}>{ar ? 'إعادة المحاولة' : 'Retry'}</Button></div> : null}
         {bondSuccess ? <p role="status" className="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-3 text-sm text-emerald-600">{bondSuccess}</p> : null}
         <p className="text-xs text-muted-foreground">{ar ? 'ملاحظة: نقاط XP والمهام المشتركة لا تزال غير مفعّلة لحين اعتماد قواعد التقدم.' : 'XP rewards and shared missions remain disabled until progression rules are approved.'}</p>
       </Card>
