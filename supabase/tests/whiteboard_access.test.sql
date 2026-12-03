@@ -21,7 +21,7 @@ select lives_ok(
 select set_config('test.session_id',(select id::text from public.study_sessions order by created_at desc limit 1),true);
 select lives_ok(
  $$insert into public.study_session_whiteboard_elements(session_id,page_index,created_by,element_type,data)
- values(current_setting('test.session_id')::uuid,0,auth.uid(),'stroke','{"points":[[1,2],[3,4]],"color":"#7867F7"}'::jsonb)$$,
+ values(current_setting('test.session_id')::uuid,0,auth.uid(),'stroke','{"points":[[1,2],[3,4]],"color":"#7867F7"}'::jsonb,'90000000-0000-4000-8000-000000000030'::uuid)$$,
  'the host can persist a whiteboard stroke'
 );
 select set_config('test.host_element',(select id::text from public.study_session_whiteboard_elements where created_by=auth.uid() limit 1),true);
