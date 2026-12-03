@@ -409,7 +409,7 @@ create or replace function private.on_message_inserted()
 returns trigger
 language plpgsql
 security definer
-set search_path=pg_catalog, public, private
+set search_path=''
 as $function$
 declare v_kind text;
 begin
@@ -439,7 +439,7 @@ create or replace function public.mark_messages_delivered(p_message_ids uuid[])
 returns integer
 language plpgsql
 security definer
-set search_path=pg_catalog, public, private
+set search_path=''
 as $function$
 declare
   v_user uuid:=auth.uid();
