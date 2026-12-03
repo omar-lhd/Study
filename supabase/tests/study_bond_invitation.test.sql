@@ -36,7 +36,7 @@ select is(
   'an unrelated account cannot read another pair invitation'
 );
 select throws_ok(
-  $select public.accept_study_bond(current_setting('test.study_bond_id')::uuid)$,
+  $$select public.accept_study_bond(current_setting('test.study_bond_id')::uuid)$$,
   '42501',
   'BOND_INVITE_NOT_AVAILABLE',
   'an unrelated account cannot accept the invitation'
