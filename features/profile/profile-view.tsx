@@ -9,6 +9,7 @@ import { Input, Label, Textarea } from '@/components/ui/field'
 import { usePreferences } from '@/components/providers/preferences-provider'
 import { cloudRest, getValidCloudSession } from '@/lib/chats/cloud-client'
 import { listMyStudyCommunities, listCommunityMemberProfiles, listMyStudyBonds, inviteStudyBondPartner, acceptStudyBond, leaveStudyBond, subscribeMyStudyBondsRealtime } from '@/features/study/sessions/use-sessions'
+import { ProgressionSummary } from './progression-summary'
 
 type Profile = { id: string; display_name: string; username: string | null; bio: string | null }
 type BondRow = { id: string; member_low: string; member_high: string; status: 'pending'|'active'|'paused'|'ended'; level: number; xp_total: number; cycle_hours: 48; next_deadline_at: string|null; created_by: string; ended_at: string|null }
@@ -198,6 +199,7 @@ export function ProfileView() {
           </form>
         )}
       </Card>
+      <ProgressionSummary />
       <Card variant="panel" className="space-y-4">
         <div>
           <h2 className="text-lg font-semibold">{ar ? 'روابط المذاكرة' : 'Study Bonds'}</h2>
