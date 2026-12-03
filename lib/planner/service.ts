@@ -1,5 +1,5 @@
 import { cloudRest } from '@/lib/chats/cloud-client'
-import { isCompletablePlannerItem, normalizeGoalDescription, normalizeGoalTargetDate, normalizeGoalTitle, normalizePlannerColor, normalizePlannerDetails, normalizePlannerTitle, type PlannerItemType } from './validation'
+import { isCompletablePlannerItem, normalizeGoalDescription, normalizeGoalTargetDate, normalizeGoalTitle, normalizePlannerColor, normalizePlannerDateTime, normalizePlannerDetails, normalizePlannerTitle, type PlannerItemType } from './validation'
 
 export interface AcademicSubject {
   id: string
@@ -133,8 +133,8 @@ export async function createPlannerItem(input: {
       status: input.itemType === 'task' || input.itemType === 'homework' ? input.status ?? 'pending' : 'pending',
       priority: input.priority ?? 'normal',
       category: (input.category ?? '').trim().slice(0, 60),
-      remind_at: input.remindAt ? new Date(input.remindAt).toISOString() : null,
-      due_at: input.dueAt ? new Date(input.dueAt).toISOString() : null,
+      remind_at: normalizePlannerDateTime(input.remindAt ?? null),
+      due_at: normalizePlannerDateTime(input.dueAt),
     }),
   })
 }
