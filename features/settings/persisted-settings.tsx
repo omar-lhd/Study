@@ -54,13 +54,13 @@ export function PersistedSettingsPanel({ panel }: { panel: Panel }) {
   useEffect(() => {
     if (panel !== 'devices') return
     const supported = typeof navigator !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window
-    setPushSupported(supported)
-    if (!supported) return
+    const supportTimer = window.setTimeout(() => setPushSupported(supported), 0)
+    if (!supported) return () => window.clearTimeout(supportTimer)
     let active = true
     void navigator.serviceWorker.getRegistration().then(registration => registration?.pushManager.getSubscription()).then(subscription => {
       if (active) setPushEnabled(Boolean(subscription))
     }).catch(() => {})
-    return () => { active = false }
+    return () => { active = false; window.clearTimeout(supportTimer) }
   }, [panel])
   useEffect(() => {
     if (panel !== 'focus') return
