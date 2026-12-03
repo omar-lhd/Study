@@ -51,8 +51,8 @@ select is(
  'message delivery creates a persistent unread notification'
 );
 select lives_ok(
- $update public.in_app_notifications set read_at=now()
-   where recipient_id=auth.uid() and notification_type='private_message' and read_at is null$,
+ $upd$update public.in_app_notifications set read_at=now()
+   where recipient_id=auth.uid() and notification_type='private_message' and read_at is null$upd$,
  'the recipient can mark the in-app notification as read'
 );
 select is(
