@@ -70,12 +70,11 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','d0000000-0000-4000-8000-000000000001',true);
 select set_config('request.jwt.claims','{"sub":"d0000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
 select set_config('test.pause1',public.request_session_pause('d0000000-0000-4000-8000-000000000020')::text,true);
-select ok((select status='pending' and array_length(electorate,1)=3 and expires_at>clock_timestamp() from public.study_session_pause_requests where id=current_setting('test.pause1')::uuid),'a connected member opens a pause vote with a fresh three-member electorate');
+select ok((select status='pending' and yes_count=1 and array_length(electorate,1)=3 and expires_at>clock_timestamp() from public.study_session_pause_requests where id=current_setting('test.pause1')::uuid),'a connected member opens a pause vote with a fresh three-member electorate');
 
-select set_config('request.jwt.claim.sub','d0000000-0000-4000-8000-000000000002',true);
-select set_config('request.jwt.claims','{"sub":"d0000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
-select is(public.vote_session_pause(current_setting('test.pause1')::uuid,'yes'),'pending','one of three yes votes is not a majority');
-select throws_ok($q$select public.vote_session_pause(current_setting('test.pause1')::uuid,'yes')$q$,'23505',null,'a member cannot submit a second pause vote');
+select ok(exists(select 1 from public.study_session_pause_votes
+ where request_id=current_setting('test.pause1')::uuid and voter_id='d0000000-0000-4000-8000-000000000001' and vote='yes'),
+ 'the requester vote is recorded as the initial yes vote');
 
 reset role;
 insert into public.study_session_participants(id,session_id,user_id,participant_role,attendance_state)
@@ -87,13 +86,13 @@ select set_config('request.jwt.claim.sub','d0000000-0000-4000-8000-000000000004'
 select set_config('request.jwt.claims','{"sub":"d0000000-0000-4000-8000-000000000004","role":"authenticated"}',true);
 select throws_ok($q$select public.vote_session_pause(current_setting('test.pause1')::uuid,'yes')$q$,'42501','NOT_IN_ELECTORATE','a late joiner cannot vote outside the snapshotted electorate');
 
-select set_config('request.jwt.claim.sub','d0000000-0000-4000-8000-000000000003',true);
-select set_config('request.jwt.claims','{"sub":"d0000000-0000-4000-8000-000000000003","role":"authenticated"}',true);
-select is(public.vote_session_pause(current_setting('test.pause1')::uuid,'yes'),'approved','a second of three yes votes applies the pause without host impersonation');
+select set_config('request.jwt.claim.sub','d0000000-0000-4000-8000-000000000002',true);
+select set_config('request.jwt.claims','{"sub":"d0000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
+select is(public.vote_session_pause(current_setting('test.pause1')::uuid,'yes'),'approved','a second yes vote reaches the strict majority and applies pause');
 reset role;
 select is((select status from public.study_sessions where id='d0000000-0000-4000-8000-000000000020'),'paused','the majority vote pauses the shared timer');
 select ok((select status='approved' and yes_count=2 and no_count=0 from public.study_session_pause_requests where id=current_setting('test.pause1')::uuid),'the pause request stores its resolved vote counts');
-select ok(exists(select 1 from public.study_session_events where session_id='d0000000-0000-4000-8000-000000000020' and event_type='session.pause' and payload->>'reason'='majority_vote' and actor_id='d0000000-0000-4000-8000-000000000003'),'the pause event records the majority-vote cause and final voter');
+select ok(exists(select 1 from public.study_session_events where session_id='d0000000-0000-4000-8000-000000000020' and event_type='session.pause' and payload->>'reason'='majority_vote' and actor_id='d0000000-0000-4000-8000-000000000002'),'the pause event records the majority-vote cause and final voter');
 set local role authenticated;
 select set_config('request.jwt.claim.sub','d0000000-0000-4000-8000-000000000003',true);
 select set_config('request.jwt.claims','{"sub":"d0000000-0000-4000-8000-000000000003","role":"authenticated"}',true);
@@ -102,15 +101,14 @@ select throws_ok($q$select public.vote_session_pause(current_setting('test.pause
 select set_config('request.jwt.claim.sub','d0000000-0000-4000-8000-000000000001',true);
 select set_config('request.jwt.claims','{"sub":"d0000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
 select set_config('test.pause2',public.request_session_pause('d0000000-0000-4000-8000-000000000021')::text,true);
-select ok((select status='pending' and array_length(electorate,1)=3 from public.study_session_pause_requests where id=current_setting('test.pause2')::uuid),'a second session opens an independent three-member pause vote');
+select ok((select status='pending' and yes_count=1 and array_length(electorate,1)=3 from public.study_session_pause_requests where id=current_setting('test.pause2')::uuid),'a second session opens an independent three-member pause vote');
 select set_config('request.jwt.claim.sub','d0000000-0000-4000-8000-000000000002',true);
 select set_config('request.jwt.claims','{"sub":"d0000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
 select throws_ok($q$select public.set_study_session_state('d0000000-0000-4000-8000-000000000021','pause')$q$,'42501','MODERATOR_REQUIRED','ordinary members cannot bypass the majority vote with direct pause control');
-select set_config('request.jwt.claim.sub','d0000000-0000-4000-8000-000000000001',true);
-select set_config('request.jwt.claims','{"sub":"d0000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
 select is(public.vote_session_pause(current_setting('test.pause2')::uuid,'no'),'pending','one no vote does not reject a three-member electorate');
-select set_config('request.jwt.claim.sub','d0000000-0000-4000-8000-000000000002',true);
-select set_config('request.jwt.claims','{"sub":"d0000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
+select throws_ok($q$select public.vote_session_pause(current_setting('test.pause2')::uuid,'yes')$q$,'23505',null,'a pause voter cannot change their recorded vote');
+select set_config('request.jwt.claim.sub','d0000000-0000-4000-8000-000000000003',true);
+select set_config('request.jwt.claims','{"sub":"d0000000-0000-4000-8000-000000000003","role":"authenticated"}',true);
 select is(public.vote_session_pause(current_setting('test.pause2')::uuid,'no'),'rejected','two no votes reject a three-member electorate');
 reset role;
 select is((select status from public.study_sessions where id='d0000000-0000-4000-8000-000000000021'),'active','a rejected pause vote leaves the timer running');
@@ -133,16 +131,16 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','d0000000-0000-4000-8000-000000000001',true);
 select set_config('request.jwt.claims','{"sub":"d0000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
 select set_config('test.time1',public.propose_session_time_change('d0000000-0000-4000-8000-000000000023',600)::text,true);
-select ok((select status='pending' and array_length(electorate,1)=3 from public.study_session_time_change_requests where id=current_setting('test.time1')::uuid),'a moderator opens a timer proposal with a three-member electorate');
+select ok((select status='pending' and yes_count=1 and array_length(electorate,1)=3 from public.study_session_time_change_requests where id=current_setting('test.time1')::uuid),'a moderator opens a timer proposal with a three-member electorate');
 select set_config('request.jwt.claim.sub','d0000000-0000-4000-8000-000000000002',true);
 select set_config('request.jwt.claims','{"sub":"d0000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
 select is(public.vote_session_time_change(current_setting('test.time1')::uuid,'no'),'pending','one no vote cannot block a three-voter timer proposal');
-select is(public.vote_session_time_change(current_setting('test.time1')::uuid,'yes'),'pending','a voter can revise their timer vote before resolution');
-select set_config('request.jwt.claim.sub','d0000000-0000-4000-8000-000000000003',true);
-select set_config('request.jwt.claims','{"sub":"d0000000-0000-4000-8000-000000000003","role":"authenticated"}',true);
-select is(public.vote_session_time_change(current_setting('test.time1')::uuid,'yes'),'approved','a strict majority approves the timer change');
+select is(public.vote_session_time_change(current_setting('test.time1')::uuid,'yes'),'approved','a voter can revise their timer vote and the proposer plus member reaches majority');
 reset role;
 select is((select planned_duration_seconds from public.study_sessions where id='d0000000-0000-4000-8000-000000000023'),4200,'the approved timer change persists the proposed duration');
+select ok((select status='approved' and yes_count=2 and no_count=0 from public.study_session_time_change_requests where id=current_setting('test.time1')::uuid),
+ 'the approved timer request records the proposer's initial yes and the member's revised yes');
+
 set local role authenticated;
 select set_config('request.jwt.claim.sub','d0000000-0000-4000-8000-000000000004',true);
 select set_config('request.jwt.claims','{"sub":"d0000000-0000-4000-8000-000000000004","role":"authenticated"}',true);
