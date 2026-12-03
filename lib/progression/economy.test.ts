@@ -17,7 +17,10 @@ test('ranks are based on lifetime XP thresholds', () => {
   assert.equal(getProgressionRank(5000), 'master')
 })
 test('level progress is bounded and reports the next milestone', () => {
-  assert.deepEqual(getLevelProgress(150), { current: 100, next: 250, progress: 100/3 })
+  const progress = getLevelProgress(150)
+  assert.equal(progress.current, 100)
+  assert.equal(progress.next, 250)
+  assert.ok(Math.abs(progress.progress - 100 / 3) < 1e-9)
   assert.equal(getLevelProgress(99999).progress, 100)
   assert.equal(getLevelProgress(-1).current, 0)
 })
