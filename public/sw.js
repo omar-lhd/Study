@@ -4,8 +4,6 @@ self.addEventListener('push', event => {
   const title = payload.title || 'Nafas'
   const options = {
     body: payload.body || 'You have a new update. Open Nafas to view it.',
-    icon: '/icons/icon-192.png',
-    badge: '/icons/icon-192.png',
     data: { url: payload.url || '/notifications', notificationId: payload.notificationId || null },
     tag: payload.notificationId || 'nafas-update',
     renotify: false,

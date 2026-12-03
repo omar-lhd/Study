@@ -6,7 +6,7 @@ const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
 const dispatchSecret = Deno.env.get('PUSH_DISPATCH_SECRET') ?? ''
 const vapidPublicKey = Deno.env.get('VAPID_PUBLIC_KEY') ?? ''
 const vapidPrivateKey = Deno.env.get('VAPID_PRIVATE_KEY') ?? ''
-const vapidSubject = Deno.env.get('VAPID_SUBJECT') ?? 'mailto:admin@example.com'
+const vapidSubject = Deno.env.get('VAPID_SUBJECT') ?? ''
 const supabase = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false } })
 
 const copy: Record<string, string> = {
@@ -25,7 +25,7 @@ Deno.serve(async request => {
   if (!dispatchSecret || request.headers.get('authorization') !== 'Bearer ' + dispatchSecret) {
     return new Response('Unauthorized', { status: 401 })
   }
-  if (!supabaseUrl || !serviceRoleKey || !vapidPublicKey || !vapidPrivateKey) {
+  if (!supabaseUrl || !serviceRoleKey || !vapidPublicKey || !vapidPrivateKey || !vapidSubject) {
     return Response.json({ error: 'Push delivery is not configured' }, { status: 503 })
   }
 
