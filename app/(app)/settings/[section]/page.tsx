@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { SectionPage } from '@/components/shared/section-page'
 import { SETTINGS_SECTIONS } from '@/config/sections'
 import { AppearanceSettings, LanguageSettings } from '@/features/settings/preference-controls'
+import { AccountSettings, NotificationSettings, PrivacySettings } from '@/features/settings/settings-sections'
 import { getServerTranslator } from '@/lib/preferences/server'
 
 type Props = { params: Promise<{ section: string }> }
@@ -30,7 +31,7 @@ export default async function SettingsSectionPage({ params }: Props) {
       parentLabelKey="nav.settings"
       placeholderKey="settings.planned"
     >
-      {section === 'language' ? <LanguageSettings /> : section === 'appearance' ? <AppearanceSettings /> : undefined}
+      {section === 'language' ? <LanguageSettings /> : section === 'appearance' ? <AppearanceSettings /> : section === 'account' ? <AccountSettings /> : section === 'privacy' ? <PrivacySettings /> : section === 'notifications' ? <NotificationSettings /> : undefined}
     </SectionPage>
   )
 }
