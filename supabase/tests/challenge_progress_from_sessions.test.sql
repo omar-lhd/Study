@@ -1,5 +1,5 @@
 begin;
-select plan(20);
+select plan(25);
 
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
 values
@@ -104,7 +104,7 @@ select is((select count(*)::integer from public.study_challenges where id=curren
  'a team member cannot read another member personal challenge');
 select set_config('request.jwt.claim.sub','c0000000-0000-4000-8000-000000000003',true);
 select set_config('request.jwt.claims','{"sub":"c0000000-0000-4000-8000-000000000003","role":"authenticated"}',true);
-select throws_ok($select public.join_study_challenge(current_setting('test.team_challenge')::uuid)$,
+select throws_ok($$select public.join_study_challenge(current_setting('test.team_challenge')::uuid)$$,
  '42501','TEAM_MEMBERSHIP_REQUIRED','an outsider cannot join a private team challenge');
 
 reset role;
@@ -115,9 +115,23 @@ select is((select count(*)::integer from public.study_challenge_progress_events)
 set local role authenticated;
 select set_config('request.jwt.claim.sub','c0000000-0000-4000-8000-000000000002',true);
 select set_config('request.jwt.claims','{"sub":"c0000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
-select throws_ok($$update public.study_challenge_participants set progress='{}'::jsonb
- where challenge_id=current_setting('test.team_challenge')::uuid and user_id=auth.uid()$$,
+select throws_ok($update public.study_challenge_participants set progress='{}'::jsonb
+ where challenge_id=current_setting('test.team_challenge')::uuid and user_id=auth.uid()$,
  '42501',null,'a participant cannot forge their challenge progress');
+
+reset role;
+select ok(not has_function_privilege('authenticated','public.advance_study_challenge_lifecycle()','EXECUTE'),
+ 'authenticated clients cannot run the server challenge scheduler');
+update public.study_challenges set status='draft',starts_at=now()-interval '1 minute',ends_at=now()+interval '1 hour'
+where id=current_setting('test.team_challenge')::uuid;
+select lives_ok($select public.advance_study_challenge_lifecycle()$,'the server scheduler activates a due challenge');
+select is((select status from public.study_challenges where id=current_setting('test.team_challenge')::uuid),'active',
+ 'a due challenge transitions from draft to active');
+update public.study_challenges set ends_at=now()-interval '1 minute'
+where id=current_setting('test.team_challenge')::uuid;
+select lives_ok($select public.advance_study_challenge_lifecycle()$,'the server scheduler completes an expired challenge');
+select is((select status from public.study_challenges where id=current_setting('test.team_challenge')::uuid),'completed',
+ 'an expired challenge transitions to completed');
 
 select * from finish();
 rollback;
