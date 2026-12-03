@@ -228,7 +228,7 @@ alter table public.in_app_notifications
   check (notification_type = any (array[
     'private_message','group_message','group_member_added','story_reaction',
     'study_session_started','study_session_created','study_session_invitation',
-    'study_challenge_completed','study_progress_earned'
+    'study_challenge_completed','study_progress_earned','study_goal_completed'
   ]::text[]));
 
 create or replace function private.notify_study_challenge_completed()
@@ -281,5 +281,33 @@ drop trigger if exists notify_study_progress_earned on public.xp_ledger;
 create trigger notify_study_progress_earned
 after insert on public.xp_ledger
 for each row execute function private.notify_study_progress_earned();
+
+
+create or replace function private.notify_academic_study_goal_completed()
+returns trigger
+language plpgsql
+security definer
+set search_path=''
+as $function$
+begin
+  if new.completed_at is null then return new; end if;
+  if tg_op='UPDATE' and old.completed_at is not null then return new; end if;
+  insert into public.in_app_notifications(recipient_id,actor_id,notification_type,payload)
+  select new.user_id,new.user_id,'study_goal_completed',
+    jsonb_build_object('goal_id',new.id,'title',new.title)
+  where not exists (
+    select 1 from public.in_app_notifications n
+    where n.recipient_id=new.user_id
+      and n.notification_type='study_goal_completed'
+      and n.payload->>'goal_id'=new.id::text
+  );
+  return new;
+end;
+$function$;
+revoke all on function private.notify_academic_study_goal_completed() from public,anon,authenticated;
+drop trigger if exists notify_academic_study_goal_completed on public.academic_study_goals;
+create trigger notify_academic_study_goal_completed
+after insert or update on public.academic_study_goals
+for each row execute function private.notify_academic_study_goal_completed();
 
 notify pgrst,'reload schema';

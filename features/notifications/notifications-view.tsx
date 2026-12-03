@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Award, Bell, BellRing, CalendarClock, ExternalLink, Swords } from 'lucide-react'
+import { Award, Bell, BellRing, CalendarClock, ExternalLink, Swords, Target } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -102,10 +102,12 @@ export function NotificationsView(){
   const conversationId=notification.payload.conversation_id
   const storyId=notification.payload.story_id
   const challengeId=notification.payload.challenge_id
+  const goalId=notification.payload.goal_id
   if(typeof sessionId==='string') router.push('/study/sessions/'+sessionId)
   else if(typeof conversationId==='string') router.push('/chats?conversationId='+encodeURIComponent(conversationId))
   else if(typeof storyId==='string') router.push('/chats?storyId='+encodeURIComponent(storyId))
   else if(typeof challengeId==='string') router.push('/community/challenges?challengeId='+encodeURIComponent(challengeId))
+  else if(typeof goalId==='string') router.push('/planner/goals?goalId='+encodeURIComponent(goalId))
   else if(notification.notification_type==='study_progress_earned') router.push('/profile')
  }
 
@@ -130,14 +132,15 @@ export function NotificationsView(){
    {notifications.map(notification=>{
     const isSession=notification.notification_type==='study_session_started'||notification.notification_type==='study_session_created'||notification.notification_type==='study_session_invitation'
     const isChallenge=notification.notification_type==='study_challenge_completed'
+    const isGoal=notification.notification_type==='study_goal_completed'
     const isProgress=notification.notification_type==='study_progress_earned'
-    const title=payloadText(notification,'title',isChallenge?(ar?'اكتمل التحدي':'Challenge completed'):isProgress?(ar?'تقدم دراسي جديد':'Study progress earned'):notification.notification_type==='study_session_started'?(ar?'جلسة مذاكرة نشطة':'Study session started'):notification.notification_type==='study_session_created'?(ar?'جلسة مذاكرة مجدولة':'Study session scheduled'):notification.notification_type==='study_session_invitation'?(ar?'دعوة لجلسة مذاكرة':'Study session invitation'):notification.notification_type==='private_message'?(ar?'رسالة خاصة جديدة':'New private message'):notification.notification_type==='group_message'?(ar?'رسالة جديدة في مجموعة':'New group message'):(ar?'تفاعل جديد على قصتك':'New reaction to your story'))
+    const title=payloadText(notification,'title',isChallenge?(ar?'اكتمل التحدي':'Challenge completed'):isGoal?(ar?'اكتمل هدفك الدراسي':'Study goal completed'):isProgress?(ar?'تقدم دراسي جديد':'Study progress earned'):notification.notification_type==='study_session_started'?(ar?'جلسة مذاكرة نشطة':'Study session started'):notification.notification_type==='study_session_created'?(ar?'جلسة مذاكرة مجدولة':'Study session scheduled'):notification.notification_type==='study_session_invitation'?(ar?'دعوة لجلسة مذاكرة':'Study session invitation'):notification.notification_type==='private_message'?(ar?'رسالة خاصة جديدة':'New private message'):notification.notification_type==='group_message'?(ar?'رسالة جديدة في مجموعة':'New group message'):(ar?'تفاعل جديد على قصتك':'New reaction to your story'))
     const points=notification.payload.points
-    const progressMessage=isProgress&&typeof points==='number'?(ar?'حصلت على '+points+' نقطة':'You earned '+points+' points'):isChallenge?(ar?'أكملت هدف التحدي. أحسنت!':'You reached the challenge goal. Well done!'):(ar?'لديك إشعار جديد':'You have a new notification')
+    const progressMessage=isProgress&&typeof points==='number'?(ar?'حصلت على '+points+' نقطة':'You earned '+points+' points'):isChallenge?(ar?'أكملت هدف التحدي. أحسنت!':'You reached the challenge goal. Well done!'):isGoal?(ar?'أكملت هدفك الدراسي. أحسنت!':'You completed your study goal. Well done!'):(ar?'لديك إشعار جديد':'You have a new notification')
     const message=payloadText(notification,'message',progressMessage)
     return <Card key={notification.id} className={cn('p-0',!notification.read_at?'border-primary/25 bg-primary/[0.035]':'')}>
      <button type="button" onClick={()=>void openNotification(notification)} className="flex w-full items-start gap-3 p-3 text-start">
-      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">{isSession?<CalendarClock className="size-5"/>:isChallenge?<Swords className="size-5"/>:isProgress?<Award className="size-5"/>:<BellRing className="size-5"/>}</span>
+      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">{isSession?<CalendarClock className="size-5"/>:isChallenge?<Swords className="size-5"/>:isGoal?<Target className="size-5"/>:isProgress?<Award className="size-5"/>:<BellRing className="size-5"/>}</span>
       <span className="min-w-0 flex-1"><span className="flex items-center gap-2 text-sm font-semibold">{title}{!notification.read_at?<span className="size-2 rounded-full bg-primary"/>:null}</span><span className="mt-1 block text-xs text-muted-foreground">{message}</span><span className="mt-2 block text-[10px] text-muted-foreground">{new Date(notification.created_at).toLocaleString(ar ? 'ar-EG' : 'en-US')}</span></span>
       {isSession?<ExternalLink className="size-4 shrink-0 text-muted-foreground"/>:null}
      </button>
