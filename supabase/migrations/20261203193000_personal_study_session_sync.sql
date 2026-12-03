@@ -15,7 +15,7 @@ create table if not exists public.personal_study_sessions (
   constraint personal_study_sessions_payload_id
     check (session_data->>'id' = session_id::text),
   constraint personal_study_sessions_status
-    check (session_data->>'status' in ('scheduled','active','paused','completed','canceled'))
+    check (coalesce(session_data->>'status' in ('scheduled','active','paused','completed','canceled'), false))
 );
 
 create index if not exists personal_study_sessions_user_updated_idx
