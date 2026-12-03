@@ -27,7 +27,7 @@ select set_config('test.team_id',(select id::text from public.study_teams limit 
 select lives_ok(
  $$select public.create_study_challenge(
    current_setting('test.team_id')::uuid,'Weekly focus','',
-   '{"metric":"sessions"}'::jsonb,'{}'::jsonb,
+   '{"metric":"sessions","target_count":2}'::jsonb,'{}'::jsonb,
    '{"points":null,"requires_approval":true}'::jsonb,
    now(),now()+interval '7 days'
  )$$,
@@ -37,7 +37,7 @@ select set_config('test.team_challenge_id',(select id::text from public.study_ch
 select lives_ok(
  $$select public.create_study_challenge(
    null,'Private personal challenge','',
-   '{}'::jsonb,'{}'::jsonb,'{"points":null,"requires_approval":true}'::jsonb,
+   '{"metric":"sessions","target_count":1}'::jsonb,'{}'::jsonb,'{"points":null,"requires_approval":true}'::jsonb,
    now(),now()+interval '7 days'
  )$$,
  'a member can create a private challenge'

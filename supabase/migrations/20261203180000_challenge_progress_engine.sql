@@ -1,0 +1,222 @@
+-- Challenges track verified shared-session attendance; reward scoring stays disabled.
+create table if not exists public.study_challenge_progress_events (
+  challenge_id uuid not null references public.study_challenges(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  session_id uuid not null references public.study_sessions(id) on delete cascade,
+  metric text not null check(metric in ('sessions','shared_study_minutes')),
+  metric_value integer not null check(metric_value>0),
+  created_at timestamptz not null default now(),
+  primary key(challenge_id,user_id,session_id)
+);
+alter table public.study_challenge_progress_events enable row level security;
+revoke all on public.study_challenge_progress_events from public,anon,authenticated;
+
+create or replace function public.create_study_challenge(
+ p_team_id uuid,p_title text,p_description text,p_goal_config jsonb,p_scoring_config jsonb,
+ p_reward_config jsonb,p_starts_at timestamptz,p_ends_at timestamptz
+) returns public.study_challenges
+language plpgsql security definer set search_path=''
+as $function$
+declare
+ v_user uuid:=auth.uid();
+ v_challenge public.study_challenges%rowtype;
+ v_metric text;
+ v_target integer;
+ v_reward jsonb:=coalesce(p_reward_config,'{"points":null,"requires_approval":true}'::jsonb);
+begin
+ if v_user is null then raise exception 'AUTH_REQUIRED' using errcode='42501'; end if;
+ if p_title is null or char_length(btrim(p_title)) not between 2 and 100
+   or char_length(coalesce(p_description,''))>1000
+   or p_starts_at is null or p_ends_at is null or p_ends_at<=p_starts_at
+   or jsonb_typeof(coalesce(p_goal_config,'{}'::jsonb))<>'object'
+   or jsonb_typeof(coalesce(p_scoring_config,'{}'::jsonb))<>'object'
+   or jsonb_typeof(v_reward)<>'object' then
+  raise exception 'CHALLENGE_DETAILS_INVALID' using errcode='22023';
+ end if;
+ v_metric:=p_goal_config->>'metric';
+ begin
+  if v_metric='sessions' then
+    v_target:=(p_goal_config->>'target_count')::integer;
+    if v_target is null or v_target not between 1 and 10000 then raise exception 'invalid'; end if;
+  elsif v_metric='shared_study_minutes' then
+    v_target:=(p_goal_config->>'target_minutes')::integer;
+    if v_target is null or v_target not between 1 and 100000 then raise exception 'invalid'; end if;
+  else
+    raise exception 'invalid';
+  end if;
+ exception when others then
+  raise exception 'CHALLENGE_GOAL_INVALID' using errcode='22023';
+ end;
+ if coalesce(p_scoring_config,'{}'::jsonb)<>'{}'::jsonb then
+  raise exception 'CHALLENGE_SCORING_NOT_CONFIGURED' using errcode='22023';
+ end if;
+ if coalesce(v_reward->>'points','null')<>'null'
+   or coalesce(v_reward->>'requires_approval','false')<>'true' then
+  raise exception 'CHALLENGE_REWARD_NOT_APPROVED' using errcode='22023';
+ end if;
+ if p_team_id is not null and not private.is_study_team_manager(p_team_id) then
+  raise exception 'TEAM_MANAGER_REQUIRED' using errcode='42501';
+ end if;
+
+ insert into public.study_challenges(
+  team_id,created_by,title,description,goal_config,scoring_config,reward_config,starts_at,ends_at,status
+ ) values(
+  p_team_id,v_user,btrim(p_title),btrim(coalesce(p_description,'')),p_goal_config,'{}'::jsonb,
+  '{"points":null,"requires_approval":true}'::jsonb,p_starts_at,p_ends_at,
+  case when p_starts_at<=now() then 'active' else 'draft' end
+ ) returning * into v_challenge;
+
+ -- The creator participates in both personal and team challenges immediately.
+ insert into public.study_challenge_participants(challenge_id,user_id)
+ values(v_challenge.id,v_user)
+ on conflict(challenge_id,user_id) do nothing;
+ return v_challenge;
+end;
+$function$;
+revoke all on function public.create_study_challenge(uuid,text,text,jsonb,jsonb,jsonb,timestamptz,timestamptz) from public,anon;
+grant execute on function public.create_study_challenge(uuid,text,text,jsonb,jsonb,jsonb,timestamptz,timestamptz) to authenticated;
+
+create or replace function private.apply_completed_session_challenge_progress()
+returns trigger
+language plpgsql
+security definer
+set search_path=''
+as $function$
+declare
+ v_event_at timestamptz:=coalesce(new.ended_at,now());
+ v_part record;
+ v_challenge record;
+ v_metric text;
+ v_progress_key text;
+ v_target integer;
+ v_delta integer;
+ v_current integer;
+ v_next integer;
+ v_inserted integer;
+ v_progress jsonb;
+begin
+ if new.status<>'completed' or old.status is not distinct from new.status then return new; end if;
+
+ for v_part in
+  select p.user_id,
+    coalesce(sum(greatest(0,floor(extract(epoch from(coalesce(i.left_at,v_event_at)-i.joined_at)))::integer)),0)::integer as attendance_seconds
+  from public.study_session_participants p
+  left join public.study_session_intervals i
+    on i.session_id=p.session_id and i.participant_id=p.id
+  where p.session_id=new.id
+  group by p.user_id
+ loop
+  if v_part.attendance_seconds<=0 then continue; end if;
+
+  for v_challenge in
+   select c.id,c.goal_config,cp.progress,cp.completed_at,cp.joined_at
+   from public.study_challenge_participants cp
+   join public.study_challenges c on c.id=cp.challenge_id
+   where cp.user_id=v_part.user_id
+     and cp.joined_at<=v_event_at
+     and c.status in ('draft','active')
+     and c.starts_at<=v_event_at and c.ends_at>v_event_at
+   for update of cp
+  loop
+   if v_challenge.completed_at is not null then continue; end if;
+   v_metric:=v_challenge.goal_config->>'metric';
+   begin
+    if v_metric='sessions' then
+     v_target:=nullif(v_challenge.goal_config->>'target_count','')::integer;
+     v_delta:=1;
+     v_progress_key:='sessions_completed';
+    elsif v_metric='shared_study_minutes' then
+     v_target:=nullif(v_challenge.goal_config->>'target_minutes','')::integer*60;
+     v_delta:=v_part.attendance_seconds;
+     v_progress_key:='seconds_completed';
+    else
+     continue;
+    end if;
+   exception when others then
+    continue;
+   end;
+   if v_target is null or v_target<1 then continue; end if;
+
+   insert into public.study_challenge_progress_events(challenge_id,user_id,session_id,metric,metric_value)
+   values(v_challenge.id,v_part.user_id,new.id,v_metric,v_delta)
+   on conflict(challenge_id,user_id,session_id) do nothing
+   returning 1 into v_inserted;
+   if v_inserted is null then continue; end if;
+
+   v_current:=coalesce(nullif(v_challenge.progress->>v_progress_key,'')::integer,0);
+   v_next:=least(v_target,v_current+v_delta);
+   if v_metric='sessions' then
+    v_progress:=coalesce(v_challenge.progress,'{}'::jsonb)||
+      jsonb_build_object('metric',v_metric,'sessions_completed',v_next,
+        'target_count',v_target,'last_session_id',new.id);
+   else
+    v_progress:=coalesce(v_challenge.progress,'{}'::jsonb)||
+      jsonb_build_object('metric',v_metric,'seconds_completed',v_next,
+        'target_minutes',v_target/60,'last_session_id',new.id);
+   end if;
+   update public.study_challenge_participants
+   set progress=v_progress,
+       completed_at=case when v_next>=v_target then coalesce(completed_at,v_event_at) else completed_at end
+   where challenge_id=v_challenge.id and user_id=v_part.user_id;
+   v_inserted:=null;
+  end loop;
+ end loop;
+ return new;
+end;
+$function$;
+
+revoke all on function private.apply_completed_session_challenge_progress() from public,anon,authenticated;
+drop trigger if exists apply_completed_session_challenge_progress on public.study_sessions;
+create trigger apply_completed_session_challenge_progress
+after update of status on public.study_sessions
+for each row
+when (new.status='completed' and old.status is distinct from new.status)
+execute function private.apply_completed_session_challenge_progress();
+
+create or replace function public.advance_study_challenge_lifecycle()
+returns integer
+language plpgsql
+security definer
+set search_path=''
+as $function$
+declare
+ v_count integer:=0;
+ v_changed integer:=0;
+begin
+ update public.study_challenges
+ set status='active',updated_at=now()
+ where status='draft' and starts_at<=now() and ends_at>now();
+ get diagnostics v_changed=row_count;
+ v_count:=v_count+v_changed;
+ update public.study_challenges
+ set status='completed',updated_at=now()
+ where status in ('draft','active') and ends_at<=now();
+ get diagnostics v_changed=row_count;
+ return v_count+v_changed;
+end;
+$function$;
+revoke all on function public.advance_study_challenge_lifecycle() from public,anon,authenticated;
+
+do $schedule$
+declare v_job_id bigint;
+begin
+ select jobid into v_job_id from cron.job where jobname='study-challenge-lifecycle';
+ if v_job_id is not null then perform cron.unschedule(v_job_id); end if;
+ perform cron.schedule('study-challenge-lifecycle','* * * * *','select public.advance_study_challenge_lifecycle();');
+end;
+$schedule$;
+
+do $publication$
+begin
+ if exists(select 1 from pg_publication where pubname='supabase_realtime') then
+  if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='study_challenge_participants') then
+   alter publication supabase_realtime add table public.study_challenge_participants;
+  end if;
+  if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='study_challenges') then
+   alter publication supabase_realtime add table public.study_challenges;
+  end if;
+ end if;
+end;
+$publication$;
+
+notify pgrst,'reload schema';
