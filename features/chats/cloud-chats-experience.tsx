@@ -12,7 +12,7 @@ import { cloudRest, cloudStorageRemove, cloudStorageSignedUrl, cloudStorageSigne
 import { formatMediaDuration, validateChatMedia, validateStoryImage } from '@/lib/chats/validation'
 import { cacheConversationMessages, enqueuePendingChatMessage, readCachedConversationMessages, readPendingChatMessages, readOfflineSnapshot, writeOfflineSnapshot, type PendingChatMessage } from '@/lib/chats/offline-store'
 
-type Profile = { id: string; display_name: string; username: string | null; avatar_url: string | null; avatar_storage_path?: string | null; bio: string | null }
+type Profile = { id: string; display_name: string; username: string | null; avatar_url: string | null; avatar_storage_path?: string | null; bio: string | null; profile_metadata?: Record<string, unknown> | null }
 type Conversation = { id: string; kind: 'direct' | 'group'; title: string | null; avatar_url: string | null; last_message_at: string | null; created_at: string }
 type Membership = { conversation_id: string; last_read_at: string | null; muted: boolean; pinned: boolean }
 type Message = { id: string; conversation_id: string; sender_id: string; content: string; created_at: string; reply_to_message_id: string | null; deleted_for_everyone: boolean; edited_at: string | null; pinned_at: string | null; pending?: boolean; pending_attachment?: boolean; message_type?: 'text' | 'image' | 'file' | 'voice' }
@@ -175,10 +175,13 @@ export function CloudChatsExperience() {
       if (cachedStories) setStories(cachedStories)
       if (cachedNotifications) setNotifications(cachedNotifications)
       if (!navigator.onLine) return
-      const meRows = await cloudRest<Profile[]>(`profiles?select=id,display_name,username,avatar_url,bio&id=eq.${session.user.id}&limit=1`)
+      const meRows = await cloudRest<Profile[]>(`profiles?select=id,display_name,username,avatar_url,bio,profile_metadata&id=eq.${session.user.id}&limit=1`)
       const me = (await resolveAvatarProfiles(meRows))[0] ?? null
       setProfile(me)
-      if (me) { setProfileName(me.display_name ?? ''); setProfileUsername(me.username ?? ''); setProfileBio(me.bio ?? '') }
+      if (me) {
+        setProfileName(me.display_name ?? ''); setProfileUsername(me.username ?? ''); setProfileBio(me.bio ?? '')
+        setStoryAudience(me.profile_metadata?.default_story_audience === 'selected-members' ? 'selected-members' : 'community')
+      }
       const directoryRows = await cloudRest<Profile[]>('profiles?select=id,display_name,username,avatar_url,bio&order=display_name.asc&limit=100')
       const directory = await resolveAvatarProfiles(directoryRows)
       const otherMembers = directory.filter(item => item.id !== session.user.id)
@@ -885,7 +888,7 @@ export function CloudChatsExperience() {
         method: 'POST',
         body: JSON.stringify({ p_story_id: storyId, p_story_type: storyImage ? 'image' : 'text', p_text_content: storyText.trim(), p_storage_path: storagePath, p_audience: storyAudience, p_member_ids: storyAudienceMemberIds }),
       })
-      setStoryText(''); setStoryImage(null); setStoryAudience('community'); setStoryAudienceMemberIds([]); setStoryComposer(false)
+      setStoryText(''); setStoryImage(null); setStoryAudienceMemberIds([]); setStoryComposer(false)
       await loadData()
       setStatus(t('cloud.stories.published'))
     } catch (cause) {
