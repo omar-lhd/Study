@@ -1,7 +1,7 @@
 # Nafas acceptance matrix
 
 Canonical working branch: feature/study-phase3-integrated-completion.
-Latest verified HEAD: cb5b7aa93cecb1298e8393c28e640c4240e411c3 (39 commits ahead of the supplied baseline; 0 behind).
+Latest verified HEAD: 0f8c4118ff329376fe6b56602ab2a13e8b0c0a49 (45 commits ahead of the supplied baseline; 0 behind).
 
 “Implemented” means integrated code exists. “Automated” means the repository's CI/pgTAP checks pass. Neither means the hosted Supabase project was migrated or real devices were tested.
 
@@ -26,7 +26,7 @@ Latest verified HEAD: cb5b7aa93cecb1298e8393c28e640c4240e411c3 (39 commits ahead
 
 ## Latest automated evidence
 
-- CI run #515 passed: TypeScript, ESLint, unit tests, production build, disposable local migration application, pgTAP and database schema lint. The suite contains 17 pgTAP files and 230 assertions.
+- CI run #520 passed: TypeScript, ESLint, unit tests, production build, disposable local migration application, pgTAP and database schema lint. The suite contains 17 pgTAP files and 238 assertions.
 - Regression coverage includes invitation-code lifecycle, Study Bond invitations, team/challenge authorization, progression rule access/private summaries/48-hour streaks, direct chat/Story audience isolation, server prayer scheduling, stale attendance cleanup, group-session lifecycle/voting, speaker seats, whiteboard access, goal/challenge/XP notifications and RLS initplan policy semantics.
 - The repository contains 57 migration files; the hosted Supabase project reports 45 applied versions, leaving 12 branch migrations unapplied. They remain repository-only until the owner explicitly applies them to a non-production project first. No production migration has been run.
 - Local CI does not establish hosted Realtime, provider audio, OTP delivery or real-device behavior.

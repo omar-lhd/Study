@@ -42,7 +42,7 @@ This is a code-state report, not final acceptance. A passing build does not prov
 
 ## Verification
 
-- GitHub Actions run #515 passed TypeScript, ESLint, unit tests, production build, all tracked migrations on a disposable local Supabase stack, 17 pgTAP files / 230 assertions and database schema lint.
+- GitHub Actions run #520 passed TypeScript, ESLint, unit tests, production build, all tracked migrations on a disposable local Supabase stack, 17 pgTAP files / 238 assertions and database schema lint.
 - Regression coverage also includes invitation-code single-use/expiry/revocation, Study Bond invitations, team/challenge authorization, progression rule access/private summaries/48-hour cycle, goal/challenge/XP notifications, direct chat/Story audience isolation, server prayer scheduling, stale attendance cleanup, group-session lifecycle/voting, speaker seats, whiteboard access and RLS initplan policy semantics.
 - The repository contains 57 migration files while the hosted Supabase project reports 45 applied versions; 12 branch migrations remain unapplied. No production migration or production data change has been made.
 - No production data was changed. Hosted Supabase reports no critical advisor issues; warning-class SECURITY DEFINER/disabled leaked-password-protection findings remain. The branch includes performance-only RLS initplan fixes; hosted configuration and schema remain untouched.
