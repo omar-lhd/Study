@@ -2,6 +2,8 @@
 
 This is a code-state report, not final acceptance. A passing build does not prove hosted Supabase behavior, multi-account Realtime, provider audio or device-level functionality. See NAFAS_ACCEPTANCE_MATRIX.md for the working acceptance record.
 
+Latest verified HEAD: f32bd4f895cf1dc4c4058e5ec90727f50c7f8326 (46 commits ahead of the supplied baseline; 0 behind).
+
 ## Implemented in the current branch
 
 ### Application shell, identity and access
@@ -11,7 +13,7 @@ This is a code-state report, not final acceptance. A passing build does not prov
 - Profile editing, member discovery and community-scoped relationships.
 
 ### Chats, Stories and social
-- Cloud-backed direct/group conversations, persistent message history, replies, forwarding, editing, deletion, reactions, pin/mute, search, delivery/read receipts, attachments and voice-note paths.
+- Cloud-backed direct/group conversations, persistent message history, replies, forwarding, editing, deletion, reactions, pin/mute, search, client-acknowledged delivery receipts, incoming-message read receipts, attachments and voice-note paths.
 - Realtime typing/presence and message updates with polling fallback and IndexedDB offline cache/outbox.
 - Stories support text/images, community or selected-member audience, viewers, seen state, reactions, expiry and owner-only deletion.
 - Study Bond invitation/accept/end lifecycle with pair-scoped RLS and Realtime refresh.

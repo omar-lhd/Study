@@ -1,7 +1,7 @@
 # Nafas acceptance matrix
 
 Canonical working branch: feature/study-phase3-integrated-completion.
-Latest verified HEAD: 0f8c4118ff329376fe6b56602ab2a13e8b0c0a49 (45 commits ahead of the supplied baseline; 0 behind).
+Latest verified HEAD: f32bd4f895cf1dc4c4058e5ec90727f50c7f8326 (46 commits ahead of the supplied baseline; 0 behind).
 
 “Implemented” means integrated code exists. “Automated” means the repository's CI/pgTAP checks pass. Neither means the hosted Supabase project was migrated or real devices were tested.
 
