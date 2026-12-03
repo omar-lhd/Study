@@ -53,37 +53,35 @@ export function PersistedSettingsPanel({ panel }: { panel: Panel }) {
     return () => window.clearInterval(timer)
   }, [panel])
   function update<K extends keyof LocalAppSettings>(key: K, value: LocalAppSettings[K]) {
-    setSettings(current => {
-      const next = { ...current, [key]: value }
-      writeLocalAppSettings(next)
-      setSaved(false)
-      setError('')
-      if (key === 'sound' || key === 'groups') {
-        void (async () => {
-          try {
-            const session = await getValidCloudSession()
-            const rows = await cloudRest<Array<{ profile_metadata: Record<string, unknown> | null }>>(
-              'profiles?select=profile_metadata&id=eq.' + encodeURIComponent(session.user.id) + '&limit=1',
-            )
-            const metadata = rows[0]?.profile_metadata ?? {}
-            const accountSettings = metadata.nafas_settings && typeof metadata.nafas_settings === 'object'
-              ? metadata.nafas_settings as Record<string, unknown>
-              : {}
-            await cloudRest('profiles?id=eq.' + encodeURIComponent(session.user.id), {
-              method: 'PATCH',
-              headers: { Prefer: 'return=minimal' },
-              body: JSON.stringify({ profile_metadata: { ...metadata, nafas_settings: { ...accountSettings, [key]: value } } }),
-            })
-            setSaved(true)
-          } catch {
-            setError(ar ? 'حُفظ الإعداد على الجهاز، لكن تعذرت مزامنته مع الحساب.' : 'Saved on this device, but account sync failed.')
-          }
-        })()
-      } else {
-        setSaved(true)
-      }
-      return next
-    })
+    const next = { ...settings, [key]: value }
+    setSettings(next)
+    writeLocalAppSettings(next)
+    setSaved(false)
+    setError('')
+    if (key === 'sound' || key === 'groups') {
+      void (async () => {
+        try {
+          const session = await getValidCloudSession()
+          const rows = await cloudRest<Array<{ profile_metadata: Record<string, unknown> | null }>>(
+            'profiles?select=profile_metadata&id=eq.' + encodeURIComponent(session.user.id) + '&limit=1',
+          )
+          const metadata = rows[0]?.profile_metadata ?? {}
+          const accountSettings = metadata.nafas_settings && typeof metadata.nafas_settings === 'object'
+            ? metadata.nafas_settings as Record<string, unknown>
+            : {}
+          await cloudRest('profiles?id=eq.' + encodeURIComponent(session.user.id), {
+            method: 'PATCH',
+            headers: { Prefer: 'return=minimal' },
+            body: JSON.stringify({ profile_metadata: { ...metadata, nafas_settings: { ...accountSettings, [key]: value } } }),
+          })
+          setSaved(true)
+        } catch {
+          setError(ar ? 'حُفظ الإعداد على الجهاز، لكن تعذرت مزامنته مع الحساب.' : 'Saved on this device, but account sync failed.')
+        }
+      })()
+    } else {
+      setSaved(true)
+    }
   }
   async function enableDesktopNotifications() {
     if (typeof Notification === 'undefined') return
