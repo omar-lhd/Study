@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
+import Image from 'next/image'
 import { ArrowLeft, MessageCircle, Plus, Search, Send, Users, BookOpen, Paperclip, Mic, Square, Bell, BellOff, Pin, X, Camera, Sparkles } from 'lucide-react'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
@@ -102,7 +103,7 @@ export function CloudChatsExperience() {
   const [messageText, setMessageText] = useState('')
   const [storyText, setStoryText] = useState('')
   const [storyImage, setStoryImage] = useState<File | null>(null)
-  const [storyImagePreview, setStoryImagePreview] = useState<string | null>(null)
+  const storyImagePreview = useMemo(() => storyImage ? URL.createObjectURL(storyImage) : null, [storyImage])
   const [storyAudience, setStoryAudience] = useState<'community' | 'selected-members'>('community')
   const [storyAudienceMemberIds, setStoryAudienceMemberIds] = useState<string[]>([])
   const [storyComposer, setStoryComposer] = useState(false)
@@ -150,14 +151,9 @@ export function CloudChatsExperience() {
   }, [voiceBlob])
 
   useEffect(() => {
-    if (!storyImage) {
-      setStoryImagePreview(null)
-      return
-    }
-    const previewUrl = URL.createObjectURL(storyImage)
-    setStoryImagePreview(previewUrl)
-    return () => URL.revokeObjectURL(previewUrl)
-  }, [storyImage])
+    if (!storyImagePreview) return
+    return () => URL.revokeObjectURL(storyImagePreview)
+  }, [storyImagePreview])
 
   const loadData = useCallback(async () => {
     if (!session) return
@@ -259,7 +255,7 @@ export function CloudChatsExperience() {
     } finally {
       setDataLoading(false)
     }
-  }, [session, t, setActiveId])
+  }, [session, t, setActiveId, setStoryAudience])
 
   // Async data loading is the external-system synchronization this effect exists for.
   // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -963,7 +959,7 @@ export function CloudChatsExperience() {
         <div className="flex items-center justify-between gap-3">
           <div><h3 className="font-semibold">{t('cloud.stories.title')}</h3><p className="text-xs text-muted-foreground">{t('cloud.stories.publishedSubtitle')}</p></div>
         </div>
-        {storyComposer ? <form onSubmit={publishTextStory} className="study-glass-elevated mb-3 grid gap-3 rounded-3xl p-4"><Label htmlFor="cloud-story">{t('cloud.stories.textCaption')}</Label><Textarea id="cloud-story" value={storyText} onChange={e => setStoryText(e.target.value)} maxLength={500} placeholder={t('cloud.stories.placeholder')} disabled={busy}/><Label htmlFor="cloud-story-image">{t('cloud.stories.image')}</Label><input id="cloud-story-image" type="file" accept="image/*" capture="environment" disabled={busy} onChange={e => setStoryImage(e.target.files?.[0] ?? null)} className="text-xs"/>{storyImage && storyImagePreview ? <div className="relative mx-auto aspect-[9/16] w-full max-w-[18rem] overflow-hidden rounded-2xl border border-border bg-black"><img src={storyImagePreview} alt={t('cloud.stories.image')} className="size-full object-cover"/>{storyText.trim() ? <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent px-4 pb-5 pt-12"><p className="whitespace-pre-wrap break-words text-center text-lg font-semibold text-white drop-shadow" dir="auto">{storyText.trim()}</p></div> : null}<div className="absolute end-2 top-2 rounded-full bg-black/60 px-2 py-1 text-[10px] text-white">{storyImage.name}</div></div> : null}{storyImage ? <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground"><span className="min-w-0 truncate">{storyImage.name}</span><button type="button" onClick={() => setStoryImage(null)} className="shrink-0 text-primary underline underline-offset-2">{t('cloud.stories.remove')}</button></div> : null}{uploadProgress !== null && uploadKind === 'story' ? <div className="flex items-center gap-2 rounded-xl bg-secondary/50 p-2"><progress value={uploadProgress} max={100} aria-label={t('cloud.messages.uploadProgress')} className="h-2 min-w-0 flex-1"/><span className="text-xs tabular-nums">{uploadProgress}%</span><Button type="button" size="sm" variant="ghost" onClick={cancelUpload}>{t('cloud.messages.cancelUpload')}</Button></div> : null}<fieldset disabled={busy} className="grid gap-2 rounded-2xl border border-border/70 p-3"><legend className="px-1 text-xs font-semibold">{t('cloud.stories.audience')}</legend><label className="flex items-center gap-2 text-sm"><input type="radio" checked={storyAudience === 'community'} onChange={() => setStoryAudience('community')}/>{t('cloud.stories.community')}</label><label className="flex items-center gap-2 text-sm"><input type="radio" checked={storyAudience === 'selected-members'} onChange={() => setStoryAudience('selected-members')}/>{t('cloud.stories.selected')}</label>{storyAudience === 'selected-members' ? <div className="max-h-32 overflow-y-auto">{filteredMembers.map(member => <label key={member.id} className="flex items-center gap-2 py-1 text-xs"><input type="checkbox" checked={storyAudienceMemberIds.includes(member.id)} onChange={e => setStoryAudienceMemberIds(current => e.target.checked ? [...current, member.id] : current.filter(id => id !== member.id))}/><span>{member.display_name}</span></label>)}</div> : null}</fieldset><Button type="submit" disabled={busy || (!storyText.trim() && !storyImage) || (storyAudience === 'selected-members' && !storyAudienceMemberIds.length)}>{t('cloud.stories.publish')}</Button></form> : null}
+        {storyComposer ? <form onSubmit={publishTextStory} className="study-glass-elevated mb-3 grid gap-3 rounded-3xl p-4"><Label htmlFor="cloud-story">{t('cloud.stories.textCaption')}</Label><Textarea id="cloud-story" value={storyText} onChange={e => setStoryText(e.target.value)} maxLength={500} placeholder={t('cloud.stories.placeholder')} disabled={busy}/><Label htmlFor="cloud-story-image">{t('cloud.stories.image')}</Label><input id="cloud-story-image" type="file" accept="image/*" capture="environment" disabled={busy} onChange={e => setStoryImage(e.target.files?.[0] ?? null)} className="text-xs"/>{storyImage && storyImagePreview ? <div className="relative mx-auto aspect-[9/16] w-full max-w-[18rem] overflow-hidden rounded-2xl border border-border bg-black"><Image src={storyImagePreview} alt={t('cloud.stories.image')} fill unoptimized className="object-cover"/>{storyText.trim() ? <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent px-4 pb-5 pt-12"><p className="whitespace-pre-wrap break-words text-center text-lg font-semibold text-white drop-shadow" dir="auto">{storyText.trim()}</p></div> : null}<div className="absolute end-2 top-2 rounded-full bg-black/60 px-2 py-1 text-[10px] text-white">{storyImage.name}</div></div> : null}{storyImage ? <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground"><span className="min-w-0 truncate">{storyImage.name}</span><button type="button" onClick={() => setStoryImage(null)} className="shrink-0 text-primary underline underline-offset-2">{t('cloud.stories.remove')}</button></div> : null}{uploadProgress !== null && uploadKind === 'story' ? <div className="flex items-center gap-2 rounded-xl bg-secondary/50 p-2"><progress value={uploadProgress} max={100} aria-label={t('cloud.messages.uploadProgress')} className="h-2 min-w-0 flex-1"/><span className="text-xs tabular-nums">{uploadProgress}%</span><Button type="button" size="sm" variant="ghost" onClick={cancelUpload}>{t('cloud.messages.cancelUpload')}</Button></div> : null}<fieldset disabled={busy} className="grid gap-2 rounded-2xl border border-border/70 p-3"><legend className="px-1 text-xs font-semibold">{t('cloud.stories.audience')}</legend><label className="flex items-center gap-2 text-sm"><input type="radio" checked={storyAudience === 'community'} onChange={() => setStoryAudience('community')}/>{t('cloud.stories.community')}</label><label className="flex items-center gap-2 text-sm"><input type="radio" checked={storyAudience === 'selected-members'} onChange={() => setStoryAudience('selected-members')}/>{t('cloud.stories.selected')}</label>{storyAudience === 'selected-members' ? <div className="max-h-32 overflow-y-auto">{filteredMembers.map(member => <label key={member.id} className="flex items-center gap-2 py-1 text-xs"><input type="checkbox" checked={storyAudienceMemberIds.includes(member.id)} onChange={e => setStoryAudienceMemberIds(current => e.target.checked ? [...current, member.id] : current.filter(id => id !== member.id))}/><span>{member.display_name}</span></label>)}</div> : null}</fieldset><Button type="submit" disabled={busy || (!storyText.trim() && !storyImage) || (storyAudience === 'selected-members' && !storyAudienceMemberIds.length)}>{t('cloud.stories.publish')}</Button></form> : null}
         <div className="flex gap-4 overflow-x-auto pb-2 pt-1 scrollbar-thin" dir={locale === 'ar' ? 'rtl' : 'ltr'}>
           <div className="relative flex w-[4.75rem] shrink-0 flex-col items-center gap-2">
             <button type="button" onClick={() => ownStory ? void openStory(ownStory) : setStoryComposer(true)} className="group flex flex-col items-center gap-2 text-center" aria-label={locale === 'ar' ? 'قصتي' : 'Your story'}>
