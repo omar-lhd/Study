@@ -605,4 +605,9 @@ export const en: Record<MessageKey, string> = {
   'sessions.phase2.room.boardUnavailable': 'The shared whiteboard could not be loaded. Check your connection and try again.',
   'sessions.phase2.room.releaseSeat': 'Release speaking seat',
 
+  'common.plannedIn': 'Planned',
+  'community.empty': 'This community area is planned and is not available yet.',
+  'settings.planned': 'This setting is planned and is not available yet.',
+  'settings.status.planned': 'Planned',
+
 }
