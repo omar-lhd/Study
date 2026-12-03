@@ -1,6 +1,6 @@
 begin;
 
-select plan(9);
+select plan(11);
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -56,6 +56,16 @@ select is(
   (select count(*)::integer from public.study_bond_members),
   1,
   'an authenticated member can read only their own membership row'
+);
+select is(
+  (select count(*)::integer from public.study_bond_events),
+  2,
+  'a bond member can read the pair-scoped invitation and acceptance events'
+);
+select is(
+  (select count(*)::integer from public.study_bond_missions),
+  0,
+  'mission visibility policy evaluates safely for the authenticated bond member'
 );
 reset role;
 select is(

@@ -626,6 +626,7 @@ as $function$
  )
 $function$;
 revoke all on function private.is_study_bond_member(uuid) from public,anon,authenticated;
+grant execute on function private.is_study_bond_member(uuid) to authenticated;
 
 drop policy if exists study_bonds_member_read on public.study_bonds;
 drop policy if exists study_bonds_pair_read on public.study_bonds;
