@@ -15,6 +15,9 @@ export function PersistedSettingsPanel({ panel }: { panel: Panel }) {
   const [permission, setPermission] = useState<NotificationPermission>('default')
   const [saved, setSaved] = useState(false)
   const [clock, setClock] = useState(0)
+  const [pushEnabled, setPushEnabled] = useState(false)
+  const [pushError, setPushError] = useState('')
+  const [pushBusy, setPushBusy] = useState(false)
   const [error, setError] = useState('')
   useEffect(() => {
     let active = true
@@ -47,6 +50,14 @@ export function PersistedSettingsPanel({ panel }: { panel: Panel }) {
     }, 0)
     return () => { active = false; window.clearTimeout(timer) }
   }, [])
+  useEffect(() => {
+    if (panel !== 'devices' || !('serviceWorker' in navigator) || !('PushManager' in window)) return
+    let active = true
+    void navigator.serviceWorker.getRegistration().then(registration => registration?.pushManager.getSubscription()).then(subscription => {
+      if (active) setPushEnabled(Boolean(subscription))
+    }).catch(() => {})
+    return () => { active = false }
+  }, [panel])
   useEffect(() => {
     if (panel !== 'focus') return
     const timer = window.setInterval(() => setClock(Date.now()), 1000)
@@ -83,6 +94,54 @@ export function PersistedSettingsPanel({ panel }: { panel: Panel }) {
       setSaved(true)
     }
   }
+  function decodeVapidKey(value: string): Uint8Array {
+    const padding = '='.repeat((4 - value.length % 4) % 4)
+    const base64 = (value + padding).replace(/-/g, '+').replace(/_/g, '/')
+    const raw = window.atob(base64)
+    return Uint8Array.from(raw, char => char.charCodeAt(0))
+  }
+  async function enablePushNotifications() {
+    setPushBusy(true); setPushError('')
+    try {
+      const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY
+      if (!publicKey) throw new Error('PUSH_PUBLIC_KEY_MISSING')
+      if (!('serviceWorker' in navigator) || !('PushManager' in window)) throw new Error('PUSH_UNSUPPORTED')
+      const result = await Notification.requestPermission()
+      setPermission(result)
+      if (result !== 'granted') throw new Error('PUSH_PERMISSION_DENIED')
+      const registration = await navigator.serviceWorker.register('/sw.js')
+      const subscription = await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: decodeVapidKey(publicKey) as BufferSource,
+      })
+      const json = subscription.toJSON()
+      if (!json.endpoint || !json.keys?.p256dh || !json.keys.auth) throw new Error('PUSH_SUBSCRIPTION_INVALID')
+      await cloudRest('push_subscriptions', {
+        method: 'POST',
+        headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify({ endpoint: json.endpoint, p256dh: json.keys.p256dh, auth: json.keys.auth, device_label: settings.device.label }),
+      })
+      setPushEnabled(true)
+      update('device', { ...settings.device, desktopNotifications: true })
+    } catch (cause) {
+      const code = cause instanceof Error ? cause.message : ''
+      setPushError(code === 'PUSH_PUBLIC_KEY_MISSING' ? (ar ? 'لم يضبط مسؤول المشروع مفتاح Web Push العام بعد.' : 'The project administrator has not configured the Web Push public key.') : code === 'PUSH_UNSUPPORTED' ? (ar ? 'هذا المتصفح لا يدعم إشعارات Push.' : 'This browser does not support Push notifications.') : code === 'PUSH_PERMISSION_DENIED' ? (ar ? 'يجب السماح بإشعارات المتصفح أولًا.' : 'Allow browser notifications to enable Push.') : (ar ? 'تعذر تفعيل إشعارات Push.' : 'Could not enable Push notifications.'))
+    } finally { setPushBusy(false) }
+  }
+  async function disablePushNotifications() {
+    setPushBusy(true); setPushError('')
+    try {
+      const registration = await navigator.serviceWorker.getRegistration()
+      const subscription = await registration?.pushManager.getSubscription()
+      if (subscription) {
+        await cloudRest('push_subscriptions?endpoint=eq.' + encodeURIComponent(subscription.endpoint), { method: 'DELETE' })
+        await subscription.unsubscribe()
+      }
+      setPushEnabled(false)
+    } catch {
+      setPushError(ar ? 'تعذر إيقاف إشعارات Push.' : 'Could not disable Push notifications.')
+    } finally { setPushBusy(false) }
+  }
   async function enableDesktopNotifications() {
     if (typeof Notification === 'undefined') return
     const result = await Notification.requestPermission()
@@ -107,6 +166,8 @@ export function PersistedSettingsPanel({ panel }: { panel: Panel }) {
       <div className="grid gap-2"><Label htmlFor="device-label">{ar ? 'اسم الجهاز' : 'Device name'}</Label><Input id="device-label" maxLength={40} value={settings.device.label} placeholder={ar ? 'مثال: هاتفي' : 'e.g. My phone'} onChange={e => update('device', { ...settings.device, label: e.target.value })}/></div>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-3"><div className="flex items-center gap-2 text-sm">{permission === 'granted' ? <Bell className="size-4 text-primary"/> : <BellOff className="size-4 text-muted-foreground"/>}<span>{permission === 'granted' ? (ar ? 'إذن إشعارات المتصفح مفعّل' : 'Browser permission granted') : permission === 'denied' ? (ar ? 'الإذن محظور من المتصفح' : 'Blocked by browser') : (ar ? 'إشعارات المتصفح غير مفعّلة' : 'Browser notifications not enabled')}</span></div><Button size="sm" variant="outline" onClick={() => void enableDesktopNotifications()} disabled={permission === 'denied'}>{ar ? 'تفعيل' : 'Enable'}</Button></div>
       <label className="flex items-center justify-between gap-3 rounded-xl border border-border p-3"><span className="text-sm font-medium">{ar ? 'عرض الإشعارات على هذا الجهاز' : 'Show notifications on this device'}</span><input type="checkbox" checked={settings.device.desktopNotifications} onChange={e => update('device', { ...settings.device, desktopNotifications: e.target.checked && permission === 'granted' })} className="size-5 accent-primary"/></label>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-3"><div><p className="text-sm font-medium">{ar ? 'إشعارات Push في الخلفية' : 'Background Push notifications'}</p><p className="mt-1 text-xs text-muted-foreground">{ar ? 'تعمل عندما يكون المتصفح مغلقًا أو التطبيق في الخلفية بعد إعداد مفاتيح الخادم.' : 'Works while the app is in the background once server VAPID keys and dispatch secrets are configured.'}</p></div><Button type="button" size="sm" variant="outline" disabled={pushBusy || (pushEnabled && !('serviceWorker' in navigator))} onClick={() => void (pushEnabled ? disablePushNotifications() : enablePushNotifications())}>{pushBusy ? (ar ? 'جارٍ التنفيذ…' : 'Working…') : pushEnabled ? (ar ? 'إيقاف Push' : 'Disable Push') : (ar ? 'تفعيل Push' : 'Enable Push')}</Button></div>
+      {pushError ? <p role="alert" className="text-xs text-danger">{pushError}</p> : null}
     </> : null}
     {panel === 'focus' ? <>
       <div><h2 className="font-semibold">{ar ? 'وضع التركيز' : 'Focus mode'}</h2><p className="mt-1 text-sm text-muted-foreground">{ar ? 'يوقف إشعارات الجهاز وأصوات التنبيه مؤقتًا دون تغيير حالة الجلسة أو حذف التنبيهات.' : 'Temporarily suppresses device notifications and alert sounds without changing study sessions or deleting notifications.'}</p></div>
