@@ -914,11 +914,14 @@ export function CloudChatsExperience() {
     if (!layer || !storyDrawingUsedRef.current) return file
     const bitmap = await createImageBitmap(file)
     const output = document.createElement('canvas')
-    output.width = bitmap.width
-    output.height = bitmap.height
+    output.width = 720
+    output.height = 1280
     const context = output.getContext('2d')
     if (!context) { bitmap.close(); return file }
-    context.drawImage(bitmap, 0, 0, output.width, output.height)
+    const scale = Math.max(output.width / bitmap.width, output.height / bitmap.height)
+    const drawWidth = bitmap.width * scale
+    const drawHeight = bitmap.height * scale
+    context.drawImage(bitmap, (output.width - drawWidth) / 2, (output.height - drawHeight) / 2, drawWidth, drawHeight)
     context.drawImage(layer, 0, 0, output.width, output.height)
     bitmap.close()
     const blob = await new Promise<Blob | null>(resolve => output.toBlob(resolve, 'image/png'))
