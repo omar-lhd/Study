@@ -10,10 +10,13 @@ import { usePreferences } from '@/components/providers/preferences-provider'
 import { cloudRest, getValidCloudSession } from '@/lib/chats/cloud-client'
 import { listMyStudyCommunities, listCommunityMemberProfiles, listMyStudyBonds, inviteStudyBondPartner, acceptStudyBond, leaveStudyBond, subscribeMyStudyBondsRealtime } from '@/features/study/sessions/use-sessions'
 import { ProgressionSummary } from './progression-summary'
+import { getLevelProgress } from '@/lib/progression/economy'
 
 type Profile = { id: string; display_name: string; username: string | null; bio: string | null }
 type BondRow = { id: string; member_low: string; member_high: string; status: 'pending'|'active'|'paused'|'ended'; level: number; xp_total: number; cycle_hours: 48; next_deadline_at: string|null; created_by: string; ended_at: string|null }
 type BondPeer = { id: string; display_name: string; username: string|null; avatar_url: string|null }
+type BondMission = { bond_id: string; mission_key: string; title: Record<string,string>; goal_config: Record<string,unknown>; progress: Record<string,unknown>; completed_at: string|null }
+type BondUpgrade = { bond_id: string; upgrade_key: string; unlocked_at: string }
 
 export function ProfileView() {
   const { locale } = usePreferences()
@@ -28,6 +31,8 @@ export function ProfileView() {
   const [success, setSuccess] = useState('')
   const [bondUserId, setBondUserId] = useState('')
   const [bondRows, setBondRows] = useState<BondRow[]>([])
+  const [bondMissions, setBondMissions] = useState<BondMission[]>([])
+  const [bondUpgrades, setBondUpgrades] = useState<BondUpgrade[]>([])
   const [bondPeers, setBondPeers] = useState<BondPeer[]>([])
   const [selectedPartnerId, setSelectedPartnerId] = useState('')
   const [bondLoading, setBondLoading] = useState(true)
@@ -38,6 +43,12 @@ export function ProfileView() {
   const refreshBonds = useCallback(async () => {
     const session = await getValidCloudSession()
     const [communities, bonds] = await Promise.all([listMyStudyCommunities(), listMyStudyBonds()])
+    const activeBondIds = bonds.filter(bond => bond.status === 'active').map(bond => bond.id)
+    const bondFilter = activeBondIds.length ? 'in.(' + activeBondIds.join(',') + ')' : 'in.(00000000-0000-0000-0000-000000000000)'
+    const [missions, upgrades] = await Promise.all([
+      cloudRest<BondMission[]>('study_bond_missions?select=bond_id,mission_key,title,goal_config,progress,completed_at&bond_id=' + bondFilter).catch(() => []),
+      cloudRest<BondUpgrade[]>('study_bond_upgrades?select=bond_id,upgrade_key,unlocked_at&bond_id=' + bondFilter).catch(() => []),
+    ])
     const peopleById = new Map<string, BondPeer>()
     const communityPeople = await Promise.all(communities.map(group => listCommunityMemberProfiles(group.id)))
     for (const person of communityPeople.flat()) {
@@ -46,6 +57,8 @@ export function ProfileView() {
     setBondUserId(session.user.id)
     setBondPeers([...peopleById.values()].sort((a,b) => a.display_name.localeCompare(b.display_name)))
     setBondRows(bonds)
+    setBondMissions(missions)
+    setBondUpgrades(upgrades)
     setBondError('')
   }, [])
 
@@ -219,9 +232,20 @@ export function ProfileView() {
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold">{partner?.display_name || (ar ? 'عضو في المجتمع' : 'Community member')}</p>
                   <p className="text-xs text-muted-foreground">{bond.status === 'active' ? (ar ? 'رابط نشط' : 'Active bond') : incoming ? (ar ? 'دعوة واردة' : 'Incoming invitation') : outgoing ? (ar ? 'تم إرسال الدعوة' : 'Invitation sent') : (ar ? 'منتهي' : 'Ended')}</p>
+                  {bond.status === 'active' ? <p className="mt-1 text-xs font-medium text-primary">{(ar ? 'المستوى ' : 'Level ') + bond.level} · {bond.xp_total} Bond XP</p> : null}
                 </div>
               </div>
               {incoming ? <Button size="sm" disabled={bondBusy} onClick={() => void runBondAction('accept', bond.id)}>{ar ? 'قبول الدعوة' : 'Accept invitation'}</Button> : bond.status === 'active' ? <Button size="sm" variant="outline" disabled={bondBusy} onClick={() => void runBondAction('leave', bond.id)}>{ar ? 'إنهاء الرابط' : 'End bond'}</Button> : null}
+              {bond.status === 'active' ? <div className="w-full space-y-2">
+                <div className="h-1.5 overflow-hidden rounded-full bg-secondary"><div className="h-full rounded-full bg-primary" style={{width:getLevelProgress(bond.xp_total).progress + '%'}}/></div>
+                {bondMissions.filter(mission => mission.bond_id === bond.id).map(mission => {
+                  const target = Number(mission.goal_config.target_count ?? 0)
+                  const progress = Number(mission.progress.joint_sessions ?? 0)
+                  const title = mission.title[ar ? 'ar' : 'en'] || mission.title.en || mission.mission_key
+                  return <p key={mission.mission_key} className="text-xs text-muted-foreground">{title} · {progress}/{target} {mission.completed_at ? '✓' : ''}</p>
+                })}
+                {bondUpgrades.filter(upgrade => upgrade.bond_id === bond.id).length ? <div className="flex flex-wrap gap-1.5">{bondUpgrades.filter(upgrade => upgrade.bond_id === bond.id).map(upgrade => <span key={upgrade.upgrade_key} className="rounded-full border border-primary/20 bg-primary/5 px-2 py-1 text-[10px] text-primary">{upgrade.upgrade_key.replaceAll('_',' ')}</span>)}</div> : null}
+              </div> : null}
             </div>
           })}
         </div>
@@ -237,7 +261,7 @@ export function ProfileView() {
         </form>
         {bondError ? <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-danger/30 bg-danger/5 p-3 text-sm text-danger"><span>{bondError}</span><Button type="button" size="sm" variant="outline" disabled={bondBusy} onClick={() => { setBondLoading(true); void refreshBonds().catch(() => setBondError(ar ? 'تعذر تحميل روابط المذاكرة.' : 'Could not refresh Study Bonds.')).finally(() => setBondLoading(false)) }}>{ar ? 'إعادة المحاولة' : 'Retry'}</Button></div> : null}
         {bondSuccess ? <p role="status" className="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-3 text-sm text-emerald-600">{bondSuccess}</p> : null}
-        <p className="text-xs text-muted-foreground">{ar ? 'ملاحظة: نقاط XP والمهام المشتركة لا تزال غير مفعّلة لحين اعتماد قواعد التقدم.' : 'XP rewards and shared missions remain disabled until progression rules are approved.'}</p>
+        <p className="text-xs text-muted-foreground">{ar ? 'تمنح الجلسة الجماعية ١٥ XP بعد ١٥ دقيقة حضور موثق (٣ مكافآت كحد أقصى خلال ٢٤ ساعة). ويحصل رابط المذاكرة على ١٠ Bond XP عندما يحضر الطرفان الجلسة نفسها ١٥ دقيقة على الأقل.' : 'A shared session earns 15 XP after 15 verified attendance minutes (up to three awards per 24 hours). A Study Bond earns 10 Bond XP when both partners attend the same session for at least 15 minutes.'}</p>
       </Card>
     </div>
   )

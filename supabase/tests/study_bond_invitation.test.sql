@@ -64,8 +64,8 @@ select is(
 );
 select is(
   (select count(*)::integer from public.study_bond_missions),
-  0,
-  'mission visibility policy evaluates safely for the authenticated bond member'
+  3,
+  'an active Study Bond receives its three server-managed joint-study missions'
 );
 reset role;
 select is(
