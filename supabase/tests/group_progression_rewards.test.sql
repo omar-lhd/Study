@@ -69,6 +69,7 @@ where user_id='b0000000-0000-4000-8000-000000000001';
 update public.study_sessions set status='completed',ended_at=now(),running_since=null,accumulated_study_seconds=300
 where id='b0000000-0000-4000-8000-000000000023';
 select is((select current_streak::text||'/'||longest_streak::text from public.member_streaks where user_id='b0000000-0000-4000-8000-000000000001'),'1/2','an activity after 48 hours restarts the current streak and preserves longest');
+select is((select current_streak::text||'/'||longest_streak::text from public.member_streaks where user_id='b0000000-0000-4000-8000-000000000002'),'3/3','another participant keeps their uninterrupted 48-hour streak');
 
 -- Attendance below the configured threshold cannot award points or streak credit.
 update public.study_sessions set status='completed',ended_at=now(),running_since=null,accumulated_study_seconds=10
