@@ -16,7 +16,7 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','80000000-0000-4000-8000-000000000001',true);
 select set_config('request.jwt.claims','{"sub":"80000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
 select lives_ok(
- $$select public.create_study_session('Shared focus'::text,'Mathematics'::text,null::text,'Lifecycle test'::text,'group'::text,'scheduled'::text,'group'::text,(now()+interval '1 hour')::timestamptz,3600::integer,'{}'::uuid[],'{}'::text[])$$,
+ $$select public.create_study_session('80000000-0000-4000-8000-000000000010'::uuid,'Shared focus'::text,'Mathematics'::text,null::text,'Lifecycle test'::text,'group'::text,'scheduled'::text,'group'::text,(now()+interval '1 hour')::timestamptz,3600::integer,'{}'::uuid[],'{}'::text[])$$,
  'an approved group member can create a group session'
 );
 select set_config('test.session_id',(select id::text from public.study_sessions order by created_at desc limit 1),true);
