@@ -940,6 +940,8 @@ export function CloudChatsExperience() {
       const storyId = crypto.randomUUID()
       const uploadFile = storyImage ? await composeStoryImage(storyImage) : null
       if (uploadFile) {
+        const composedValidation = validateStoryImage(uploadFile)
+        if (composedValidation) throw new Error(t(composedValidation === 'imageTypeInvalid' ? 'cloud.stories.imageTypeInvalid' : 'cloud.error.storyImageSize'))
         const safeName = uploadFile.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 100) || 'story-image'
         storagePath = `stories/${session.user.id}/${storyId}/${safeName}`
         const controller = new AbortController()
