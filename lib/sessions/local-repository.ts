@@ -111,26 +111,27 @@ function writeJson(key: string, value: unknown) {
  * Device-local adapter. Data is NOT shared between users or devices; it only
  * survives refreshes in this browser profile.
  */
-export const localSessionsRepository: SessionsRepository = {
+export function createLocalSessionsRepository(sessionsKey = SESSIONS_KEY, personalKey = PERSONAL_KEY): SessionsRepository {
+  return {
   async list() {
-    const data = readJson(SESSIONS_KEY)
+    const data = readJson(sessionsKey)
     if (!Array.isArray(data)) return []
     return data.map(parseSession).filter((session): session is StudySession => session !== null)
   },
 
   async saveSession(session) {
-    const data = readJson(SESSIONS_KEY)
+    const data = readJson(sessionsKey)
     const existing = Array.isArray(data)
       ? data.map(parseSession).filter((item): item is StudySession => item !== null)
       : []
     const index = existing.findIndex((item) => item.id === session.id)
     if (index === -1) existing.push(session)
     else existing[index] = session
-    writeJson(SESSIONS_KEY, existing)
+    writeJson(sessionsKey, existing)
   },
 
   async loadPersonal() {
-    const data = readJson(PERSONAL_KEY)
+    const data = readJson(personalKey)
     const result: Record<string, PersonalState> = {}
     if (!isRecord(data)) return result
     for (const [id, value] of Object.entries(data)) {
@@ -141,17 +142,20 @@ export const localSessionsRepository: SessionsRepository = {
   },
 
   async savePersonal(sessionId, state) {
-    const data = readJson(PERSONAL_KEY)
+    const data = readJson(personalKey)
     const current = isRecord(data) ? { ...data } : {}
     current[sessionId] = state
-    writeJson(PERSONAL_KEY, current)
+    writeJson(personalKey, current)
   },
 
   subscribe(onExternalChange) {
     const handler = (event: StorageEvent) => {
-      if (event.key === SESSIONS_KEY || event.key === PERSONAL_KEY || event.key === null) onExternalChange()
+      if (event.key === sessionsKey || event.key === personalKey || event.key === null) onExternalChange()
     }
     window.addEventListener('storage', handler)
     return () => window.removeEventListener('storage', handler)
   },
+  }
 }
+
+export const localSessionsRepository = createLocalSessionsRepository()
