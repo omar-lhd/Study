@@ -26,12 +26,12 @@ This is a code-state report, not final acceptance. A passing build does not prov
 ### Progress and notifications
 - Private server-calculated XP/streak summary UI, with the required 48-hour cycle displayed.
 - Progression rule configuration is read-only to authenticated clients; clients cannot enable or alter reward values.
-- In-app notifications persist unread/read state and message/Story events create notifications.
+- In-app notifications persist unread/read state; message/Story/session, challenge-completion, XP-award and private study-goal completion events create recipient-scoped notifications. The inbox subscribes to Realtime with polling fallback.
 - Team/challenge participation is persisted; scoring and rewards remain disabled because approved rule values/thresholds are not present.
 
 ## Known limitations — do not describe these as complete
 
-- Automatic qualifying-event streak updates, XP award processing, level/rank thresholds, shared-mission progression and reward claims remain disabled pending approved rules. The UI does not fabricate point values or levels.
+- The server-side group-session XP/streak engine is implemented and tested, including a 48-hour cycle, idempotent source events and notification delivery. All seeded reward rules remain disabled because approved qualifying thresholds and points are absent; individual solo sessions remain local-only and do not feed this server ledger. Level/rank thresholds, shared-mission progression and reward claims remain disabled. The UI does not fabricate point values or levels.
 - Personal solo sessions remain local-only and do not synchronize across devices.
 - No background push delivery or general server-side reminder scheduler. In-app reminders require the app to be open; browser notifications require permission.
 - Voice-only Agora audio requires provider credentials/account eligibility and real Android device acceptance. No audio quality, latency, echo or multi-device reliability claim is made.
@@ -42,10 +42,10 @@ This is a code-state report, not final acceptance. A passing build does not prov
 
 ## Verification
 
-- GitHub Actions run #488 passed TypeScript, ESLint, unit tests, production build, full tracked migration application on a disposable local Supabase stack, pgTAP and database schema lint.
-- Regression coverage includes Study Bond invitations, team/challenge authorization, progression rule access and private summary, direct chat/Story audience isolation, server prayer scheduling, stale attendance cleanup, group-session lifecycle and whiteboard access.
-- Hosted migration versions are preserved; new migrations remain repository-only until explicitly applied by the owner.
-- No production data was changed.
+- GitHub Actions run #515 passed TypeScript, ESLint, unit tests, production build, all tracked migrations on a disposable local Supabase stack, 17 pgTAP files / 230 assertions and database schema lint.
+- Regression coverage also includes invitation-code single-use/expiry/revocation, Study Bond invitations, team/challenge authorization, progression rule access/private summaries/48-hour cycle, goal/challenge/XP notifications, direct chat/Story audience isolation, server prayer scheduling, stale attendance cleanup, group-session lifecycle/voting, speaker seats, whiteboard access and RLS initplan policy semantics.
+- The repository contains 57 migration files while the hosted Supabase project reports 45 applied versions; 12 branch migrations remain unapplied. No production migration or production data change has been made.
+- No production data was changed. Hosted Supabase reports no critical advisor issues; warning-class SECURITY DEFINER/disabled leaked-password-protection findings remain. The branch includes performance-only RLS initplan fixes; hosted configuration and schema remain untouched.
 
 ## Completion gate
 
