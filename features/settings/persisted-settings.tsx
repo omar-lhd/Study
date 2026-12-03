@@ -1,0 +1,69 @@
+'use client'
+import { useEffect, useState } from 'react'
+import { Bell, BellOff, Check, Play } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Input, Label, Select } from '@/components/ui/field'
+import { usePreferences } from '@/components/providers/preferences-provider'
+import { DEFAULT_LOCAL_APP_SETTINGS, isFocusModeActive, playNotificationTone, readLocalAppSettings, writeLocalAppSettings, type LocalAppSettings } from '@/lib/preferences/local-settings'
+type Panel = 'sound' | 'devices' | 'focus' | 'groups'
+export function PersistedSettingsPanel({ panel }: { panel: Panel }) {
+  const { locale } = usePreferences()
+  const ar = locale === 'ar'
+  const [settings, setSettings] = useState<LocalAppSettings>(DEFAULT_LOCAL_APP_SETTINGS)
+  const [permission, setPermission] = useState<NotificationPermission>('default')
+  const [saved, setSaved] = useState(false)
+  const [clock, setClock] = useState(Date.now())
+  useEffect(() => {
+    const timer = window.setTimeout(() => { setSettings(readLocalAppSettings()); if (typeof Notification !== 'undefined') setPermission(Notification.permission) }, 0)
+    return () => window.clearTimeout(timer)
+  }, [])
+  useEffect(() => {
+    if (panel !== 'focus') return
+    const timer = window.setInterval(() => setClock(Date.now()), 1000)
+    return () => window.clearInterval(timer)
+  }, [panel])
+  function update<K extends keyof LocalAppSettings>(key: K, value: LocalAppSettings[K]) {
+    setSettings(current => { const next = { ...current, [key]: value }; writeLocalAppSettings(next); setSaved(true); return next })
+  }
+  async function enableDesktopNotifications() {
+    if (typeof Notification === 'undefined') return
+    const result = await Notification.requestPermission()
+    setPermission(result)
+    update('device', { ...settings.device, desktopNotifications: result === 'granted' })
+  }
+  function toggleFocus(enabled: boolean) {
+    update('focus', { ...settings.focus, enabled, endsAt: enabled ? Date.now() + settings.focus.durationMinutes * 60_000 : null })
+    document.documentElement.dataset.focusMode = enabled ? 'true' : 'false'
+  }
+  const focusRemaining = settings.focus.endsAt ? Math.max(0, Math.ceil((settings.focus.endsAt - clock) / 60_000)) : 0
+  return <Card className="space-y-4">
+    {panel === 'sound' ? <>
+      <div><h2 className="font-semibold">{ar ? 'أصوات التطبيق' : 'App sounds'}</h2><p className="mt-1 text-sm text-muted-foreground">{ar ? 'احفظ اختيارك لهذا المتصفح، وجرّب نغمة الإشعار قبل اعتمادها.' : 'Save your sound preference on this device and preview the notification tone.'}</p></div>
+      <label className="flex items-center justify-between gap-3 rounded-xl border border-border p-3"><span className="text-sm font-medium">{ar ? 'تفعيل أصوات الإشعارات' : 'Notification sounds'}</span><input type="checkbox" checked={settings.sound.enabled} onChange={e => update('sound', { ...settings.sound, enabled: e.target.checked })} className="size-5 accent-primary"/></label>
+      <div className="grid gap-2"><Label htmlFor="sound-tone">{ar ? 'نغمة الإشعار' : 'Notification tone'}</Label><Select id="sound-tone" value={settings.sound.tone} onChange={e => update('sound', { ...settings.sound, tone: e.target.value as LocalAppSettings['sound']['tone'] })}><option value="soft">{ar ? 'هادئة' : 'Soft'}</option><option value="bell">{ar ? 'جرس' : 'Bell'}</option><option value="chime">{ar ? 'رنين' : 'Chime'}</option></Select></div>
+      <div className="grid gap-2"><Label htmlFor="sound-volume">{ar ? 'مستوى الصوت' : 'Volume'} · {settings.sound.volume}%</Label><input id="sound-volume" type="range" min="0" max="100" value={settings.sound.volume} onChange={e => update('sound', { ...settings.sound, volume: Number(e.target.value) })} className="w-full accent-primary"/></div>
+      <Button type="button" variant="outline" onClick={playNotificationTone} disabled={!settings.sound.enabled || settings.sound.volume === 0}><Play className="size-4"/>{ar ? 'تشغيل عينة' : 'Play sample'}</Button>
+    </> : null}
+    {panel === 'devices' ? <>
+      <div><h2 className="font-semibold">{ar ? 'هذا الجهاز والمتصفح' : 'This device and browser'}</h2><p className="mt-1 text-sm text-muted-foreground">{ar ? 'إعدادات الجهاز محلية ولا تمنح أجهزة أخرى صلاحية الوصول إلى حسابك.' : 'Device controls are stored locally and do not grant another device access to your account.'}</p></div>
+      <div className="grid gap-2"><Label htmlFor="device-label">{ar ? 'اسم الجهاز' : 'Device name'}</Label><Input id="device-label" maxLength={40} value={settings.device.label} placeholder={ar ? 'مثال: هاتفي' : 'e.g. My phone'} onChange={e => update('device', { ...settings.device, label: e.target.value })}/></div>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-3"><div className="flex items-center gap-2 text-sm">{permission === 'granted' ? <Bell className="size-4 text-primary"/> : <BellOff className="size-4 text-muted-foreground"/>}<span>{permission === 'granted' ? (ar ? 'إذن إشعارات المتصفح مفعّل' : 'Browser permission granted') : permission === 'denied' ? (ar ? 'الإذن محظور من المتصفح' : 'Blocked by browser') : (ar ? 'إشعارات المتصفح غير مفعّلة' : 'Browser notifications not enabled')}</span></div><Button size="sm" variant="outline" onClick={() => void enableDesktopNotifications()} disabled={permission === 'denied'}>{ar ? 'تفعيل' : 'Enable'}</Button></div>
+      <label className="flex items-center justify-between gap-3 rounded-xl border border-border p-3"><span className="text-sm font-medium">{ar ? 'عرض الإشعارات على هذا الجهاز' : 'Show notifications on this device'}</span><input type="checkbox" checked={settings.device.desktopNotifications} onChange={e => update('device', { ...settings.device, desktopNotifications: e.target.checked && permission === 'granted' })} className="size-5 accent-primary"/></label>
+    </> : null}
+    {panel === 'focus' ? <>
+      <div><h2 className="font-semibold">{ar ? 'وضع التركيز' : 'Focus mode'}</h2><p className="mt-1 text-sm text-muted-foreground">{ar ? 'يوقف إشعارات الجهاز وأصوات التنبيه مؤقتًا دون تغيير حالة الجلسة أو حذف التنبيهات.' : 'Temporarily suppresses device notifications and alert sounds without changing study sessions or deleting notifications.'}</p></div>
+      <label className="flex items-center justify-between gap-3 rounded-xl border border-border p-3"><span className="text-sm font-medium">{ar ? 'تشغيل وضع التركيز' : 'Enable focus mode'}</span><input type="checkbox" checked={settings.focus.enabled && (settings.focus.endsAt === null || settings.focus.endsAt > clock)} onChange={e => toggleFocus(e.target.checked)} className="size-5 accent-primary"/></label>
+      <div className="grid gap-2"><Label htmlFor="focus-duration">{ar ? 'مدة التركيز' : 'Focus duration'}</Label><Select id="focus-duration" value={String(settings.focus.durationMinutes)} onChange={e => update('focus', { ...settings.focus, durationMinutes: Number(e.target.value) as 25 | 50 | 90 })}><option value="25">25 {ar ? 'دقيقة' : 'minutes'}</option><option value="50">50 {ar ? 'دقيقة' : 'minutes'}</option><option value="90">90 {ar ? 'دقيقة' : 'minutes'}</option></Select></div>
+      <label className="flex items-center justify-between gap-3 rounded-xl border border-border p-3"><span className="text-sm font-medium">{ar ? 'كتم إشعارات الجهاز أثناء التركيز' : 'Silence device notifications while focusing'}</span><input type="checkbox" checked={settings.focus.silenceNotifications} onChange={e => update('focus', { ...settings.focus, silenceNotifications: e.target.checked })} className="size-5 accent-primary"/></label>
+      {settings.focus.enabled ? <p role="status" className="text-sm text-primary">{isFocusModeActive(clock) ? (ar ? 'متبقي ' + focusRemaining + ' دقيقة' : focusRemaining + ' minutes remaining') : (ar ? 'انتهت مدة التركيز. أوقف الوضع أو ابدأ جلسة جديدة.' : 'Focus time ended. Turn it off or start another focus period.')}</p> : null}
+      <Button type="button" variant="outline" onClick={() => toggleFocus(false)} disabled={!settings.focus.enabled}>{ar ? 'إنهاء وضع التركيز' : 'End focus mode'}</Button>
+    </> : null}
+    {panel === 'groups' ? <>
+      <div><h2 className="font-semibold">{ar ? 'تفضيلات جلسات المجموعة' : 'Group session preferences'}</h2><p className="mt-1 text-sm text-muted-foreground">{ar ? 'يُستخدم الخيار الافتراضي عند فتح نموذج إنشاء جلسة جماعية، ويمكن تغييره قبل الإنشاء.' : 'This default is preselected in the group-session creation form and can be changed before creating a session.'}</p></div>
+      <div className="grid gap-2"><Label htmlFor="group-access-default">{ar ? 'الوصول الافتراضي للجلسة' : 'Default session access'}</Label><Select id="group-access-default" value={settings.groups.defaultAccess} onChange={e => update('groups', { defaultAccess: e.target.value as LocalAppSettings['groups']['defaultAccess'] })}><option value="invited">{ar ? 'المدعوون فقط' : 'Invited members only'}</option><option value="group">{ar ? 'أعضاء المجتمع المعتمدون' : 'Approved community members'}</option></Select></div>
+      <p className="text-xs text-muted-foreground">{ar ? 'تظل صلاحيات الميكروفون محكومة بمقاعد المتحدث وموافقة الجلسة، ولا يتم فتح الميكروفون تلقائيًا.' : 'Microphone access remains governed by speaker seats and session approval; the app never auto-publishes your microphone.'}</p>
+    </> : null}
+    {saved ? <p role="status" className="flex items-center gap-2 text-xs text-emerald-600"><Check className="size-3"/>{ar ? 'تم حفظ الإعداد على هذا الجهاز.' : 'Setting saved on this device.'}</p> : null}
+  </Card>
+}

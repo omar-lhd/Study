@@ -37,10 +37,10 @@ export const SETTINGS_SECTIONS: SectionDef[] = [
   { slug: 'account', icon: UserCog, titleKey: 'settings.account', descriptionKey: 'settings.account.description', implemented: true },
   { slug: 'privacy', icon: Lock, titleKey: 'settings.privacy', descriptionKey: 'settings.privacy.description', implemented: true },
   { slug: 'notifications', icon: BellRing, titleKey: 'settings.notifications', descriptionKey: 'settings.notifications.description', implemented: true },
-  { slug: 'sound', icon: Volume2, titleKey: 'settings.sound', descriptionKey: 'settings.sound.description' },
-  { slug: 'devices', icon: Smartphone, titleKey: 'settings.devices', descriptionKey: 'settings.devices.description' },
-  { slug: 'focus', icon: Moon, titleKey: 'settings.focus', descriptionKey: 'settings.focus.description' },
-  { slug: 'groups', icon: Users, titleKey: 'settings.groups', descriptionKey: 'settings.groups.description' },
+  { slug: 'sound', icon: Volume2, titleKey: 'settings.sound', descriptionKey: 'settings.sound.description', implemented: true },
+  { slug: 'devices', icon: Smartphone, titleKey: 'settings.devices', descriptionKey: 'settings.devices.description', implemented: true },
+  { slug: 'focus', icon: Moon, titleKey: 'settings.focus', descriptionKey: 'settings.focus.description', implemented: true },
+  { slug: 'groups', icon: Users, titleKey: 'settings.groups', descriptionKey: 'settings.groups.description', implemented: true },
 ]
 
 export const PROFILE_SECTIONS: SectionDef[] = []
