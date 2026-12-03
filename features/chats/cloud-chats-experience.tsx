@@ -264,15 +264,16 @@ export function CloudChatsExperience() {
       const serverIds = new Set(rows.map(row => row.id))
       setMessages([...rows, ...queuedMessages.filter(item => !serverIds.has(item.id))].sort((a, b) => a.created_at.localeCompare(b.created_at)))
       if (rows.length) {
-        const latestMessage = rows.at(-1)
-        if (latestMessage) {
-          let shouldBroadcastRead = false
-          if (latestMessage.sender_id !== session.user.id) {
-            const existingRead = await cloudRest<{ read_at: string | null }[]>(`message_receipts?select=read_at&message_id=eq.${latestMessage.id}&user_id=eq.${session.user.id}`)
-            shouldBroadcastRead = !existingRead[0]?.read_at
-          }
-          await cloudRest<void>('rpc/mark_message_read', { method: 'POST', body: JSON.stringify({ p_message_id: latestMessage.id }) })
-          if (shouldBroadcastRead) realtimeRef.current?.broadcast('refresh', { kind: 'read_receipt', message_id: latestMessage.id })
+        const incomingMessageIds = rows.filter(row => row.sender_id !== session.user.id).map(row => row.id)
+        if (incomingMessageIds.length) {
+          await cloudRest<number>('rpc/mark_messages_delivered', { method: 'POST', body: JSON.stringify({ p_message_ids: incomingMessageIds }) })
+        }
+        const latestIncomingMessage = [...rows].reverse().find(row => row.sender_id !== session.user.id)
+        if (latestIncomingMessage) {
+          const existingRead = await cloudRest<{ read_at: string | null }[]>(`message_receipts?select=read_at&message_id=eq.${latestIncomingMessage.id}&user_id=eq.${session.user.id}`)
+          const shouldBroadcastRead = !existingRead[0]?.read_at
+          await cloudRest<void>('rpc/mark_message_read', { method: 'POST', body: JSON.stringify({ p_message_id: latestIncomingMessage.id }) })
+          if (shouldBroadcastRead) realtimeRef.current?.broadcast('refresh', { kind: 'read_receipt', message_id: latestIncomingMessage.id })
         }
         const reactionRows = await cloudRest<{ message_id: string; user_id: string; emoji: string }[]>(`message_reactions?select=message_id,user_id,emoji&message_id=${apiFilter(rows.map(row => row.id))}`)
         const grouped: Record<string, string[]> = {}

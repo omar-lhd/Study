@@ -1,6 +1,6 @@
 begin;
 
-select plan(19);
+select plan(26);
 
 insert into auth.users (id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
 values
@@ -36,8 +36,24 @@ select is((select count(*)::integer from public.messages where id=current_settin
 select set_config('request.jwt.claim.sub','40000000-0000-4000-8000-000000000002',true);
 select set_config('request.jwt.claims','{"sub":"40000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
 select is((select count(*)::integer from public.messages where id=current_setting('test.message_id')::uuid),1,'the other conversation participant can read the message');
+
+select is((select count(*)::integer from public.message_receipts
+ where message_id=current_setting('test.message_id')::uuid and user_id=auth.uid()
+ and delivered_at is null and read_at is null),1,
+ 'new messages begin as sent rather than falsely delivered');
+select is(public.mark_messages_delivered(array[current_setting('test.message_id')::uuid]),1,
+ 'the recipient can acknowledge delivery after loading the message');
+select is((select count(*)::integer from public.message_receipts
+ where message_id=current_setting('test.message_id')::uuid and user_id=auth.uid()
+ and delivered_at is not null and read_at is null),1,
+ 'delivery is persisted separately from the seen state');
+select is(public.mark_messages_delivered(array[current_setting('test.message_id')::uuid]),1,
+ 'repeated delivery acknowledgements are safe');
+select is((select count(*)::integer from public.message_receipts
+ where message_id=current_setting('test.message_id')::uuid and user_id=auth.uid()),1,
+ 'delivery acknowledgement never creates duplicate receipt rows');
 select lives_ok(
- $$select public.mark_message_read(current_setting('test.message_id')::uuid)$$,
+ $select public.mark_message_read(current_setting('test.message_id')::uuid)$,
  'the recipient can persist a seen receipt'
 );
 select is(
@@ -64,16 +80,20 @@ select is(
 select set_config('request.jwt.claim.sub','40000000-0000-4000-8000-000000000003',true);
 select set_config('request.jwt.claims','{"sub":"40000000-0000-4000-8000-000000000003","role":"authenticated"}',true);
 select is((select count(*)::integer from public.messages),0,'an unrelated account cannot read another conversation');
+select is(public.mark_messages_delivered(array[current_setting('test.message_id')::uuid]),0,
+ 'an unrelated account cannot acknowledge delivery for a private message');
 select throws_ok(
- $$select public.mark_message_read(current_setting('test.message_id')::uuid)$$,
+ $select public.mark_message_read(current_setting('test.message_id')::uuid)$,
  'P0001','Message not found',
  'an unrelated account cannot mark another member message as read'
 );
 
 select set_config('request.jwt.claim.sub','40000000-0000-4000-8000-000000000001',true);
 select set_config('request.jwt.claims','{"sub":"40000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+select is(public.mark_messages_delivered(array[current_setting('test.message_id')::uuid]),0,
+ 'the sender cannot mark their own outgoing message as delivered');
 select lives_ok(
- $$select public.publish_story(
+ $select public.publish_story(
    '40000000-0000-4000-8000-000000000020'::uuid,
    'text','Only for my selected partner',null,'selected-members',
    array['40000000-0000-4000-8000-000000000002'::uuid]

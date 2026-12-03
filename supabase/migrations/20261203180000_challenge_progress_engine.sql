@@ -402,4 +402,67 @@ begin
 end;
 $function$;
 
+
+-- A database insert is only "sent". A recipient becomes "delivered" after
+-- their authenticated client actually loads the message.
+create or replace function private.on_message_inserted()
+returns trigger
+language plpgsql
+security definer
+set search_path=pg_catalog, public, private
+as $function$
+declare v_kind text;
+begin
+  update public.conversations set last_message_at=new.created_at,updated_at=now()
+  where id=new.conversation_id;
+  select kind into v_kind from public.conversations where id=new.conversation_id;
+
+  insert into public.message_receipts(message_id,user_id,delivered_at)
+  select new.id,cm.user_id,null
+  from public.conversation_members cm
+  where cm.conversation_id=new.conversation_id and cm.user_id<>new.sender_id
+  on conflict(message_id,user_id) do nothing;
+
+  insert into public.in_app_notifications(recipient_id,actor_id,notification_type,payload)
+  select cm.user_id,new.sender_id,
+    case when v_kind='direct' then 'private_message' else 'group_message' end,
+    jsonb_build_object('conversation_id',new.conversation_id,'message_id',new.id)
+  from public.conversation_members cm
+  where cm.conversation_id=new.conversation_id
+    and cm.user_id<>new.sender_id and not cm.muted;
+  return new;
+end;
+$function$;
+revoke all on function private.on_message_inserted() from public,anon,authenticated;
+
+create or replace function public.mark_messages_delivered(p_message_ids uuid[])
+returns integer
+language plpgsql
+security definer
+set search_path=pg_catalog, public, private
+as $function$
+declare
+  v_user uuid:=auth.uid();
+  v_count integer:=0;
+begin
+  if v_user is null then raise exception 'Authentication required' using errcode='42501'; end if;
+  if coalesce(cardinality(p_message_ids),0)=0 then return 0; end if;
+  if cardinality(p_message_ids)>500 then raise exception 'Too many messages' using errcode='22023'; end if;
+
+  insert into public.message_receipts(message_id,user_id,delivered_at)
+  select distinct m.id,v_user,now()
+  from public.messages m
+  where m.id=any(p_message_ids)
+    and m.sender_id<>v_user
+    and private.is_conversation_member(m.conversation_id)
+  on conflict(message_id,user_id)
+  do update set delivered_at=coalesce(public.message_receipts.delivered_at,excluded.delivered_at);
+
+  get diagnostics v_count=row_count;
+  return v_count;
+end;
+$function$;
+revoke all on function public.mark_messages_delivered(uuid[]) from public,anon;
+grant execute on function public.mark_messages_delivered(uuid[]) to authenticated;
+
 notify pgrst,'reload schema';
