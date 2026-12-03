@@ -1,64 +1,52 @@
-# Study — Implementation Status
+# Nafas — Implementation Status
 
-This document describes the current code state on `feature/study-phase3-integrated-completion`. It is not an acceptance sign-off. A passing build does not prove live Supabase behavior, multi-account permissions, Realtime delivery, or device-level functionality.
+This is a code-state report, not final acceptance. A passing build does not prove hosted Supabase behavior, multi-account Realtime, provider audio or device-level functionality. See NAFAS_ACCEPTANCE_MATRIX.md for the working acceptance record.
 
 ## Implemented in the current branch
 
-### Application shell and access
-- Next.js App Router, TypeScript, responsive app shell, Arabic/English RTL/LTR, dark/light themes.
-- App-wide email OTP authentication and activation-code gate; profile setup and membership checks are part of the app entry flow.
-- The Admin code dashboard is a separate protected route. The Edge Function verifies the bearer token and checks `code_admins` server-side before every action.
-- No client-visible local code-admin panel is exposed to ordinary users.
+### Application shell, identity and access
+- Next.js App Router, TypeScript, responsive shell, Arabic/English RTL/LTR, dark/light themes and Nafas electric-indigo tokens.
+- Supabase email OTP authentication, activation-code gate, profile setup and approved-community membership checks.
+- Protected admin invitation-code management and server-side Edge Function authorization.
+- Profile editing, member discovery and community-scoped relationships.
 
-### Chats, Stories and Profiles
-- Cloud-backed direct and group conversations, message history, replies, forwarding, editing, deletion, reactions, pin/mute, search, receipts, attachments and voice notes.
+### Chats, Stories and social
+- Cloud-backed direct/group conversations, persistent message history, replies, forwarding, editing, deletion, reactions, pin/mute, search, delivery/read receipts, attachments and voice-note paths.
 - Realtime typing/presence and message updates with polling fallback and IndexedDB offline cache/outbox.
-- Group conversation creation, member management, leaving, and owner/admin rename.
-- Stories support publishing text/images, audience selection, viewers, seen state, reactions, expiry and owner-only deletion.
-- Profile display-name, username, bio and avatar editing.
-- Story media and chat attachments use private Storage paths and signed URLs.
+- Stories support text/images, community or selected-member audience, viewers, seen state, reactions, expiry and owner-only deletion.
+- Study Bond invitation/accept/end lifecycle with pair-scoped RLS and Realtime refresh.
+- Team create/discovery/join and challenge create/join connected to database RPCs and scoped to approved members of shared communities.
 
 ### Study and academic workflow
-- Academic subjects, stages, descriptions, chapters, lessons, tasks, homework and exams with CRUD, status/priority/category, due dates and reminders.
-- Calendar, weekly schedule and academic goals.
-- Home dashboard reads planner, goals and session data rather than static placeholder cards.
-- Personal solo sessions are persisted locally on the device; they are not cloud-synced.
-- Shared study sessions are Supabase-backed and include invitations, participants, shared timer state, goals/notes, chat/events, pause/time-change requests, speaker seats and collaborative whiteboard foundations.
-- Prayer times use AlAdhan with manual location or user-approved geolocation; personal auto-pause is local, shared auto-pause depends on the host device remaining in the room.
+- Academic subjects, stages, descriptions, chapters, lessons, tasks, homework, exams, calendar, weekly schedule and goals.
+- Personal solo sessions preserve timer/goals/notes/history locally and recover on refresh; they are not cloud-synced.
+- Shared sessions are Supabase-backed with invitations, participant roles, join/leave, shared timer, attendance intervals, goals/notes, chat/events, pause/time-change voting, speaker seats and collaborative whiteboard.
+- Shared prayer times are synchronized by the host to a server-owned 48-hour schedule. A pg_cron job pauses the shared timer and writes a session event without requiring the host browser to remain connected. Personal auto-pause remains device-local.
 
-### Notifications and settings
-- In-app notifications and read state; browser notifications only when permission is already granted.
-- Settings currently expose only the implemented language and appearance controls.
-- Unsupported Community destinations redirect to Chats; retired profile subroutes return not found. Generic planned/coming-soon section rendering has been removed.
-
-### Groups and gamification
-- Group conversations and invitation-code study groups are implemented through the Chats/Admin workflows.
-- There is no separate Gamification, leaderboard, Study Buddy/Bonds, teams/challenges or XP UI exposed in the app. The Phase 3 SQL file is a foundation, not evidence those product features are complete.
+### Progress and notifications
+- Private server-calculated XP/streak summary UI, with the required 48-hour cycle displayed.
+- Progression rule configuration is read-only to authenticated clients; clients cannot enable or alter reward values.
+- In-app notifications persist unread/read state and message/Story events create notifications.
+- Team/challenge participation is persisted; scoring and rewards remain disabled because approved rule values/thresholds are not present.
 
 ## Known limitations — do not describe these as complete
 
+- Automatic qualifying-event streak updates, XP award processing, level/rank thresholds, shared-mission progression and reward claims remain disabled pending approved rules. The UI does not fabricate point values or levels.
+- Personal solo sessions remain local-only and do not synchronize across devices.
+- No background push delivery or general server-side reminder scheduler. In-app reminders require the app to be open; browser notifications require permission.
+- Voice-only Agora audio requires provider credentials/account eligibility and real Android device acceptance. No audio quality, latency, echo or multi-device reliability claim is made.
+- Whiteboard persistence and authorization are automated; touch/stylus, conflict resolution and multi-device reconnect still need real-device acceptance.
 - No end-to-end encryption (E2EE).
-- No background push delivery or server-side reminder scheduler. In-app reminders require the app to be open; browser notifications require permission.
-- Personal solo sessions remain local-only.
-- Shared prayer auto-pause depends on the host's device staying connected in the room; there is no independent server scheduler.
-- Audio/Agora, Realtime, private Storage access, session collaboration and whiteboard still need two-account/two-device verification on real devices. No load test for the intended attendee/speaker counts is recorded.
 - No Android APK/Capacitor package has been built and tested.
-- No independent Gamification/Study Teams/Challenges product UI exists yet.
-- A live Preview for the current branch is intentionally unavailable; do not use an older deployment as evidence for the current code.
+- No production deployment, hosted Supabase migration or main merge has been performed. Preview deployments remain disabled.
 
-## Verification state
+## Verification
 
-- GitHub Actions runs TypeScript, ESLint, unit tests and production build.
-- The 45 applied hosted migration sources are now represented in the repository at their exact hosted version IDs. A local-only baseline bootstrap was reconstructed from read-only catalog metadata and is kept outside `supabase/migrations`. GitHub Actions now tests the full chain on a disposable local Supabase stack; see [Database migration reconciliation](./DATABASE_MIGRATION_RECONCILIATION.md).
-- No migration has been applied to the hosted Supabase project during this work.
-- Vercel Preview deployments are disabled for the project while the user has explicitly requested no deployments. No Production deployment or `main` change was made.
+- GitHub Actions run #488 passed TypeScript, ESLint, unit tests, production build, full tracked migration application on a disposable local Supabase stack, pgTAP and database schema lint.
+- Regression coverage includes Study Bond invitations, team/challenge authorization, progression rule access and private summary, direct chat/Story audience isolation, server prayer scheduling, stale attendance cleanup, group-session lifecycle and whiteboard access.
+- Hosted migration versions are preserved; new migrations remain repository-only until explicitly applied by the owner.
+- No production data was changed.
 
-## Safe completion gate
+## Completion gate
 
-Before claiming final completion:
-1. Restore the complete baseline schema and all applied migration SQL to the repository, preserving the verified live migration versions.
-2. Run `supabase db reset --local` and `supabase db lint --local` successfully in a disposable environment.
-3. Test CRUD, persistence, RLS allow/deny cases, Realtime, Storage access and reconnection with separate approved and unapproved accounts.
-4. Test the app on real Android devices in portrait/landscape, including audio permissions and shared session behavior.
-5. Re-run the full route/UI sweep and GitHub Actions on the final branch head.
-6. Keep Production and `main` untouched unless the user explicitly authorizes a later release.
+Nafas is not ready for final acceptance until automatic progress/streak/reward behavior is defined and implemented, pending migrations are applied and verified in a non-production hosted environment, and the multi-account / Android / audio / touch / reconnect acceptance items in the matrix pass.

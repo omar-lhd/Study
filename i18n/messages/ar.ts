@@ -1,6 +1,6 @@
 export const ar = {
-  'app.name': 'Study',
-  'app.nameShort': 'المذاكرة',
+  'app.name': 'نَفَس',
+  'app.nameShort': 'نَفَس',
   'app.workingName': 'ذاكروا سوا، بهدوء',
   'app.skipToContent': 'تخطَّ إلى المحتوى',
 

@@ -271,7 +271,7 @@ export function AppAuthGate({ children }: { children: ReactNode }) {
       <section className="w-full max-w-md rounded-[2rem] border border-border bg-card p-6 shadow-panel sm:p-8">
         <div className="mb-6 flex items-center gap-3">
           <span className="flex size-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground"><BookOpen className="size-8"/></span>
-          <div><p className="text-xs font-semibold tracking-[0.18em] text-primary">STUDY</p><h1 className="text-2xl font-bold">{ar ? 'مجتمع المذاكرة' : 'Study Community'}</h1></div>
+          <div><p className="text-xs font-semibold tracking-[0.18em] text-primary" >NAFAS</p><h1 className="text-2xl font-bold">{ar ? 'نَفَس' : 'Nafas'}</h1></div>
         </div>
 
         {stage === 'auth' ? <>

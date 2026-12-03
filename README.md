@@ -1,4 +1,4 @@
-# Private Study Community (working name)
+# Nafas — Private Study Community
 
 A private social learning and collaboration platform for a small group of friends: personal academic organization, chats, live study sessions, profiles, XP and friendly competition, stories, homework help, notifications and prayer-aware sessions.
 

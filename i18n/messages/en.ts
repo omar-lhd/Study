@@ -1,8 +1,8 @@
 import type { MessageKey } from './ar'
 
 export const en: Record<MessageKey, string> = {
-  'app.name': 'Study',
-  'app.nameShort': 'Study',
+  'app.name': 'Nafas',
+  'app.nameShort': 'Nafas',
   'app.workingName': 'Make room to learn together',
   'app.skipToContent': 'Skip to content',
 
