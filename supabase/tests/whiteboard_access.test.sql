@@ -20,7 +20,7 @@ select lives_ok(
 );
 select set_config('test.session_id',(select id::text from public.study_sessions order by created_at desc limit 1),true);
 select lives_ok(
- $$insert into public.study_session_whiteboard_elements(session_id,page_index,created_by,element_type,data)
+ $$insert into public.study_session_whiteboard_elements(session_id,page_index,created_by,element_type,data,client_event_id)
  values(current_setting('test.session_id')::uuid,0,auth.uid(),'stroke','{"points":[[1,2],[3,4]],"color":"#7867F7"}'::jsonb,'90000000-0000-4000-8000-000000000030'::uuid)$$,
  'the host can persist a whiteboard stroke'
 );
@@ -38,8 +38,8 @@ select lives_ok(
  'a present participant can persist the shared board page'
 );
 select lives_ok(
- $$insert into public.study_session_whiteboard_elements(session_id,page_index,created_by,element_type,data)
- values(current_setting('test.session_id')::uuid,0,auth.uid(),'text','{"text":"مرحبا Nafas","x":24,"y":40}'::jsonb)$$,
+ $$insert into public.study_session_whiteboard_elements(session_id,page_index,created_by,element_type,data,client_event_id)
+ values(current_setting('test.session_id')::uuid,0,auth.uid(),'text','{"text":"مرحبا Nafas","x":24,"y":40}'::jsonb,'90000000-0000-4000-8000-000000000031'::uuid)$$,
  'a present participant can persist an Arabic text element'
 );
 select set_config('test.member_element',(select id::text from public.study_session_whiteboard_elements where created_by=auth.uid() limit 1),true);
@@ -55,8 +55,8 @@ select set_config('request.jwt.claim.sub','90000000-0000-4000-8000-000000000003'
 select set_config('request.jwt.claims','{"sub":"90000000-0000-4000-8000-000000000003","role":"authenticated"}',true);
 select is((select count(*)::integer from public.study_session_whiteboard_elements),0,'an outsider cannot read a private session whiteboard');
 select throws_ok(
- $$insert into public.study_session_whiteboard_elements(session_id,page_index,created_by,element_type,data)
- values(current_setting('test.session_id')::uuid,0,auth.uid(),'text','{"text":"intrusion"}'::jsonb)$$,
+ $$insert into public.study_session_whiteboard_elements(session_id,page_index,created_by,element_type,data,client_event_id)
+ values(current_setting('test.session_id')::uuid,0,auth.uid(),'text','{"text":"intrusion"}'::jsonb,'90000000-0000-4000-8000-000000000032'::uuid)$$,
  '42501',null,
  'an outsider cannot write to a private session whiteboard'
 );
