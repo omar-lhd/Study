@@ -7,7 +7,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { PageHeader } from '@/components/ui/headers'
-import { EmptyState } from '@/components/ui/states'
+import { EmptyState, ErrorState } from '@/components/ui/states'
 import { usePreferences, useT } from '@/components/providers/preferences-provider'
 import { cn } from '@/lib/utils'
 import {
@@ -30,11 +30,13 @@ export function NotificationsView(){
  const [preferences,setPreferences]=useState<SessionNotificationPreferences|null>(null)
  const [tab,setTab]=useState<'inbox'|'preferences'>('inbox')
  const [loading,setLoading]=useState(true)
+ const [error,setError]=useState('')
  const [permission,setPermission]=useState<NotificationPermission>('default')
  const knownIds=useRef<Set<string>>(new Set())
  const firstLoad=useRef(true)
 
- const refresh=useCallback(async()=>{
+ const refresh=useCallback(async(showLoading=false)=>{
+  if(showLoading)setLoading(true)
   try{
    const [rows,prefs]=await Promise.all([listMyInAppNotifications(),getMySessionNotificationPreferences()])
    if(!firstLoad.current){
@@ -60,7 +62,10 @@ export function NotificationsView(){
    firstLoad.current=false
    setNotifications(rows)
    setPreferences(prefs)
-  }catch{/* Keep the current inbox visible if the network briefly fails. */}
+   setError('')
+  }catch{
+   setError(ar?'تعذر تحميل الإشعارات. تحقق من الاتصال وحاول مرة أخرى.':'Could not load notifications. Check your connection and retry.')
+  }
   finally{setLoading(false)}
  },[router,ar])
 
@@ -68,7 +73,7 @@ export function NotificationsView(){
   const permissionTimer=window.setTimeout(()=>{
    if(typeof Notification!=='undefined')setPermission(Notification.permission)
   },0)
-  const initialRefresh=window.setTimeout(()=>void refresh(),0)
+  const initialRefresh=window.setTimeout(()=>void refresh(true),0)
   const timer=window.setInterval(()=>void refresh(),20000)
   const onVisible=()=>{if(document.visibilityState==='visible')void refresh()}
   window.addEventListener('focus',onVisible)
@@ -115,6 +120,8 @@ export function NotificationsView(){
    <button type="button" onClick={()=>setTab('preferences')} className={tab==='preferences'?'rounded-lg bg-primary/15 px-3 py-2 text-sm font-semibold text-primary':'rounded-lg px-3 py-2 text-sm text-muted-foreground'}>{t('notifications.tab.preferences')}</button>
   </div>
   {tab==='inbox'?<div className="space-y-2">
+   {error&&notifications.length===0?<Card><ErrorState icon={<Bell/>} title={ar?'تعذر تحميل الإشعارات':'Notifications could not be loaded'} description={error} action={<Button size="sm" variant="outline" onClick={()=>void refresh(true)}>{ar?'إعادة المحاولة':'Retry'}</Button>}/></Card>:null}
+   {error&&notifications.length>0?<div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-danger/30 bg-danger/5 p-3 text-xs text-danger"><span>{error}</span><Button size="sm" variant="outline" onClick={()=>void refresh(true)}>{ar?'إعادة المحاولة':'Retry'}</Button></div>:null}
    {loading&&notifications.length===0?<Card><p className="text-sm text-muted-foreground">{ar?'جاري تحميل الإشعارات...':'Loading notifications...'}</p></Card>:null}
    {!loading&&notifications.length===0?<Card><EmptyState icon={<Bell/>} title={t('notifications.inbox.empty')}/></Card>:null}
    {notifications.map(notification=>{
