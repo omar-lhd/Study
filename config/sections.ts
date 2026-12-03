@@ -34,9 +34,9 @@ export const COMMUNITY_SECTIONS: SectionDef[] = [
 export const SETTINGS_SECTIONS: SectionDef[] = [
   { slug: 'language', icon: Languages, titleKey: 'settings.language', descriptionKey: 'settings.language.description', implemented: true },
   { slug: 'appearance', icon: Palette, titleKey: 'settings.appearance', descriptionKey: 'settings.appearance.description', implemented: true },
-  { slug: 'account', icon: UserCog, titleKey: 'settings.account', descriptionKey: 'settings.account.description' },
-  { slug: 'privacy', icon: Lock, titleKey: 'settings.privacy', descriptionKey: 'settings.privacy.description' },
-  { slug: 'notifications', icon: BellRing, titleKey: 'settings.notifications', descriptionKey: 'settings.notifications.description' },
+  { slug: 'account', icon: UserCog, titleKey: 'settings.account', descriptionKey: 'settings.account.description', implemented: true },
+  { slug: 'privacy', icon: Lock, titleKey: 'settings.privacy', descriptionKey: 'settings.privacy.description', implemented: true },
+  { slug: 'notifications', icon: BellRing, titleKey: 'settings.notifications', descriptionKey: 'settings.notifications.description', implemented: true },
   { slug: 'sound', icon: Volume2, titleKey: 'settings.sound', descriptionKey: 'settings.sound.description' },
   { slug: 'devices', icon: Smartphone, titleKey: 'settings.devices', descriptionKey: 'settings.devices.description' },
   { slug: 'focus', icon: Moon, titleKey: 'settings.focus', descriptionKey: 'settings.focus.description' },
