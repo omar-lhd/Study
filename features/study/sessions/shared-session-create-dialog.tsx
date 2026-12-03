@@ -54,7 +54,6 @@ export function SharedSessionCreateDialog({trigger}:{trigger:React.ReactNode}) {
   const [goals,setGoals]=useState('')
   const [access,setAccess]=useState<'creator_only'|'invited'|'group'>('invited')
 
-  useEffect(()=>{if(open)setAccess(readLocalAppSettings().groups.defaultAccess)},[open])
   const [loading,setLoading]=useState(false)
   const [loadingMembers,setLoadingMembers]=useState(false)
 
@@ -116,7 +115,7 @@ export function SharedSessionCreateDialog({trigger}:{trigger:React.ReactNode}) {
     {value:'open_room' as const,label:t('sessions.phase2.type.openRoom')},
   ]
 
-  return <Dialog open={open} onOpenChange={value=>{setOpen(value);if(value)setLoadingMembers(true)}}>
+  return <Dialog open={open} onOpenChange={value=>{setOpen(value);if(value){setLoadingMembers(true);setAccess(readLocalAppSettings().groups.defaultAccess)}}}>
     <DialogTrigger asChild>{trigger}</DialogTrigger>
     <DialogContent className="max-h-[88dvh] overflow-y-auto rounded-[1.75rem] border-primary/20 bg-elevated/95 shadow-2xl backdrop-blur-2xl">
       <div className="mb-4 flex items-center gap-3">
