@@ -24,6 +24,11 @@ jobs:
         if: always()
       - run: pnpm build
         if: always()
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: deno check supabase/functions/push-notifications/index.ts
+      - run: node --check public/sw.js
 
   database-migrations:
     runs-on: ubuntu-latest
