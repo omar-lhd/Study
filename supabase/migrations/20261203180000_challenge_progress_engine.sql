@@ -310,4 +310,41 @@ create trigger notify_academic_study_goal_completed
 after insert or update on public.academic_study_goals
 for each row execute function private.notify_academic_study_goal_completed();
 
+
+-- Keep the existing authorization predicates but evaluate auth.uid() once per
+-- statement rather than once per row. This is a performance-only RLS rewrite.
+drop policy if exists study_session_notification_preferences_select on public.study_session_notification_preferences;
+create policy study_session_notification_preferences_select on public.study_session_notification_preferences
+for select to authenticated using(user_id=(select auth.uid()));
+drop policy if exists study_session_notification_preferences_insert on public.study_session_notification_preferences;
+create policy study_session_notification_preferences_insert on public.study_session_notification_preferences
+for insert to authenticated with check(user_id=(select auth.uid()));
+drop policy if exists study_session_notification_preferences_update on public.study_session_notification_preferences;
+create policy study_session_notification_preferences_update on public.study_session_notification_preferences
+for update to authenticated using(user_id=(select auth.uid())) with check(user_id=(select auth.uid()));
+
+drop policy if exists study_session_whiteboard_elements_insert on public.study_session_whiteboard_elements;
+create policy study_session_whiteboard_elements_insert on public.study_session_whiteboard_elements
+for insert to authenticated
+with check(private.is_present_session_participant(session_id) and created_by=(select auth.uid()));
+drop policy if exists study_session_whiteboard_elements_update on public.study_session_whiteboard_elements;
+create policy study_session_whiteboard_elements_update on public.study_session_whiteboard_elements
+for update to authenticated
+using(private.is_present_session_participant(session_id) and (created_by=(select auth.uid()) or private.is_session_moderator(session_id)))
+with check(private.is_present_session_participant(session_id) and (created_by=(select auth.uid()) or private.is_session_moderator(session_id)));
+drop policy if exists study_session_whiteboard_elements_delete on public.study_session_whiteboard_elements;
+create policy study_session_whiteboard_elements_delete on public.study_session_whiteboard_elements
+for delete to authenticated
+using(private.is_present_session_participant(session_id) and (created_by=(select auth.uid()) or private.is_session_moderator(session_id)));
+
+drop policy if exists study_session_whiteboard_pages_insert on public.study_session_whiteboard_pages;
+create policy study_session_whiteboard_pages_insert on public.study_session_whiteboard_pages
+for insert to authenticated
+with check(private.is_present_session_participant(session_id) and updated_by=(select auth.uid()));
+drop policy if exists study_session_whiteboard_pages_update on public.study_session_whiteboard_pages;
+create policy study_session_whiteboard_pages_update on public.study_session_whiteboard_pages
+for update to authenticated
+using(private.is_present_session_participant(session_id))
+with check(private.is_present_session_participant(session_id) and updated_by=(select auth.uid()));
+
 notify pgrst,'reload schema';
