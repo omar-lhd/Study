@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mergePersonalSessions } from './sync'
+import { mergePersonalSessions } from './sync.ts'
 import type { StudySession } from './types'
 
 function session(id: string, updatedAt: number, title = id): StudySession {
@@ -15,7 +15,7 @@ function session(id: string, updatedAt: number, title = id): StudySession {
 test('cloud sync prefers the newest version across devices', () => {
   const merged = mergePersonalSessions([session('a', 10, 'local')], [session('a', 20, 'remote')])
   assert.equal(merged.length, 1)
-  assert.equal(merged[0].title, 'remote')
+  assert.equal(merged.at(0)?.title, 'remote')
 })
 
 test('cloud sync preserves independent sessions and sorts newest first', () => {
@@ -25,5 +25,5 @@ test('cloud sync preserves independent sessions and sorts newest first', () => {
 
 test('cloud sync does not overwrite a newer local edit with stale remote data', () => {
   const merged = mergePersonalSessions([session('a', 30, 'latest local')], [session('a', 20, 'stale remote')])
-  assert.equal(merged[0].title, 'latest local')
+  assert.equal(merged.at(0)?.title, 'latest local')
 })

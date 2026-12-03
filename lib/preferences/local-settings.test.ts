@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { DEFAULT_LOCAL_APP_SETTINGS, normalizeLocalAppSettings } from './local-settings'
+import { DEFAULT_LOCAL_APP_SETTINGS, normalizeLocalAppSettings } from './local-settings.ts'
 
 test('settings normalization clamps volume and rejects unknown sound profiles', () => {
   const result = normalizeLocalAppSettings({ sound: { tone: 'unknown', volume: 180 }, focus: { durationMinutes: 75 } })
