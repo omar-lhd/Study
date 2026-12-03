@@ -93,6 +93,6 @@ select is((select count(*)::integer from public.study_session_speaker_seats wher
  'the session can have at most six active speaker seats');
 select throws_ok($q$insert into public.study_session_speaker_seats(session_id,seat_number,participant_id,granted_by)
  values('e0000000-0000-4000-8000-000000000030',7,'e1000000-0000-4000-8000-000000000010','e0000000-0000-4000-8000-000000000001')$q$,
- '23514',null,'the database rejects a seventh microphone seat');
+ 'P0001','SPEAKER_SEAT_CAP_REACHED','the database rejects a seventh microphone seat');
 select * from finish();
 rollback;
