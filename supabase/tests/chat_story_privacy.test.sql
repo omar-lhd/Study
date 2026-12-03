@@ -1,6 +1,6 @@
 begin;
 
-select plan(17);
+select plan(19);
 
 insert into auth.users (id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
 values
@@ -49,6 +49,16 @@ select is(
  (select count(*)::integer from public.in_app_notifications where recipient_id=auth.uid() and notification_type='private_message' and read_at is null),
  1,
  'message delivery creates a persistent unread notification'
+);
+select lives_ok(
+ $update public.in_app_notifications set read_at=now()
+   where recipient_id=auth.uid() and notification_type='private_message' and read_at is null$,
+ 'the recipient can mark the in-app notification as read'
+);
+select is(
+ (select count(*)::integer from public.in_app_notifications where recipient_id=auth.uid() and notification_type='private_message' and read_at is not null),
+ 1,
+ 'notification read state is persisted for unread-count synchronization'
 );
 
 select set_config('request.jwt.claim.sub','40000000-0000-4000-8000-000000000003',true);
