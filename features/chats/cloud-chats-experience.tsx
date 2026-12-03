@@ -1,8 +1,8 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent, type PointerEvent } from 'react'
 import Image from 'next/image'
-import { ArrowLeft, MessageCircle, Plus, Search, Send, Users, BookOpen, Paperclip, Mic, Square, Bell, BellOff, Pin, X, Camera, Sparkles } from 'lucide-react'
+import { ArrowLeft, MessageCircle, Plus, Search, Send, Users, BookOpen, Paperclip, Mic, Square, Bell, BellOff, Pin, X, Camera, Sparkles, Brush, RotateCcw } from 'lucide-react'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Input, Label, Textarea } from '@/components/ui/field'
@@ -105,6 +105,10 @@ export function CloudChatsExperience() {
   const [messageText, setMessageText] = useState('')
   const [storyText, setStoryText] = useState('')
   const [storyImage, setStoryImage] = useState<File | null>(null)
+  const [storyBrushColor, setStoryBrushColor] = useState('#ffffff')
+  const storyDrawingCanvasRef = useRef<HTMLCanvasElement | null>(null)
+  const storyDrawingActiveRef = useRef(false)
+  const storyDrawingUsedRef = useRef(false)
   const storyImagePreview = useMemo(() => storyImage ? URL.createObjectURL(storyImage) : null, [storyImage])
   const [storyAudience, setStoryAudience] = useState<'community' | 'selected-members'>('community')
   const [storyAudienceMemberIds, setStoryAudienceMemberIds] = useState<string[]>([])
@@ -868,6 +872,61 @@ export function CloudChatsExperience() {
     }
   }
 
+  function clearStoryDrawing() {
+    const canvas = storyDrawingCanvasRef.current
+    const context = canvas?.getContext('2d')
+    if (canvas && context) context.clearRect(0, 0, canvas.width, canvas.height)
+    storyDrawingUsedRef.current = false
+  }
+
+  function beginStoryDrawing(event: PointerEvent<HTMLCanvasElement>) {
+    const canvas = event.currentTarget
+    const rect = canvas.getBoundingClientRect()
+    const context = canvas.getContext('2d')
+    if (!context) return
+    context.beginPath()
+    context.moveTo((event.clientX - rect.left) * canvas.width / rect.width, (event.clientY - rect.top) * canvas.height / rect.height)
+    context.strokeStyle = storyBrushColor
+    context.lineWidth = 18
+    context.lineCap = 'round'
+    context.lineJoin = 'round'
+    storyDrawingActiveRef.current = true
+    storyDrawingUsedRef.current = true
+    canvas.setPointerCapture(event.pointerId)
+  }
+
+  function continueStoryDrawing(event: PointerEvent<HTMLCanvasElement>) {
+    if (!storyDrawingActiveRef.current) return
+    const canvas = event.currentTarget
+    const rect = canvas.getBoundingClientRect()
+    const context = canvas.getContext('2d')
+    if (!context) return
+    context.lineTo((event.clientX - rect.left) * canvas.width / rect.width, (event.clientY - rect.top) * canvas.height / rect.height)
+    context.stroke()
+  }
+
+  function endStoryDrawing() {
+    storyDrawingActiveRef.current = false
+  }
+
+  async function composeStoryImage(file: File): Promise<File> {
+    const layer = storyDrawingCanvasRef.current
+    if (!layer || !storyDrawingUsedRef.current) return file
+    const bitmap = await createImageBitmap(file)
+    const output = document.createElement('canvas')
+    output.width = bitmap.width
+    output.height = bitmap.height
+    const context = output.getContext('2d')
+    if (!context) { bitmap.close(); return file }
+    context.drawImage(bitmap, 0, 0, output.width, output.height)
+    context.drawImage(layer, 0, 0, output.width, output.height)
+    bitmap.close()
+    const blob = await new Promise<Blob | null>(resolve => output.toBlob(resolve, 'image/png'))
+    if (!blob) return file
+    const baseName = file.name.replace(/\\.[^.]+$/, '') || 'nafas-story'
+    return new File([blob], baseName + '.png', { type: 'image/png', lastModified: Date.now() })
+  }
+
   async function publishTextStory(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!session || (!storyText.trim() && !storyImage)) return
@@ -879,14 +938,15 @@ export function CloudChatsExperience() {
     let storagePath: string | null = null
     try {
       const storyId = crypto.randomUUID()
-      if (storyImage) {
-        const safeName = storyImage.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 100) || 'story-image'
+      const uploadFile = storyImage ? await composeStoryImage(storyImage) : null
+      if (uploadFile) {
+        const safeName = uploadFile.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 100) || 'story-image'
         storagePath = `stories/${session.user.id}/${storyId}/${safeName}`
         const controller = new AbortController()
         uploadAbortRef.current = controller
         setUploadKind('story')
         setUploadProgress(0)
-        await cloudStorageUploadWithProgress(storagePath, storyImage, progress => setUploadProgress(progress), controller.signal)
+        await cloudStorageUploadWithProgress(storagePath, uploadFile, progress => setUploadProgress(progress), controller.signal)
         uploadAbortRef.current = null
         setUploadProgress(null)
         setUploadKind(null)
@@ -895,7 +955,7 @@ export function CloudChatsExperience() {
         method: 'POST',
         body: JSON.stringify({ p_story_id: storyId, p_story_type: storyImage ? 'image' : 'text', p_text_content: storyText.trim(), p_storage_path: storagePath, p_audience: storyAudience, p_member_ids: storyAudienceMemberIds }),
       })
-      setStoryText(''); setStoryImage(null); setStoryAudienceMemberIds([]); setStoryComposer(false)
+      setStoryText(''); setStoryImage(null); clearStoryDrawing(); setStoryAudienceMemberIds([]); setStoryComposer(false)
       await loadData()
       setStatus(t('cloud.stories.published'))
     } catch (cause) {
@@ -970,7 +1030,7 @@ export function CloudChatsExperience() {
         <div className="flex items-center justify-between gap-3">
           <div><h3 className="font-semibold">{t('cloud.stories.title')}</h3><p className="text-xs text-muted-foreground">{t('cloud.stories.publishedSubtitle')}</p></div>
         </div>
-        {storyComposer ? <form onSubmit={publishTextStory} className="study-glass-elevated mb-3 grid gap-3 rounded-3xl p-4"><Label htmlFor="cloud-story">{t('cloud.stories.textCaption')}</Label><Textarea id="cloud-story" value={storyText} onChange={e => setStoryText(e.target.value)} maxLength={500} placeholder={t('cloud.stories.placeholder')} disabled={busy}/><Label htmlFor="cloud-story-image">{t('cloud.stories.image')}</Label><input id="cloud-story-image" type="file" accept="image/*" capture="environment" disabled={busy} onChange={e => setStoryImage(e.target.files?.[0] ?? null)} className="text-xs"/>{storyImage && storyImagePreview ? <div className="relative mx-auto aspect-[9/16] w-full max-w-[18rem] overflow-hidden rounded-2xl border border-border bg-black"><Image src={storyImagePreview} alt={t('cloud.stories.image')} fill unoptimized className="object-cover"/>{storyText.trim() ? <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent px-4 pb-5 pt-12"><p className="whitespace-pre-wrap break-words text-center text-lg font-semibold text-white drop-shadow" dir="auto">{storyText.trim()}</p></div> : null}<div className="absolute end-2 top-2 rounded-full bg-black/60 px-2 py-1 text-[10px] text-white">{storyImage.name}</div></div> : null}{storyImage ? <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground"><span className="min-w-0 truncate">{storyImage.name}</span><button type="button" onClick={() => setStoryImage(null)} className="shrink-0 text-primary underline underline-offset-2">{t('cloud.stories.remove')}</button></div> : null}{uploadProgress !== null && uploadKind === 'story' ? <div className="flex items-center gap-2 rounded-xl bg-secondary/50 p-2"><progress value={uploadProgress} max={100} aria-label={t('cloud.messages.uploadProgress')} className="h-2 min-w-0 flex-1"/><span className="text-xs tabular-nums">{uploadProgress}%</span><Button type="button" size="sm" variant="ghost" onClick={cancelUpload}>{t('cloud.messages.cancelUpload')}</Button></div> : null}<fieldset disabled={busy} className="grid gap-2 rounded-2xl border border-border/70 p-3"><legend className="px-1 text-xs font-semibold">{t('cloud.stories.audience')}</legend><label className="flex items-center gap-2 text-sm"><input type="radio" checked={storyAudience === 'community'} onChange={() => setStoryAudience('community')}/>{t('cloud.stories.community')}</label><label className="flex items-center gap-2 text-sm"><input type="radio" checked={storyAudience === 'selected-members'} onChange={() => setStoryAudience('selected-members')}/>{t('cloud.stories.selected')}</label>{storyAudience === 'selected-members' ? <div className="max-h-32 overflow-y-auto">{filteredMembers.map(member => <label key={member.id} className="flex items-center gap-2 py-1 text-xs"><input type="checkbox" checked={storyAudienceMemberIds.includes(member.id)} onChange={e => setStoryAudienceMemberIds(current => e.target.checked ? [...current, member.id] : current.filter(id => id !== member.id))}/><span>{member.display_name}</span></label>)}</div> : null}</fieldset><Button type="submit" disabled={busy || (!storyText.trim() && !storyImage) || (storyAudience === 'selected-members' && !storyAudienceMemberIds.length)}>{t('cloud.stories.publish')}</Button></form> : null}
+        {storyComposer ? <form onSubmit={publishTextStory} className="study-glass-elevated mb-3 grid gap-3 rounded-3xl p-4"><Label htmlFor="cloud-story">{t('cloud.stories.textCaption')}</Label><Textarea id="cloud-story" value={storyText} onChange={e => setStoryText(e.target.value)} maxLength={500} placeholder={t('cloud.stories.placeholder')} disabled={busy}/><Label htmlFor="cloud-story-image">{t('cloud.stories.image')}</Label><input id="cloud-story-image" type="file" accept="image/*" capture="environment" disabled={busy} onChange={e => { setStoryImage(e.target.files?.[0] ?? null); clearStoryDrawing() }} className="text-xs"/>{storyImage && storyImagePreview ? <div className="relative mx-auto aspect-[9/16] w-full max-w-[18rem] overflow-hidden rounded-2xl border border-border bg-black"><Image src={storyImagePreview} alt={t('cloud.stories.image')} fill unoptimized className="object-cover"/><canvas ref={storyDrawingCanvasRef} width={720} height={1280} aria-label={locale === 'ar' ? 'ارسم على القصة' : 'Draw on your story'} className="absolute inset-0 size-full touch-none" onPointerDown={beginStoryDrawing} onPointerMove={continueStoryDrawing} onPointerUp={endStoryDrawing} onPointerCancel={endStoryDrawing}/>{storyText.trim() ? <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent px-4 pb-5 pt-12"><p className="whitespace-pre-wrap break-words text-center text-lg font-semibold text-white drop-shadow" dir="auto">{storyText.trim()}</p></div> : null}<div className="absolute end-2 top-2 rounded-full bg-black/60 px-2 py-1 text-[10px] text-white">{storyImage.name}</div></div> : null}{storyImage ? <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border p-2"><span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><Brush className="size-3.5"/>{locale === 'ar' ? 'لون الرسم' : 'Brush color'}</span><input type="color" aria-label={locale === 'ar' ? 'لون الرسم' : 'Brush color'} value={storyBrushColor} onChange={e => setStoryBrushColor(e.target.value)} className="size-8 cursor-pointer rounded border-0 bg-transparent p-0"/><Button type="button" size="sm" variant="ghost" onClick={clearStoryDrawing}><RotateCcw className="size-3.5"/>{locale === 'ar' ? 'مسح الرسم' : 'Clear drawing'}</Button></div> : null}{storyImage ? <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground"><span className="min-w-0 truncate">{storyImage.name}</span><button type="button" onClick={() => { setStoryImage(null); clearStoryDrawing() }} className="shrink-0 text-primary underline underline-offset-2">{t('cloud.stories.remove')}</button></div> : null}{uploadProgress !== null && uploadKind === 'story' ? <div className="flex items-center gap-2 rounded-xl bg-secondary/50 p-2"><progress value={uploadProgress} max={100} aria-label={t('cloud.messages.uploadProgress')} className="h-2 min-w-0 flex-1"/><span className="text-xs tabular-nums">{uploadProgress}%</span><Button type="button" size="sm" variant="ghost" onClick={cancelUpload}>{t('cloud.messages.cancelUpload')}</Button></div> : null}<fieldset disabled={busy} className="grid gap-2 rounded-2xl border border-border/70 p-3"><legend className="px-1 text-xs font-semibold">{t('cloud.stories.audience')}</legend><label className="flex items-center gap-2 text-sm"><input type="radio" checked={storyAudience === 'community'} onChange={() => setStoryAudience('community')}/>{t('cloud.stories.community')}</label><label className="flex items-center gap-2 text-sm"><input type="radio" checked={storyAudience === 'selected-members'} onChange={() => setStoryAudience('selected-members')}/>{t('cloud.stories.selected')}</label>{storyAudience === 'selected-members' ? <div className="max-h-32 overflow-y-auto">{filteredMembers.map(member => <label key={member.id} className="flex items-center gap-2 py-1 text-xs"><input type="checkbox" checked={storyAudienceMemberIds.includes(member.id)} onChange={e => setStoryAudienceMemberIds(current => e.target.checked ? [...current, member.id] : current.filter(id => id !== member.id))}/><span>{member.display_name}</span></label>)}</div> : null}</fieldset><Button type="submit" disabled={busy || (!storyText.trim() && !storyImage) || (storyAudience === 'selected-members' && !storyAudienceMemberIds.length)}>{t('cloud.stories.publish')}</Button></form> : null}
         <div className="flex gap-4 overflow-x-auto pb-2 pt-1 scrollbar-thin" dir={locale === 'ar' ? 'rtl' : 'ltr'}>
           <div className="relative flex w-[4.75rem] shrink-0 flex-col items-center gap-2">
             <button type="button" onClick={() => ownStory ? void openStory(ownStory) : setStoryComposer(true)} className="group flex flex-col items-center gap-2 text-center" aria-label={locale === 'ar' ? 'قصتي' : 'Your story'}>
