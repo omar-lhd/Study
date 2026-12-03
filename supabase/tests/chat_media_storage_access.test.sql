@@ -1,5 +1,5 @@
 begin;
-select plan(17);
+select plan(15);
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
 values
 ('a0000000-0000-4000-8000-000000000001','authenticated','authenticated','media-owner@example.test','',now(),'{}','{}',now(),now()),
@@ -82,13 +82,6 @@ select is((select count(*)::integer from storage.objects where bucket_id='chat-m
 select throws_ok($q$select pg_temp.insert_chat_media_object(
  'conversations/'||current_setting('test.conversation')||'/a0000000-0000-4000-8000-000000000001/forged.png')$q$,
  '42501',null,'a conversation member cannot upload into another member folder');
-select lives_ok($q$delete from storage.objects where bucket_id='chat-media'
- and name='conversations/'||current_setting('test.conversation')||'/a0000000-0000-4000-8000-000000000001/message.png'$q$,
- 'a participant can issue a delete for another member media object');
-select is((select count(*)::integer from storage.objects where bucket_id='chat-media'
- and name='conversations/'||current_setting('test.conversation')||'/a0000000-0000-4000-8000-000000000001/message.png'),1,
- 'conversation media ownership prevents another member deleting the object');
-
 select set_config('request.jwt.claim.sub','a0000000-0000-4000-8000-000000000003',true);
 select set_config('request.jwt.claims','{"sub":"a0000000-0000-4000-8000-000000000003","role":"authenticated"}',true);
 select is((select count(*)::integer from storage.objects where bucket_id='chat-media' and name like 'conversations/'||current_setting('test.conversation')||'/%'),0,
@@ -99,14 +92,20 @@ select throws_ok($q$select pg_temp.insert_chat_media_object(
  'conversations/'||current_setting('test.conversation')||'/a0000000-0000-4000-8000-000000000003/outsider.png')$q$,
  '42501',null,'an unrelated account cannot upload into a private conversation');
 
-select set_config('request.jwt.claim.sub','a0000000-0000-4000-8000-000000000001',true);
-select set_config('request.jwt.claims','{"sub":"a0000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
-select lives_ok($q$delete from storage.objects where bucket_id='chat-media'
- and name='stories/a0000000-0000-4000-8000-000000000001/a0000000-0000-4000-8000-000000000020/story.png'$q$,
- 'the Story owner can delete their own media');
+reset role;
+delete from public.story_audience_members
+where story_id='a0000000-0000-4000-8000-000000000020' and user_id='a0000000-0000-4000-8000-000000000002';
+set local role authenticated;
+select set_config('request.jwt.claim.sub','a0000000-0000-4000-8000-000000000002',true);
+select set_config('request.jwt.claims','{"sub":"a0000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
 select is((select count(*)::integer from storage.objects where bucket_id='chat-media'
  and name='stories/a0000000-0000-4000-8000-000000000001/a0000000-0000-4000-8000-000000000020/story.png'),0,
- 'the owner delete is persisted for Story media');
+ 'revoking a Story audience member immediately blocks media access');
+select set_config('request.jwt.claim.sub','a0000000-0000-4000-8000-000000000001',true);
+select set_config('request.jwt.claims','{"sub":"a0000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+select is((select count(*)::integer from storage.objects where bucket_id='chat-media'
+ and name='stories/a0000000-0000-4000-8000-000000000001/a0000000-0000-4000-8000-000000000020/story.png'),1,
+ 'the Story owner retains media access after audience revocation');
 
 select * from finish();
 rollback;

@@ -46,7 +46,7 @@ select set_config('test.member_element',(select id::text from public.study_sessi
 select is((select count(*)::integer from public.study_session_whiteboard_elements where session_id=current_setting('test.session_id')::uuid),2,'both participants receive the persisted board elements');
 
 select lives_ok(
- $$delete from public.study_session_whiteboard_elements where id=current_setting('test.host_element')::uuid$$,
+ $$$delete from public.study_session_whiteboard_elements where id=current_setting('test.host_element')::uuid$$,
  'the member delete statement is accepted'
 );
 select is((select count(*)::integer from public.study_session_whiteboard_elements where id=current_setting('test.host_element')::uuid),1,'a member cannot delete another participant element');
@@ -71,14 +71,14 @@ select set_config('request.jwt.claim.sub','90000000-0000-4000-8000-000000000002'
 select set_config('request.jwt.claims','{"sub":"90000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
 select is((select data->>'text' from public.study_session_whiteboard_elements where id=current_setting('test.member_element')::uuid),'host edited','the host edit is synchronized through persisted state');
 select lives_ok(
- $select count(*) from public.study_session_whiteboard_pages where session_id=current_setting('test.session_id')::uuid$,
+ $$select count(*) from public.study_session_whiteboard_pages where session_id=current_setting('test.session_id')::uuid$$,
  'participants can read the shared whiteboard page'
 );
 
 select set_config('request.jwt.claim.sub','90000000-0000-4000-8000-000000000001',true);
 select set_config('request.jwt.claims','{"sub":"90000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
 select lives_ok(
- $delete from public.study_session_whiteboard_elements where session_id=current_setting('test.session_id')::uuid$,
+ $$delete from public.study_session_whiteboard_elements where session_id=current_setting('test.session_id')::uuid$$,
  'the session host can clear the shared board');
 select is((select count(*)::integer from public.study_session_whiteboard_elements where session_id=current_setting('test.session_id')::uuid),0,
  'the host clear operation persists for all participants');
