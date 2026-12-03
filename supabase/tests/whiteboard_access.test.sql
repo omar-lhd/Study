@@ -15,7 +15,7 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','90000000-0000-4000-8000-000000000001',true);
 select set_config('request.jwt.claims','{"sub":"90000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
 select lives_ok(
- $$select public.create_study_session('Shared board','Physics',null,'Board authorization','group','active','group',null,3600,'{}'::uuid[],'{}'::text[])$$,
+ $$select public.create_study_session('Shared board'::text,'Physics'::text,null::text,'Board authorization'::text,'group'::text,'active'::text,'group'::text,null::timestamptz,3600::integer,'{}'::uuid[],'{}'::text[])$$,
  'the host can create an active shared session'
 );
 select set_config('test.session_id',(select id::text from public.study_sessions order by created_at desc limit 1),true);
