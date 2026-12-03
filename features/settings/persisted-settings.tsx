@@ -14,7 +14,7 @@ export function PersistedSettingsPanel({ panel }: { panel: Panel }) {
   const [settings, setSettings] = useState<LocalAppSettings>(DEFAULT_LOCAL_APP_SETTINGS)
   const [permission, setPermission] = useState<NotificationPermission>('default')
   const [saved, setSaved] = useState(false)
-  const [clock, setClock] = useState(Date.now())
+  const [clock, setClock] = useState(0)
   const [error, setError] = useState('')
   useEffect(() => {
     let active = true
