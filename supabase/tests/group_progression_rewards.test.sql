@@ -58,7 +58,7 @@ select is((select count(*)::integer from public.xp_ledger where session_id in ('
 select is((select sum(points)::integer from public.xp_ledger),40,'the ledger uses the configured points value only');
 select is((select count(*)::integer from public.in_app_notifications where notification_type='study_progress_earned'),4,
  'each server-calculated XP award creates one persisted progress notification');
-select is((select sum((payload->>'points')::integer) from public.in_app_notifications where notification_type='study_progress_earned'),40,
+select is((select sum((payload->>'points')::integer)::integer from public.in_app_notifications where notification_type='study_progress_earned'),40,
  'progress notifications report the server-owned XP amount');
 select is((select count(*)::integer from public.member_streak_events),4,'qualifying sessions create one idempotent streak event per participant');
 select is((select current_streak::text||'/'||longest_streak::text||'/'||cycle_hours::text from public.member_streaks where user_id='b0000000-0000-4000-8000-000000000001'),'2/2/48','a second qualifying activity inside the 48-hour window advances the streak');
