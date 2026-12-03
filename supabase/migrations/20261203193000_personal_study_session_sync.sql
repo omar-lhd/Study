@@ -55,14 +55,14 @@ set search_path = ''
 as $function$
 declare
   v_user uuid := auth.uid();
-  v_saved boolean := false;
+  v_saved integer := 0;
 begin
   if v_user is null then raise exception 'AUTH_REQUIRED' using errcode='42501'; end if;
   if p_session_id is null or p_updated_at is null
      or p_session_data is null or jsonb_typeof(p_session_data) <> 'object'
      or p_session_data->>'id' is distinct from p_session_id::text
      or octet_length(p_session_data::text) > 262144
-     or p_session_data->>'status' not in ('scheduled','active','paused','completed','canceled') then
+     or coalesce(p_session_data->>'status','') not in ('scheduled','active','paused','completed','canceled') then
     raise exception 'PERSONAL_SESSION_INVALID' using errcode='22023';
   end if;
 
@@ -74,7 +74,7 @@ begin
     where excluded.updated_at > public.personal_study_sessions.updated_at;
 
   get diagnostics v_saved = row_count;
-  return v_saved;
+  return v_saved > 0;
 end;
 $function$;
 
