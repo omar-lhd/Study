@@ -127,7 +127,7 @@ where id=current_setting('test.team_challenge')::uuid;
 select lives_ok($$select public.advance_study_challenge_lifecycle()$$,'the server scheduler activates a due challenge');
 select is((select status from public.study_challenges where id=current_setting('test.team_challenge')::uuid),'active',
  'a due challenge transitions from draft to active');
-update public.study_challenges set ends_at=now()-interval '1 minute'
+update public.study_challenges set starts_at=now()-interval '2 hours',ends_at=now()-interval '1 hour'
 where id=current_setting('test.team_challenge')::uuid;
 select lives_ok($$select public.advance_study_challenge_lifecycle()$$,'the server scheduler completes an expired challenge');
 select is((select status from public.study_challenges where id=current_setting('test.team_challenge')::uuid),'completed',
