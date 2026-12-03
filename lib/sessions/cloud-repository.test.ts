@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mergePersonalSessions } from './cloud-repository'
+import { mergePersonalSessions } from './sync'
 import type { StudySession } from './types'
 
 function session(id: string, updatedAt: number, title = id): StudySession {

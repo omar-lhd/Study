@@ -1,0 +1,44 @@
+begin;
+select plan(4);
+
+insert into auth.users (id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
+values
+ ('51000000-0000-4000-8000-000000000001','authenticated','authenticated','solo-a@example.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now()),
+ ('51000000-0000-4000-8000-000000000002','authenticated','authenticated','solo-b@example.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now());
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub','51000000-0000-4000-8000-000000000001',true);
+select set_config('request.jwt.claims','{"sub":"51000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
+
+select ok(
+ public.save_personal_study_session(
+  '51000000-0000-4000-8000-000000000010',
+  '{"id":"51000000-0000-4000-8000-000000000010","title":"Focus","status":"active"}'::jsonb,
+  '2026-12-03T10:00:00Z'::timestamptz
+ ),
+ 'an authenticated user can persist their own personal session'
+);
+select ok(
+ not public.save_personal_study_session(
+  '51000000-0000-4000-8000-000000000010',
+  '{"id":"51000000-0000-4000-8000-000000000010","title":"Stale","status":"paused"}'::jsonb,
+  '2026-12-03T09:00:00Z'::timestamptz
+ ),
+ 'an older cross-device write cannot replace a newer snapshot'
+);
+select is(
+ (select count(*)::integer from public.personal_study_sessions),
+ 1,
+ 'the session is stored exactly once for its owner'
+);
+
+select set_config('request.jwt.claim.sub','51000000-0000-4000-8000-000000000002',true);
+select set_config('request.jwt.claims','{"sub":"51000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
+select is(
+ (select count(*)::integer from public.personal_study_sessions),
+ 0,
+ 'another authenticated account cannot read the first account personal sessions'
+);
+
+select * from finish();
+rollback;

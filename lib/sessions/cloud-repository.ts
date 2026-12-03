@@ -1,12 +1,12 @@
 import { cloudRest, getValidCloudSession } from '@/lib/chats/cloud-client'
 import { localSessionsRepository } from './local-repository'
+import { mergePersonalSessions } from './sync'
 import type { PersonalState, StudySession } from './types'
 import type { SessionsRepository } from './repository'
 
 interface RemoteSessionRow {
   session_id: string
   session_data: unknown
-  updated_at: string
 }
 
 function isStudySession(value: unknown): value is StudySession {
@@ -21,37 +21,24 @@ function isStudySession(value: unknown): value is StudySession {
     && Array.isArray(session.goals)
 }
 
-export function mergePersonalSessions(local: StudySession[], remote: StudySession[]): StudySession[] {
-  const merged = new Map<string, StudySession>()
-  for (const session of [...local, ...remote]) {
-    const current = merged.get(session.id)
-    if (!current || session.updatedAt > current.updatedAt) merged.set(session.id, session)
-  }
-  return [...merged.values()].sort((a, b) => b.createdAt - a.createdAt)
-}
-
-/**
- * Local-first repository with account-owned cloud sync. The device cache keeps
- * working offline; the database is the durable cross-device source when the
- * additive migration is present. Personal focus/status remains device-local.
- */
 export const cloudSessionsRepository: SessionsRepository = {
   async list() {
     const local = await localSessionsRepository.list()
     try {
       await getValidCloudSession()
       const rows = await cloudRest<RemoteSessionRow[]>(
-        'personal_study_sessions?select=session_id,session_data,updated_at&order=updated_at.desc',
+        'personal_study_sessions?select=session_id,session_data&order=updated_at.desc',
       )
       const remote = rows
-        .map(row => isStudySession(row.session_data) ? row.session_data : null)
+        .map(row => isStudySession(row.session_data) && row.session_data.id === row.session_id ? row.session_data : null)
         .filter((session): session is StudySession => session !== null)
       const merged = mergePersonalSessions(local, remote)
+      // Push local-only and newer local edits after merging the remote snapshot.
       await Promise.all(merged.map(session => this.saveSession(session)))
       return merged
     } catch {
-      // Offline, unauthenticated, or before the owner applies the migration:
-      // preserve the existing device-local experience without losing writes.
+      // Preserve the existing device-local behavior while offline, signed out,
+      // or before the owner applies the additive account-sync migration.
       return local
     }
   },
@@ -69,8 +56,7 @@ export const cloudSessionsRepository: SessionsRepository = {
         }),
       })
     } catch {
-      // Local persistence is authoritative for offline operation. The next
-      // successful load/save retries synchronization.
+      // Local persistence remains available offline; the next load/save retries.
     }
   },
 

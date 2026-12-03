@@ -4,11 +4,11 @@ import { cloudRest, getValidCloudSession } from '@/lib/chats/cloud-client'
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { LOCALE_META } from '@/i18n/config'
 import { usePreferences } from '@/components/providers/preferences-provider'
-import { localSessionsRepository } from '@/lib/sessions/local-repository'
+import { cloudSessionsRepository } from '@/lib/sessions/cloud-repository'
 import { createSessionsStore } from '@/lib/sessions/store'
 
-/** The single place that picks the adapter. Swap it here for a Supabase/Realtime one later. */
-export const sessionsStore = createSessionsStore(localSessionsRepository)
+/** Personal sessions sync to the signed-in account when online and remain locally available offline. */
+export const sessionsStore = createSessionsStore(cloudSessionsRepository)
 
 export function useSessions() {
   return useSyncExternalStore(sessionsStore.subscribe, sessionsStore.getSnapshot, sessionsStore.getServerSnapshot)
