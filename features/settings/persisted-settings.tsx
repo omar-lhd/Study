@@ -5,7 +5,8 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input, Label, Select } from '@/components/ui/field'
 import { usePreferences } from '@/components/providers/preferences-provider'
-import { DEFAULT_LOCAL_APP_SETTINGS, isFocusModeActive, playNotificationTone, readLocalAppSettings, writeLocalAppSettings, type LocalAppSettings } from '@/lib/preferences/local-settings'
+import { cloudRest, getValidCloudSession } from '@/lib/chats/cloud-client'
+import { DEFAULT_LOCAL_APP_SETTINGS, isFocusModeActive, normalizeLocalAppSettings, playNotificationTone, readLocalAppSettings, writeLocalAppSettings, type LocalAppSettings } from '@/lib/preferences/local-settings'
 type Panel = 'sound' | 'devices' | 'focus' | 'groups'
 export function PersistedSettingsPanel({ panel }: { panel: Panel }) {
   const { locale } = usePreferences()
@@ -14,9 +15,37 @@ export function PersistedSettingsPanel({ panel }: { panel: Panel }) {
   const [permission, setPermission] = useState<NotificationPermission>('default')
   const [saved, setSaved] = useState(false)
   const [clock, setClock] = useState(Date.now())
+  const [error, setError] = useState('')
   useEffect(() => {
-    const timer = window.setTimeout(() => { setSettings(readLocalAppSettings()); if (typeof Notification !== 'undefined') setPermission(Notification.permission) }, 0)
-    return () => window.clearTimeout(timer)
+    let active = true
+    const timer = window.setTimeout(() => {
+      const local = readLocalAppSettings()
+      setSettings(local)
+      if (typeof Notification !== 'undefined') setPermission(Notification.permission)
+      void (async () => {
+        try {
+          const session = await getValidCloudSession()
+          const rows = await cloudRest<Array<{ profile_metadata: Record<string, unknown> | null }>>(
+            'profiles?select=profile_metadata&id=eq.' + encodeURIComponent(session.user.id) + '&limit=1',
+          )
+          const metadata = rows[0]?.profile_metadata ?? {}
+          const accountSettings = metadata.nafas_settings && typeof metadata.nafas_settings === 'object'
+            ? metadata.nafas_settings as Record<string, unknown>
+            : {}
+          if (!active) return
+          const next = normalizeLocalAppSettings({
+            ...local,
+            sound: accountSettings.sound ?? local.sound,
+            groups: accountSettings.groups ?? local.groups,
+          })
+          setSettings(next)
+          writeLocalAppSettings(next)
+        } catch {
+          // Device-local settings remain usable when the account API is offline.
+        }
+      })()
+    }, 0)
+    return () => { active = false; window.clearTimeout(timer) }
   }, [])
   useEffect(() => {
     if (panel !== 'focus') return
@@ -24,7 +53,37 @@ export function PersistedSettingsPanel({ panel }: { panel: Panel }) {
     return () => window.clearInterval(timer)
   }, [panel])
   function update<K extends keyof LocalAppSettings>(key: K, value: LocalAppSettings[K]) {
-    setSettings(current => { const next = { ...current, [key]: value }; writeLocalAppSettings(next); setSaved(true); return next })
+    setSettings(current => {
+      const next = { ...current, [key]: value }
+      writeLocalAppSettings(next)
+      setSaved(false)
+      setError('')
+      if (key === 'sound' || key === 'groups') {
+        void (async () => {
+          try {
+            const session = await getValidCloudSession()
+            const rows = await cloudRest<Array<{ profile_metadata: Record<string, unknown> | null }>>(
+              'profiles?select=profile_metadata&id=eq.' + encodeURIComponent(session.user.id) + '&limit=1',
+            )
+            const metadata = rows[0]?.profile_metadata ?? {}
+            const accountSettings = metadata.nafas_settings && typeof metadata.nafas_settings === 'object'
+              ? metadata.nafas_settings as Record<string, unknown>
+              : {}
+            await cloudRest('profiles?id=eq.' + encodeURIComponent(session.user.id), {
+              method: 'PATCH',
+              headers: { Prefer: 'return=minimal' },
+              body: JSON.stringify({ profile_metadata: { ...metadata, nafas_settings: { ...accountSettings, [key]: value } } }),
+            })
+            setSaved(true)
+          } catch {
+            setError(ar ? 'حُفظ الإعداد على الجهاز، لكن تعذرت مزامنته مع الحساب.' : 'Saved on this device, but account sync failed.')
+          }
+        })()
+      } else {
+        setSaved(true)
+      }
+      return next
+    })
   }
   async function enableDesktopNotifications() {
     if (typeof Notification === 'undefined') return
@@ -64,6 +123,7 @@ export function PersistedSettingsPanel({ panel }: { panel: Panel }) {
       <div className="grid gap-2"><Label htmlFor="group-access-default">{ar ? 'الوصول الافتراضي للجلسة' : 'Default session access'}</Label><Select id="group-access-default" value={settings.groups.defaultAccess} onChange={e => update('groups', { defaultAccess: e.target.value as LocalAppSettings['groups']['defaultAccess'] })}><option value="invited">{ar ? 'المدعوون فقط' : 'Invited members only'}</option><option value="group">{ar ? 'أعضاء المجتمع المعتمدون' : 'Approved community members'}</option></Select></div>
       <p className="text-xs text-muted-foreground">{ar ? 'تظل صلاحيات الميكروفون محكومة بمقاعد المتحدث وموافقة الجلسة، ولا يتم فتح الميكروفون تلقائيًا.' : 'Microphone access remains governed by speaker seats and session approval; the app never auto-publishes your microphone.'}</p>
     </> : null}
+    {error ? <p role="alert" className="text-xs text-danger">{error}</p> : null}
     {saved ? <p role="status" className="flex items-center gap-2 text-xs text-emerald-600"><Check className="size-3"/>{ar ? 'تم حفظ الإعداد على هذا الجهاز.' : 'Setting saved on this device.'}</p> : null}
   </Card>
 }
