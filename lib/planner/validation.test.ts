@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { isCompletablePlannerItem, normalizePlannerColor, normalizePlannerDetails, normalizePlannerTitle } from './validation.ts'
+import { isCompletablePlannerItem, normalizePlannerColor, normalizePlannerDateTime, normalizePlannerDetails, normalizePlannerTitle } from './validation.ts'
 
 test('planner titles are trimmed and bounded', () => {
   assert.equal(normalizePlannerTitle('  Algebra   revision ', 80), 'Algebra revision')
@@ -24,4 +24,14 @@ test('planner details are normalized and bounded', () => {
   assert.equal(normalizePlannerDetails('  Read chapter 2\r\nSolve exercises  '), 'Read chapter 2\nSolve exercises')
   assert.equal(normalizePlannerDetails('   '), '')
   assert.throws(() => normalizePlannerDetails('x'.repeat(5001)), /DETAILS_INVALID/)
+})
+
+test('planner date-times reject invalid dates and preserve valid local times', () => {
+  assert.equal(normalizePlannerDateTime(null), null)
+  assert.equal(normalizePlannerDateTime(''), null)
+  assert.equal(normalizePlannerDateTime('2026-12-03T10:30'), new Date(2026, 11, 3, 10, 30).toISOString())
+  assert.throws(() => normalizePlannerDateTime('2026-02-30T10:30'), /DATETIME_INVALID/)
+  assert.throws(() => normalizePlannerDateTime('2026-12-03T25:00'), /DATETIME_INVALID/)
+  assert.throws(() => normalizePlannerDateTime('2026-12-03'), /DATETIME_INVALID/)
+  assert.throws(() => normalizePlannerDateTime('not-a-date'), /DATETIME_INVALID/)
 })
