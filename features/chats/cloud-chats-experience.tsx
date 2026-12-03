@@ -65,6 +65,7 @@ export function CloudChatsExperience() {
   const [messages, setMessages] = useState<Message[]>([])
   const [messageAttachments, setMessageAttachments] = useState<Record<string, CloudAttachment[]>>({})
   const [selectedFile, setSelectedFile] = useState<File | null>(null)
+  const [selectedImagePreview, setSelectedImagePreview] = useState<string | null>(null)
   const [voiceBlob, setVoiceBlob] = useState<Blob | null>(null)
   const [voiceDurationMs, setVoiceDurationMs] = useState(0)
   const [recording, setRecording] = useState(false)
@@ -79,6 +80,7 @@ export function CloudChatsExperience() {
   const recordingTimerRef = useRef<number | null>(null)
   const uploadAbortRef = useRef<AbortController | null>(null)
   const voicePreviewRef = useRef<HTMLAudioElement | null>(null)
+  const selectedImagePreviewRef = useRef<string | null>(null)
   const touchStartXRef = useRef<number | null>(null)
   const [stories, setStories] = useState<Story[]>([])
   const [seenStoryIds, setSeenStoryIds] = useState<string[]>([])
@@ -129,6 +131,7 @@ export function CloudChatsExperience() {
 
   useEffect(() => () => {
     uploadAbortRef.current?.abort()
+    if (selectedImagePreviewRef.current) URL.revokeObjectURL(selectedImagePreviewRef.current)
     if (recorderRef.current?.state === 'recording') {
       cancelRecordingRef.current = true
       chunksRef.current = []
@@ -409,7 +412,7 @@ export function CloudChatsExperience() {
       const recorder = new MediaRecorder(stream)
       recorderRef.current = recorder
       chunksRef.current = []
-      setSelectedFile(null)
+      updateSelectedFile(null)
       setVoiceBlob(null)
       setVoiceDurationMs(0)
       cancelRecordingRef.current = false
@@ -433,7 +436,7 @@ export function CloudChatsExperience() {
           } else {
             setVoiceBlob(blob)
             setVoiceDurationMs(duration)
-            setSelectedFile(null)
+            updateSelectedFile(null)
           }
         } else {
           setVoiceBlob(null)
@@ -473,6 +476,14 @@ export function CloudChatsExperience() {
     uploadAbortRef.current?.abort()
   }
 
+  function updateSelectedFile(file: File | null) {
+    if (selectedImagePreviewRef.current) URL.revokeObjectURL(selectedImagePreviewRef.current)
+    const preview = file?.type.startsWith('image/') ? URL.createObjectURL(file) : null
+    selectedImagePreviewRef.current = preview
+    setSelectedImagePreview(preview)
+    setSelectedFile(file)
+  }
+
   async function sendMessage(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!activeId || !session || (!messageText.trim() && !selectedFile && !voiceBlob)) return
@@ -492,7 +503,7 @@ export function CloudChatsExperience() {
         const pending: PendingChatMessage = { id: messageId, conversation_id: activeId, sender_id: session.user.id, content: messageText.trim(), created_at: new Date().toISOString(), reply_to_message_id: replyToMessageId, attachment: media ? { blob: media, file_name: mediaName, mime_type: media.type || 'application/octet-stream', file_size: media.size, duration_ms: voiceBlob ? voiceDurationMs : null } : undefined }
         await enqueuePendingChatMessage(pending)
         setMessages(current => [...current.filter(item => item.id !== messageId), { id: messageId, conversation_id: activeId, sender_id: session.user.id, content: messageText.trim(), created_at: pending.created_at, reply_to_message_id: replyToMessageId, deleted_for_everyone: false, edited_at: null, pinned_at: null, pending: true, pending_attachment: Boolean(media), message_type: media ? mediaType : 'text' }])
-        setMessageText(''); setReplyToMessageId(null); setSelectedFile(null); setVoiceBlob(null); setVoiceDurationMs(0)
+        setMessageText(''); setReplyToMessageId(null); updateSelectedFile(null); setVoiceBlob(null); setVoiceDurationMs(0)
         setStatus(locale === 'ar' ? 'اتحفظت الرسالة على الجهاز وهتتبعت أول ما الإنترنت يرجع.' : 'Message saved on this device and will send when you reconnect.')
         return
       }
@@ -518,7 +529,7 @@ export function CloudChatsExperience() {
           body: JSON.stringify({ message_id: messageId, conversation_id: activeId, storage_path: uploadedPath, file_name: mediaName, mime_type: media.type || 'application/octet-stream', file_size: media.size, duration_ms: voiceBlob ? voiceDurationMs : null }),
         })
       }
-      setMessageText(''); setReplyToMessageId(null); setSelectedFile(null); setVoiceBlob(null); setVoiceDurationMs(0)
+      setMessageText(''); setReplyToMessageId(null); updateSelectedFile(null); setVoiceBlob(null); setVoiceDurationMs(0)
       realtimeRef.current?.broadcast('typing', { user_id: session.user.id, typing: false })
       await loadMessages()
       await loadData()
@@ -530,7 +541,7 @@ export function CloudChatsExperience() {
         try {
           await enqueuePendingChatMessage(pending)
           setMessages(current => [...current.filter(item => item.id !== messageId), { id: messageId, conversation_id: activeId, sender_id: session.user.id, content: messageText.trim(), created_at: pending.created_at, reply_to_message_id: replyToMessageId, deleted_for_everyone: false, edited_at: null, pinned_at: null, pending: true, pending_attachment: Boolean(media), message_type: media ? mediaType : 'text' }])
-          setMessageText(''); setReplyToMessageId(null); setSelectedFile(null); setVoiceBlob(null); setVoiceDurationMs(0)
+          setMessageText(''); setReplyToMessageId(null); updateSelectedFile(null); setVoiceBlob(null); setVoiceDurationMs(0)
           setStatus(locale === 'ar' ? 'اتحفظت الرسالة على الجهاز وهتتبعت أول ما الإنترنت يرجع.' : 'Message saved on this device and will send when you reconnect.')
           return
         } catch { setError(locale === 'ar' ? 'فشل حفظ الرسالة محليًا. سيب الشاشة مفتوحة وحاول تاني.' : 'Could not save this message offline. Keep this screen open and retry.') }
@@ -1033,7 +1044,7 @@ export function CloudChatsExperience() {
               <button type="button" className="rounded px-1.5 py-0.5 text-[11px] hover:bg-background/60" onClick={() => { setForwardingMessageId(forwardingMessageId === message.id ? null : message.id); setForwardTargetId('') }}>{t('cloud.messages.forward')}</button>
             </div>
             {forwardingMessageId === message.id ? <div className="mt-2 flex gap-2"><select aria-label="Forward to conversation" value={forwardTargetId} onChange={e => setForwardTargetId(e.target.value)} className="min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-xs"><option value="">{t('cloud.conversations.chooseOption')}</option>{conversations.filter(item => item.id !== activeId).map(item => <option key={item.id} value={item.id}>{item.title ?? peerNames[item.id] ?? t('cloud.conversations.private')}</option>)}</select><Button size="sm" onClick={() => void forwardMessage(message)} disabled={!forwardTargetId}>{t('cloud.messages.forward')}</Button></div> : null}
-          </article>)}{!messages.length ? <p className="text-sm text-muted-foreground">{t('cloud.messages.empty')}</p> : null}</div>{typingUserId ? <p className="px-4 py-2 text-xs text-muted-foreground">{members.find(item => item.id === typingUserId)?.display_name ?? t('cloud.members.member')} {t('cloud.messages.typing')}</p> : null}<form onSubmit={sendMessage} className="study-chat-composer flex flex-col gap-2 border-t border-border/60 p-3 sm:p-4">{replyToMessageId ? <div className="flex items-center justify-between rounded-md bg-secondary px-2 py-1 text-xs"><span className="truncate">{t('chats.message.replying')}: {messages.find(item => item.id === replyToMessageId)?.content ?? 'message'}</span><button type="button" onClick={() => setReplyToMessageId(null)}>{t('cloud.messages.cancel')}</button></div> : null}{selectedFile ? <p className="text-xs text-muted-foreground">{t('cloud.messages.attachmentLabel')}: {selectedFile.name} · <button type="button" onClick={() => setSelectedFile(null)}>{t('cloud.stories.remove')}</button></p> : null}{voiceBlob ? <div className="grid gap-1 rounded-xl bg-secondary/50 p-2"><p className="text-xs text-muted-foreground">{t('cloud.messages.voiceReadyLabel')} · {formatMediaDuration(voiceDurationMs)} · <button type="button" onClick={() => { setVoiceBlob(null); setVoiceDurationMs(0) }}>{t('cloud.stories.remove')}</button></p><audio ref={voicePreviewRef} controls className="w-full" aria-label={t('cloud.messages.voicePreview')}/></div> : null}{uploadProgress !== null && uploadKind === 'message' ? <div className="flex items-center gap-2 rounded-xl bg-secondary/50 p-2"><progress value={uploadProgress} max={100} aria-label={t('cloud.messages.uploadProgress')} className="h-2 min-w-0 flex-1"/><span className="text-xs tabular-nums">{uploadProgress}%</span><Button type="button" size="sm" variant="ghost" onClick={cancelUpload}>{t('cloud.messages.cancelUpload')}</Button></div> : null}{recording ? <div className="flex items-center gap-2 text-xs text-muted-foreground"><span role="status">{t('cloud.messages.recording')} · {formatMediaDuration(recordingSeconds * 1000)}</span><Button type="button" size="sm" variant="ghost" className="ms-auto" onClick={cancelVoiceRecording}><X data-icon="inline-start"/>{t('cloud.messages.cancelRecording')}</Button></div> : null}<div className="flex gap-2"><input type="file" className="hidden" id="cloud-chat-file" accept="image/*,application/pdf,text/plain" onChange={e => { setSelectedFile(e.target.files?.[0] ?? null); setVoiceBlob(null); setVoiceDurationMs(0) }}/><Button type="button" size="sm" className="size-9 p-0" variant="outline" aria-label={t('cloud.messages.attach')} disabled={busy || recording} onClick={() => document.getElementById('cloud-chat-file')?.click()}><Paperclip/></Button><Button type="button" size="sm" className="size-9 p-0" variant={recording ? 'danger' : 'outline'} aria-label={recording ? t('cloud.messages.stopVoice') : t('cloud.messages.voice')} onClick={() => recording ? stopVoiceRecording() : void startVoiceRecording()}>{recording ? <Square/> : <Mic/>}</Button><Input value={messageText} onChange={e => { setMessageText(e.target.value); realtimeRef.current?.broadcast('typing', { user_id: session.user.id, typing: true }) }} placeholder={t('cloud.messages.write')} aria-label={t('cloud.messages.write')} disabled={busy || recording} /><Button type="submit" disabled={busy || recording || (!messageText.trim() && !selectedFile && !voiceBlob)}><Send data-icon="inline-start"/>{t('cloud.messages.send')}</Button></div></form></> : <div className="flex flex-1 items-center justify-center p-6 text-center"><EmptyState icon={<BookOpen/>} title={t('cloud.conversations.choose')} description={t('cloud.conversations.chooseDescription')}/></div>}
+          </article>)}{!messages.length ? <p className="text-sm text-muted-foreground">{t('cloud.messages.empty')}</p> : null}</div>{typingUserId ? <p className="px-4 py-2 text-xs text-muted-foreground">{members.find(item => item.id === typingUserId)?.display_name ?? t('cloud.members.member')} {t('cloud.messages.typing')}</p> : null}<form onSubmit={sendMessage} className="study-chat-composer flex flex-col gap-2 border-t border-border/60 p-3 sm:p-4">{replyToMessageId ? <div className="flex items-center justify-between rounded-md bg-secondary px-2 py-1 text-xs"><span className="truncate">{t('chats.message.replying')}: {messages.find(item => item.id === replyToMessageId)?.content ?? 'message'}</span><button type="button" onClick={() => setReplyToMessageId(null)}>{t('cloud.messages.cancel')}</button></div> : null}{selectedFile ? <div className="grid gap-2 rounded-xl bg-secondary/40 p-2">{selectedImagePreview ? <div className="relative mx-auto aspect-video w-full max-w-sm overflow-hidden rounded-lg border border-border"><Image src={selectedImagePreview} alt={selectedFile.name} fill unoptimized className="object-contain"/></div> : null}<p className="flex items-center justify-between gap-2 text-xs text-muted-foreground"><span className="min-w-0 truncate">{t('cloud.messages.attachmentLabel')}: {selectedFile.name}</span><button type="button" onClick={() => updateSelectedFile(null)} className="shrink-0 text-primary underline underline-offset-2">{t('cloud.stories.remove')}</button></p></div> : null}{voiceBlob ? <div className="grid gap-1 rounded-xl bg-secondary/50 p-2"><p className="text-xs text-muted-foreground">{t('cloud.messages.voiceReadyLabel')} · {formatMediaDuration(voiceDurationMs)} · <button type="button" onClick={() => { setVoiceBlob(null); setVoiceDurationMs(0) }}>{t('cloud.stories.remove')}</button></p><audio ref={voicePreviewRef} controls className="w-full" aria-label={t('cloud.messages.voicePreview')}/></div> : null}{uploadProgress !== null && uploadKind === 'message' ? <div className="flex items-center gap-2 rounded-xl bg-secondary/50 p-2"><progress value={uploadProgress} max={100} aria-label={t('cloud.messages.uploadProgress')} className="h-2 min-w-0 flex-1"/><span className="text-xs tabular-nums">{uploadProgress}%</span><Button type="button" size="sm" variant="ghost" onClick={cancelUpload}>{t('cloud.messages.cancelUpload')}</Button></div> : null}{recording ? <div className="flex items-center gap-2 text-xs text-muted-foreground"><span role="status">{t('cloud.messages.recording')} · {formatMediaDuration(recordingSeconds * 1000)}</span><Button type="button" size="sm" variant="ghost" className="ms-auto" onClick={cancelVoiceRecording}><X data-icon="inline-start"/>{t('cloud.messages.cancelRecording')}</Button></div> : null}<div className="flex gap-2"><input type="file" className="hidden" id="cloud-chat-file" accept="image/*,application/pdf,text/plain" onChange={e => { updateSelectedFile(e.target.files?.[0] ?? null); setVoiceBlob(null); setVoiceDurationMs(0) }}/><Button type="button" size="sm" className="size-9 p-0" variant="outline" aria-label={t('cloud.messages.attach')} disabled={busy || recording} onClick={() => document.getElementById('cloud-chat-file')?.click()}><Paperclip/></Button><Button type="button" size="sm" className="size-9 p-0" variant={recording ? 'danger' : 'outline'} aria-label={recording ? t('cloud.messages.stopVoice') : t('cloud.messages.voice')} onClick={() => recording ? stopVoiceRecording() : void startVoiceRecording()}>{recording ? <Square/> : <Mic/>}</Button><Input value={messageText} onChange={e => { setMessageText(e.target.value); realtimeRef.current?.broadcast('typing', { user_id: session.user.id, typing: true }) }} placeholder={t('cloud.messages.write')} aria-label={t('cloud.messages.write')} disabled={busy || recording} /><Button type="submit" disabled={busy || recording || (!messageText.trim() && !selectedFile && !voiceBlob)}><Send data-icon="inline-start"/>{t('cloud.messages.send')}</Button></div></form></> : <div className="flex flex-1 items-center justify-center p-6 text-center"><EmptyState icon={<BookOpen/>} title={t('cloud.conversations.choose')} description={t('cloud.conversations.chooseDescription')}/></div>}
         </section>
       </div>
       <Dialog open={messageSearchOpen} onOpenChange={setMessageSearchOpen}>
