@@ -48,6 +48,8 @@ jobs:
           mv "$RUNNER_TEMP/study-migrations" supabase/migrations
       - name: Apply all tracked migrations to the disposable database
         run: supabase migration up
+      - name: Test database persistence and authorization with pgTAP
+        run: supabase test db --local
       - name: Lint local database schema
         run: supabase db lint
       - name: Stop local Supabase stack

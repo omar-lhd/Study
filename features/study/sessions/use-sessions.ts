@@ -454,7 +454,7 @@ export async function inviteStudyBondPartner(partnerId:string) {
   return cloudRest('rpc/create_study_bond',{method:'POST',body:JSON.stringify({p_partner_id:partnerId})})
 }
 export async function listMyStudyBonds() {
-  return cloudRest<Array<{id:string;member_low:string;member_high:string;status:string;level:number;xp_total:number;cycle_hours:48;next_deadline_at:string|null;created_by:string;ended_at:string|null}>>(
+  return cloudRest<Array<{id:string;member_low:string;member_high:string;status:'pending'|'active'|'paused'|'ended';level:number;xp_total:number;cycle_hours:48;next_deadline_at:string|null;created_by:string;ended_at:string|null}>>(
     'study_bonds?select=id,member_low,member_high,status,level,xp_total,cycle_hours,next_deadline_at,created_by,ended_at&order=updated_at.desc'
   )
 }
@@ -896,4 +896,78 @@ export async function setMyWhiteboardPresence(sessionId:string,open:boolean) {
     method:'PATCH',headers:{Prefer:'return=representation'},
     body:JSON.stringify({whiteboard_open:open,updated_at:new Date().toISOString()})
   })
+}
+
+
+/** Realtime updates for the current user's pair-scoped Study Bonds. RLS limits visible rows to pair members. */
+export function subscribeMyStudyBondsRealtime(onChange:()=>void) {
+  let active=true
+  let socket:WebSocket|null=null
+  let reconnectDelay=1000
+  let reconnectTimer:number|undefined
+  let heartbeatTimer:number|undefined
+  let tokenTimer:number|undefined
+  let ref=1
+  const topicPromise= getValidCloudSession().then(session=>({topic:`realtime:study-bonds-${session.user.id}`}))
+  const clearTimers=()=>{
+    if(heartbeatTimer!==undefined)window.clearInterval(heartbeatTimer)
+    if(tokenTimer!==undefined)window.clearInterval(tokenTimer)
+    heartbeatTimer=undefined
+    tokenTimer=undefined
+  }
+  const send=(topic:string,message:Record<string,unknown>)=>{
+    if(socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify({...message,topic,ref:String(ref++)}))
+  }
+  const connect=async()=>{
+    if(!active)return
+    try{
+      const session=await getValidCloudSession()
+      const base=process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/,'')
+      const key=process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+      if(!base||!key)throw new Error('SUPABASE_ENV_NOT_CONFIGURED')
+      const topic=(await topicPromise).topic
+      const url=new URL(base.replace(/^https:/,'wss:').replace(/^http:/,'ws:')+'/realtime/v1/websocket')
+      url.searchParams.set('apikey',key)
+      url.searchParams.set('vsn','1.0.0')
+      socket=new WebSocket(url.toString())
+      socket.onopen=()=>{
+        if(!active)return
+        reconnectDelay=1000
+        send(topic,{
+          event:'phx_join',join_ref:String(ref),
+          payload:{config:{broadcast:{ack:false,self:false},presence:{key:session.user.id},
+            postgres_changes:[{event:'*',schema:'public',table:'study_bonds'}]},access_token:session.access_token}
+        })
+        heartbeatTimer=window.setInterval(()=>send('phoenix',{event:'heartbeat',payload:{}}),25000)
+        tokenTimer=window.setInterval(()=>void getValidCloudSession().then(next=>{
+          send(topic,{event:'access_token',payload:{access_token:next.access_token}})
+        }).catch(()=>{}),240000)
+      }
+      socket.onmessage=event=>{
+        try{
+          const message=JSON.parse(String(event.data)) as {event?:string;payload?:{status?:string}}
+          if(message.event==='postgres_changes'||(message.event==='phx_reply'&&message.payload?.status==='error'))onChange()
+        }catch{/* Ignore malformed frames; periodic refresh remains the fallback. */}
+      }
+      socket.onerror=()=>onChange()
+      socket.onclose=()=>{
+        clearTimers()
+        if(!active)return
+        reconnectTimer=window.setTimeout(()=>void connect(),reconnectDelay)
+        reconnectDelay=Math.min(15000,reconnectDelay*2)
+      }
+    }catch{
+      if(!active)return
+      reconnectTimer=window.setTimeout(()=>void connect(),reconnectDelay)
+      reconnectDelay=Math.min(15000,reconnectDelay*2)
+    }
+  }
+  void connect()
+  return()=>{
+    active=false
+    clearTimers()
+    if(reconnectTimer!==undefined)window.clearTimeout(reconnectTimer)
+    socket?.close()
+    socket=null
+  }
 }

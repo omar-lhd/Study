@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -8,8 +8,11 @@ import { PageHeader } from '@/components/ui/headers'
 import { Input, Label, Textarea } from '@/components/ui/field'
 import { usePreferences } from '@/components/providers/preferences-provider'
 import { cloudRest, getValidCloudSession } from '@/lib/chats/cloud-client'
+import { listMyStudyCommunities, listCommunityMemberProfiles, listMyStudyBonds, inviteStudyBondPartner, acceptStudyBond, leaveStudyBond, subscribeMyStudyBondsRealtime } from '@/features/study/sessions/use-sessions'
 
 type Profile = { id: string; display_name: string; username: string | null; bio: string | null }
+type BondRow = { id: string; member_low: string; member_high: string; status: 'pending'|'active'|'paused'|'ended'; level: number; xp_total: number; cycle_hours: 48; next_deadline_at: string|null; created_by: string; ended_at: string|null }
+type BondPeer = { id: string; display_name: string; username: string|null; avatar_url: string|null }
 
 export function ProfileView() {
   const { locale } = usePreferences()
@@ -22,6 +25,28 @@ export function ProfileView() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
+  const [bondUserId, setBondUserId] = useState('')
+  const [bondRows, setBondRows] = useState<BondRow[]>([])
+  const [bondPeers, setBondPeers] = useState<BondPeer[]>([])
+  const [selectedPartnerId, setSelectedPartnerId] = useState('')
+  const [bondLoading, setBondLoading] = useState(true)
+  const [bondBusy, setBondBusy] = useState(false)
+  const [bondError, setBondError] = useState('')
+  const [bondSuccess, setBondSuccess] = useState('')
+
+  const refreshBonds = useCallback(async () => {
+    const session = await getValidCloudSession()
+    const [communities, bonds] = await Promise.all([listMyStudyCommunities(), listMyStudyBonds()])
+    const peopleById = new Map<string, BondPeer>()
+    const communityPeople = await Promise.all(communities.map(group => listCommunityMemberProfiles(group.id)))
+    for (const person of communityPeople.flat()) {
+      if (person.id !== session.user.id) peopleById.set(person.id, person)
+    }
+    setBondUserId(session.user.id)
+    setBondPeers([...peopleById.values()].sort((a,b) => a.display_name.localeCompare(b.display_name)))
+    setBondRows(bonds)
+    setBondError('')
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -48,6 +73,48 @@ export function ProfileView() {
     void load()
     return () => { active = false }
   }, [ar])
+
+  useEffect(() => {
+    let active = true
+    const refresh = () => {
+      void refreshBonds().catch(() => {
+        if (active) setBondError(ar ? 'تعذر تحميل روابط المذاكرة. حاول تحديث القائمة.' : 'Could not load Study Bonds. Try refreshing the list.')
+      }).finally(() => { if (active) setBondLoading(false) })
+    }
+    refresh()
+    const stopRealtime = subscribeMyStudyBondsRealtime(refresh)
+    const interval = window.setInterval(refresh, 30_000)
+    return () => { active = false; stopRealtime(); window.clearInterval(interval) }
+  }, [ar, refreshBonds])
+
+  async function runBondAction(action: 'invite'|'accept'|'leave', bondId?: string) {
+    setBondBusy(true); setBondError(''); setBondSuccess('')
+    try {
+      if (action === 'invite') {
+        if (!selectedPartnerId) throw new Error('PARTNER_REQUIRED')
+        await inviteStudyBondPartner(selectedPartnerId)
+        setSelectedPartnerId('')
+        setBondSuccess(ar ? 'تم إرسال دعوة رابط المذاكرة.' : 'Study Bond invitation sent.')
+      } else if (action === 'accept' && bondId) {
+        await acceptStudyBond(bondId)
+        setBondSuccess(ar ? 'تم قبول الدعوة. رابط المذاكرة نشط الآن.' : 'Invitation accepted. Your Study Bond is now active.')
+      } else if (action === 'leave' && bondId) {
+        if (!window.confirm(ar ? 'هل تريد إنهاء رابط المذاكرة؟' : 'End this Study Bond?')) return
+        await leaveStudyBond(bondId)
+        setBondSuccess(ar ? 'تم إنهاء رابط المذاكرة.' : 'Study Bond ended.')
+      }
+      await refreshBonds()
+    } catch (cause) {
+      const code = cause instanceof Error ? cause.message : ''
+      setBondError(code === 'BOND_ALREADY_ENDED'
+        ? (ar ? 'انتهى رابط سابق مع هذا العضو ولا يمكن إعادة فتحه.' : 'A previous bond with this member has ended and cannot be reopened.')
+        : code === 'BOND_INVITE_NOT_AVAILABLE'
+          ? (ar ? 'الدعوة لم تعد متاحة أو لا تخص حسابك.' : 'That invitation is no longer available or does not belong to your account.')
+          : code === 'PARTNER_REQUIRED'
+            ? (ar ? 'اختار عضوًا أولًا.' : 'Choose a member first.')
+            : (ar ? 'تعذر تنفيذ العملية. حدّث القائمة وحاول مرة أخرى.' : 'Could not complete the action. Refresh and try again.'))
+    } finally { setBondBusy(false) }
+  }
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -130,6 +197,45 @@ export function ProfileView() {
             <Button type="submit" disabled={saving} className="w-full sm:w-auto">{saving ? (ar ? 'جاري الحفظ…' : 'Saving…') : (ar ? 'حفظ التعديلات' : 'Save changes')}</Button>
           </form>
         )}
+      </Card>
+      <Card variant="panel" className="space-y-4">
+        <div>
+          <h2 className="text-lg font-semibold">{ar ? 'روابط المذاكرة' : 'Study Bonds'}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{ar ? 'اربط حسابك بصديق للمذاكرة المشتركة. الدعوات والروابط ظاهرة للطرفين فقط.' : 'Connect with a study partner. Invitations and bonds are visible only to the two people involved.'}</p>
+        </div>
+        {bondLoading ? <p className="text-sm text-muted-foreground">{ar ? 'جاري تحميل الروابط…' : 'Loading Study Bonds…'}</p> : bondError && bondRows.length === 0 ? <p role="alert" className="text-sm text-danger">{bondError}</p> : null}
+        {!bondLoading && bondRows.length === 0 ? <p className="rounded-xl border border-dashed border-border p-4 text-center text-sm text-muted-foreground">{ar ? 'لسه مفيش روابط مذاكرة. اختار صديقًا من أعضاء مجموعاتك وابعث له دعوة.' : 'No Study Bonds yet. Choose a member of one of your study groups and send an invitation.'}</p> : null}
+        <div className="space-y-2">
+          {bondRows.map(bond => {
+            const partnerId = bond.member_low === bondUserId ? bond.member_high : bond.member_low
+            const partner = bondPeers.find(person => person.id === partnerId)
+            const incoming = bond.status === 'pending' && bond.created_by !== bondUserId
+            const outgoing = bond.status === 'pending' && bond.created_by === bondUserId
+            return <div key={bond.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-3">
+              <div className="flex min-w-0 items-center gap-3">
+                <Avatar name={partner?.display_name || (ar ? 'عضو' : 'Study partner')} size="md" />
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold">{partner?.display_name || (ar ? 'عضو في المجتمع' : 'Community member')}</p>
+                  <p className="text-xs text-muted-foreground">{bond.status === 'active' ? (ar ? 'رابط نشط' : 'Active bond') : incoming ? (ar ? 'دعوة واردة' : 'Incoming invitation') : outgoing ? (ar ? 'تم إرسال الدعوة' : 'Invitation sent') : (ar ? 'منتهي' : 'Ended')}</p>
+                </div>
+              </div>
+              {incoming ? <Button size="sm" disabled={bondBusy} onClick={() => void runBondAction('accept', bond.id)}>{ar ? 'قبول الدعوة' : 'Accept invitation'}</Button> : bond.status === 'active' ? <Button size="sm" variant="outline" disabled={bondBusy} onClick={() => void runBondAction('leave', bond.id)}>{ar ? 'إنهاء الرابط' : 'End bond'}</Button> : null}
+            </div>
+          })}
+        </div>
+        <form className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]" onSubmit={event => { event.preventDefault(); void runBondAction('invite') }}>
+          <div className="grid gap-1.5">
+            <Label htmlFor="study-bond-partner">{ar ? 'اختار صديقًا من مجموعاتك' : 'Choose a study-group member'}</Label>
+            <select id="study-bond-partner" value={selectedPartnerId} onChange={event => setSelectedPartnerId(event.target.value)} className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm" disabled={bondLoading || bondBusy}>
+              <option value="">{ar ? 'اختار عضوًا…' : 'Select a member…'}</option>
+              {bondPeers.filter(person => !bondRows.some(bond => bond.status !== 'ended' && (bond.member_low === person.id || bond.member_high === person.id))).map(person => <option key={person.id} value={person.id}>{person.display_name}{person.username ? ' · @' + person.username : ''}</option>)}
+            </select>
+          </div>
+          <div className="flex items-end"><Button type="submit" disabled={!selectedPartnerId || bondBusy || bondLoading}>{bondBusy ? (ar ? 'جاري التنفيذ…' : 'Working…') : (ar ? 'إرسال دعوة' : 'Send invitation')}</Button></div>
+        </form>
+        {bondError ? <p role="alert" className="rounded-xl border border-danger/30 bg-danger/5 p-3 text-sm text-danger">{bondError}</p> : null}
+        {bondSuccess ? <p role="status" className="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-3 text-sm text-emerald-600">{bondSuccess}</p> : null}
+        <p className="text-xs text-muted-foreground">{ar ? 'ملاحظة: نقاط XP والمهام المشتركة لا تزال غير مفعّلة لحين اعتماد قواعد التقدم.' : 'XP rewards and shared missions remain disabled until progression rules are approved.'}</p>
       </Card>
     </div>
   )

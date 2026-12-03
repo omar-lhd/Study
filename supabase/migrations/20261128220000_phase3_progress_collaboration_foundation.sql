@@ -628,8 +628,10 @@ $function$;
 revoke all on function private.is_study_bond_member(uuid) from public,anon,authenticated;
 
 drop policy if exists study_bonds_member_read on public.study_bonds;
-create policy study_bonds_member_read on public.study_bonds for select to authenticated
-using(private.is_study_bond_member(id));
+drop policy if exists study_bonds_pair_read on public.study_bonds;
+-- Both members of a pair can discover a pending invitation; no unrelated account can read it.
+create policy study_bonds_pair_read on public.study_bonds for select to authenticated
+using((select auth.uid())=member_low or (select auth.uid())=member_high);
 drop policy if exists study_bond_members_self_read on public.study_bond_members;
 create policy study_bond_members_self_read on public.study_bond_members for select to authenticated
 using(user_id=(select auth.uid()) or private.is_study_bond_member(bond_id));
@@ -858,6 +860,9 @@ do $publication$
 begin
  if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='study_session_whiteboard_operations') then
   alter publication supabase_realtime add table public.study_session_whiteboard_operations;
+ end if;
+ if not exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='study_bonds') then
+  alter publication supabase_realtime add table public.study_bonds;
  end if;
 end;
 $publication$;
