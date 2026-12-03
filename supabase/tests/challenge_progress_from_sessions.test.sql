@@ -115,8 +115,8 @@ select is((select count(*)::integer from public.study_challenge_progress_events)
 set local role authenticated;
 select set_config('request.jwt.claim.sub','c0000000-0000-4000-8000-000000000002',true);
 select set_config('request.jwt.claims','{"sub":"c0000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
-select throws_ok($update public.study_challenge_participants set progress='{}'::jsonb
- where challenge_id=current_setting('test.team_challenge')::uuid and user_id=auth.uid()$,
+select throws_ok($$update public.study_challenge_participants set progress='{}'::jsonb
+ where challenge_id=current_setting('test.team_challenge')::uuid and user_id=auth.uid()$$,
  '42501',null,'a participant cannot forge their challenge progress');
 
 reset role;
@@ -124,12 +124,12 @@ select ok(not has_function_privilege('authenticated','public.advance_study_chall
  'authenticated clients cannot run the server challenge scheduler');
 update public.study_challenges set status='draft',starts_at=now()-interval '1 minute',ends_at=now()+interval '1 hour'
 where id=current_setting('test.team_challenge')::uuid;
-select lives_ok($select public.advance_study_challenge_lifecycle()$,'the server scheduler activates a due challenge');
+select lives_ok($$select public.advance_study_challenge_lifecycle()$$,'the server scheduler activates a due challenge');
 select is((select status from public.study_challenges where id=current_setting('test.team_challenge')::uuid),'active',
  'a due challenge transitions from draft to active');
 update public.study_challenges set ends_at=now()-interval '1 minute'
 where id=current_setting('test.team_challenge')::uuid;
-select lives_ok($select public.advance_study_challenge_lifecycle()$,'the server scheduler completes an expired challenge');
+select lives_ok($$select public.advance_study_challenge_lifecycle()$$,'the server scheduler completes an expired challenge');
 select is((select status from public.study_challenges where id=current_setting('test.team_challenge')::uuid),'completed',
  'an expired challenge transitions to completed');
 
