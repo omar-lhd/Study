@@ -1,5 +1,5 @@
 begin;
-select plan(30);
+select plan(31);
 
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
 values
@@ -131,15 +131,18 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub','d0000000-0000-4000-8000-000000000001',true);
 select set_config('request.jwt.claims','{"sub":"d0000000-0000-4000-8000-000000000001","role":"authenticated"}',true);
 select set_config('test.time1',public.propose_session_time_change('d0000000-0000-4000-8000-000000000023',600)::text,true);
-select ok((select status='pending' and yes_count=1 and array_length(electorate,1)=3 from public.study_session_time_change_requests where id=current_setting('test.time1')::uuid),'a moderator opens a timer proposal with a three-member electorate');
+select ok((select status='pending' and yes_count=1 and array_length(electorate,1)=4 and exists(select 1 from public.study_session_events where session_id='d0000000-0000-4000-8000-000000000023' and event_type='session.time_change_requested' and payload->>'required'='3') from public.study_session_time_change_requests where id=current_setting('test.time1')::uuid),'a moderator opens a timer proposal with a three-member electorate');
 select set_config('request.jwt.claim.sub','d0000000-0000-4000-8000-000000000002',true);
 select set_config('request.jwt.claims','{"sub":"d0000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
 select is(public.vote_session_time_change(current_setting('test.time1')::uuid,'no'),'pending','one no vote cannot block a three-voter timer proposal');
-select is(public.vote_session_time_change(current_setting('test.time1')::uuid,'yes'),'approved','a voter can revise their timer vote and the proposer plus member reaches majority');
+select is(public.vote_session_time_change(current_setting('test.time1')::uuid,'yes'),'pending','two of four yes votes are not a strict majority');
+select set_config('request.jwt.claim.sub','d0000000-0000-4000-8000-000000000003',true);
+select set_config('request.jwt.claims','{"sub":"d0000000-0000-4000-8000-000000000003","role":"authenticated"}',true);
+select is(public.vote_session_time_change(current_setting('test.time1')::uuid,'yes'),'approved','three of four yes votes approve the timer change');
 reset role;
 select is((select planned_duration_seconds from public.study_sessions where id='d0000000-0000-4000-8000-000000000023'),4200,'the approved timer change persists the proposed duration');
-select ok((select status='approved' and yes_count=2 and no_count=0 from public.study_session_time_change_requests where id=current_setting('test.time1')::uuid),
- 'the approved timer request records the proposer's initial yes and the member's revised yes');
+select ok((select status='approved' and yes_count=3 and no_count=0 from public.study_session_time_change_requests where id=current_setting('test.time1')::uuid),
+ 'the approved timer request records the proposer and two members as yes votes');
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub','d0000000-0000-4000-8000-000000000004',true);
