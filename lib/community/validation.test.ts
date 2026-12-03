@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { validateChallengeDetails, validateTeamDetails } from './validation'
+import { validateChallengeDetails, validateTeamDetails } from './validation.ts'
 
 test('team details are trimmed and bounded', () => {
   assert.deepEqual(validateTeamDetails({ name: '  Focus crew ', description: '  Quiet study  ' }), {

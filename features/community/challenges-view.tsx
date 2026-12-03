@@ -71,12 +71,13 @@ export function CommunityChallengesView() {
   }, [ar])
 
   useEffect(() => {
-    void load(true)
+    const initial = window.setTimeout(() => void load(true), 0)
     const timer = window.setInterval(() => void load(), 30_000)
     const refresh = () => { if (document.visibilityState === 'visible') void load() }
     window.addEventListener('focus', refresh)
     document.addEventListener('visibilitychange', refresh)
     return () => {
+      window.clearTimeout(initial)
       window.clearInterval(timer)
       window.removeEventListener('focus', refresh)
       document.removeEventListener('visibilitychange', refresh)
