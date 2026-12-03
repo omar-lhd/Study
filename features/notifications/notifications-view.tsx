@@ -10,6 +10,7 @@ import { PageHeader } from '@/components/ui/headers'
 import { EmptyState, ErrorState } from '@/components/ui/states'
 import { usePreferences, useT } from '@/components/providers/preferences-provider'
 import { cn } from '@/lib/utils'
+import { isFocusModeActive, playNotificationTone, shouldShowDesktopNotifications } from '@/lib/preferences/local-settings'
 import {
   getMySessionNotificationPreferences,listMyInAppNotifications,markMyNotificationRead,markAllMyNotificationsRead,subscribeMyNotificationsRealtime,
   saveMySessionNotificationPreferences,type InAppNotification,type SessionNotificationPreferences
@@ -41,7 +42,8 @@ export function NotificationsView(){
    const [rows,prefs]=await Promise.all([listMyInAppNotifications(),getMySessionNotificationPreferences()])
    if(!firstLoad.current){
     const newRows=rows.filter(row=>!knownIds.current.has(row.id))
-    if(document.visibilityState==='hidden'&&typeof Notification!=='undefined'&&Notification.permission==='granted'){
+    if(newRows.length>0&&document.visibilityState==='visible'&&!isFocusModeActive())playNotificationTone()
+    if(document.visibilityState==='hidden'&&typeof Notification!=='undefined'&&Notification.permission==='granted'&&shouldShowDesktopNotifications()){
      for(const row of newRows){
       const isSessionStart=row.notification_type==='study_session_started'||row.notification_type==='study_session_created'
       const isSessionInvite=row.notification_type==='study_session_invitation'

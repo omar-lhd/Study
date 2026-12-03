@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "node --test lib/sessions/sessions.test.ts lib/sessions/cloud-repository.test.ts lib/chats/validation.test.ts lib/planner/validation.test.ts lib/planner/goals.test.ts lib/community/validation.test.ts",
+    "test": "node --test lib/sessions/sessions.test.ts lib/sessions/cloud-repository.test.ts lib/chats/validation.test.ts lib/planner/validation.test.ts lib/planner/goals.test.ts lib/community/validation.test.ts lib/preferences/local-settings.test.ts",
     "test:chats": "node --test lib/chats/validation.test.ts",
     "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm build"
   },

@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } 
 import { Input, Label, Select, Textarea } from '@/components/ui/field'
 import { OptionGroup } from '@/components/ui/option-group'
 import { useT } from '@/components/providers/preferences-provider'
+import { readLocalAppSettings } from '@/lib/preferences/local-settings'
 import {
   createSharedStudySession,
   listCommunityMemberProfiles,
@@ -52,6 +53,8 @@ export function SharedSessionCreateDialog({trigger}:{trigger:React.ReactNode}) {
   const [time,setTime]=useState(localDateTime().time)
   const [goals,setGoals]=useState('')
   const [access,setAccess]=useState<'creator_only'|'invited'|'group'>('invited')
+
+  useEffect(()=>{if(open)setAccess(readLocalAppSettings().groups.defaultAccess)},[open])
   const [loading,setLoading]=useState(false)
   const [loadingMembers,setLoadingMembers]=useState(false)
 
@@ -123,7 +126,7 @@ export function SharedSessionCreateDialog({trigger}:{trigger:React.ReactNode}) {
       <form onSubmit={submit} className="grid gap-4">
         <div>
           <Label>{t('sessions.phase2.sessionType')}</Label>
-          <OptionGroup<SessionKind> label={t('sessions.phase2.sessionType')} value={kind} onChange={value=>{setKind(value);setAccess(value==='open_room'?'group':'invited')}} options={options}/>
+          <OptionGroup<SessionKind> label={t('sessions.phase2.sessionType')} value={kind} onChange={value=>{setKind(value);setAccess(value==='open_room'?'group':value==='group'?readLocalAppSettings().groups.defaultAccess:'invited')}} options={options}/>
         </div>
         <div><Label htmlFor="phase2-session-title">{t('sessions.form.field.title')}</Label><Input id="phase2-session-title" value={title} onChange={event=>setTitle(event.target.value)} minLength={2} maxLength={100} required/></div>
         <div className="grid gap-3 sm:grid-cols-2">
