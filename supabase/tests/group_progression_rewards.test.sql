@@ -1,5 +1,5 @@
 begin;
-select plan(12);
+select plan(14);
 
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
 values
@@ -56,6 +56,10 @@ update public.study_sessions set status='completed',ended_at=now(),running_since
 where id in ('b0000000-0000-4000-8000-000000000021','b0000000-0000-4000-8000-000000000022');
 select is((select count(*)::integer from public.xp_ledger where session_id in ('b0000000-0000-4000-8000-000000000021','b0000000-0000-4000-8000-000000000022')),4,'the configured rule awards one ledger row per verified participant and session');
 select is((select sum(points)::integer from public.xp_ledger),40,'the ledger uses the configured points value only');
+select is((select count(*)::integer from public.in_app_notifications where notification_type='study_progress_earned'),4,
+ 'each server-calculated XP award creates one persisted progress notification');
+select is((select sum((payload->>'points')::integer) from public.in_app_notifications where notification_type='study_progress_earned'),40,
+ 'progress notifications report the server-owned XP amount');
 select is((select count(*)::integer from public.member_streak_events),4,'qualifying sessions create one idempotent streak event per participant');
 select is((select current_streak::text||'/'||longest_streak::text||'/'||cycle_hours::text from public.member_streaks where user_id='b0000000-0000-4000-8000-000000000001'),'2/2/48','a second qualifying activity inside the 48-hour window advances the streak');
 

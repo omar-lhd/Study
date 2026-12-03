@@ -1,5 +1,5 @@
 begin;
-select plan(25);
+select plan(26);
 
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
 values
@@ -132,6 +132,11 @@ where id=current_setting('test.team_challenge')::uuid;
 select lives_ok($$select public.advance_study_challenge_lifecycle()$$,'the server scheduler completes an expired challenge');
 select is((select status from public.study_challenges where id=current_setting('test.team_challenge')::uuid),'completed',
  'an expired challenge transitions to completed');
+
+
+select is((select count(*)::integer from public.in_app_notifications
+ where notification_type='study_challenge_completed'),3,
+ 'each member receives one notification when their verified challenge is completed');
 
 select * from finish();
 rollback;

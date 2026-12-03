@@ -219,4 +219,67 @@ begin
 end;
 $publication$;
 
+
+-- Persist user-facing notifications when verified challenge or XP progress is earned.
+alter table public.in_app_notifications
+  drop constraint if exists in_app_notifications_notification_type_check;
+alter table public.in_app_notifications
+  add constraint in_app_notifications_notification_type_check
+  check (notification_type = any (array[
+    'private_message','group_message','group_member_added','story_reaction',
+    'study_session_started','study_session_created','study_session_invitation',
+    'study_challenge_completed','study_progress_earned'
+  ]::text[]));
+
+create or replace function private.notify_study_challenge_completed()
+returns trigger
+language plpgsql
+security definer
+set search_path=''
+as $function$
+declare v_title text;
+begin
+  if new.completed_at is null or old.completed_at is not null then return new; end if;
+  select title into v_title from public.study_challenges where id=new.challenge_id;
+  insert into public.in_app_notifications(recipient_id,actor_id,notification_type,payload)
+  select new.user_id,new.user_id,'study_challenge_completed',
+    jsonb_build_object('challenge_id',new.challenge_id,'title',coalesce(v_title,'Study challenge'))
+  where not exists (
+    select 1 from public.in_app_notifications n
+    where n.recipient_id=new.user_id
+      and n.notification_type='study_challenge_completed'
+      and n.payload->>'challenge_id'=new.challenge_id::text
+  );
+  return new;
+end;
+$function$;
+revoke all on function private.notify_study_challenge_completed() from public,anon,authenticated;
+drop trigger if exists notify_study_challenge_completed on public.study_challenge_participants;
+create trigger notify_study_challenge_completed
+after update of completed_at on public.study_challenge_participants
+for each row when (new.completed_at is not null and old.completed_at is null)
+execute function private.notify_study_challenge_completed();
+
+create or replace function private.notify_study_progress_earned()
+returns trigger
+language plpgsql
+security definer
+set search_path=''
+as $function$
+begin
+  if new.points<=0 then return new; end if;
+  insert into public.in_app_notifications(recipient_id,actor_id,notification_type,payload)
+  values(new.user_id,new.user_id,'study_progress_earned',jsonb_build_object(
+    'points',new.points,'category',new.category,'session_id',new.session_id,
+    'source_event_type',new.source_event_type,'source_event_id',new.source_event_id
+  ));
+  return new;
+end;
+$function$;
+revoke all on function private.notify_study_progress_earned() from public,anon,authenticated;
+drop trigger if exists notify_study_progress_earned on public.xp_ledger;
+create trigger notify_study_progress_earned
+after insert on public.xp_ledger
+for each row execute function private.notify_study_progress_earned();
+
 notify pgrst,'reload schema';
