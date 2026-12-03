@@ -11,7 +11,7 @@ import { EmptyState, ErrorState } from '@/components/ui/states'
 import { usePreferences, useT } from '@/components/providers/preferences-provider'
 import { cn } from '@/lib/utils'
 import {
-  getMySessionNotificationPreferences,listMyInAppNotifications,markMyNotificationRead,markAllMyNotificationsRead,
+  getMySessionNotificationPreferences,listMyInAppNotifications,markMyNotificationRead,markAllMyNotificationsRead,subscribeMyNotificationsRealtime,
   saveMySessionNotificationPreferences,type InAppNotification,type SessionNotificationPreferences
 } from './use-notifications'
 
@@ -75,10 +75,11 @@ export function NotificationsView(){
   },0)
   const initialRefresh=window.setTimeout(()=>void refresh(true),0)
   const timer=window.setInterval(()=>void refresh(),20000)
+  const unsubscribeRealtime=subscribeMyNotificationsRealtime(()=>void refresh())
   const onVisible=()=>{if(document.visibilityState==='visible')void refresh()}
   window.addEventListener('focus',onVisible)
   document.addEventListener('visibilitychange',onVisible)
-  return()=>{window.clearTimeout(permissionTimer);window.clearTimeout(initialRefresh);window.clearInterval(timer);window.removeEventListener('focus',onVisible);document.removeEventListener('visibilitychange',onVisible)}
+  return()=>{window.clearTimeout(permissionTimer);window.clearTimeout(initialRefresh);window.clearInterval(timer);unsubscribeRealtime();window.removeEventListener('focus',onVisible);document.removeEventListener('visibilitychange',onVisible)}
  },[refresh])
 
  const updatePreference=async(key:'notify_session_starts'|'notify_session_invites',value:boolean)=>{
