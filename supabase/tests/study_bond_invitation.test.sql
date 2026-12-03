@@ -9,7 +9,7 @@ values
  ('10000000-0000-4000-8000-000000000003','authenticated','authenticated','bond-outsider@example.test','',now(),'{}'::jsonb,'{}'::jsonb,now(),now());
 
 set local role authenticated;
-do $ begin perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true); perform set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","role":"authenticated"}',true); end $;
+do $$ begin perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000001',true); perform set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000001","role":"authenticated"}',true); end $$;
 
 select lives_ok(
   $$select public.create_study_bond('10000000-0000-4000-8000-000000000002'::uuid)$$,
@@ -20,29 +20,29 @@ select is(
   1,
   'the inviter can read their pending bond'
 );
+do $$ begin perform set_config('test.study_bond_id',(select id::text from public.study_bonds limit 1),true); end $$;
 
-do $ begin perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true); perform set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000002","role":"authenticated"}',true); end $;
+do $$ begin perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true); perform set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000002","role":"authenticated"}',true); end $$;
 select is(
   (select count(*)::integer from public.study_bonds),
   1,
   'the invited partner can discover the pending invitation'
 );
 
-do $ begin perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true); perform set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000003","role":"authenticated"}',true); end $;
+do $$ begin perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000003',true); perform set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000003","role":"authenticated"}',true); end $$;
 select is(
   (select count(*)::integer from public.study_bonds),
   0,
   'an unrelated account cannot read another pair invitation'
 );
 select throws_ok(
-  $$select public.accept_study_bond(null::uuid)$$,
+  $select public.accept_study_bond(current_setting('test.study_bond_id')::uuid)$,
   '42501',
   'BOND_INVITE_NOT_AVAILABLE',
   'an unrelated account cannot accept the invitation'
 );
 
-select set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true);
-select set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
+do $$ begin perform set_config('request.jwt.claim.sub','10000000-0000-4000-8000-000000000002',true); perform set_config('request.jwt.claims','{"sub":"10000000-0000-4000-8000-000000000002","role":"authenticated"}',true); end $$;
 select lives_ok(
   $$select public.accept_study_bond((select id from public.study_bonds where member_low='10000000-0000-4000-8000-000000000001'::uuid and member_high='10000000-0000-4000-8000-000000000002'::uuid))$$,
   'only the invited partner can accept and activate the bond'
