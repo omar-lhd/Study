@@ -16,6 +16,7 @@ export function PersistedSettingsPanel({ panel }: { panel: Panel }) {
   const [saved, setSaved] = useState(false)
   const [clock, setClock] = useState(0)
   const [pushEnabled, setPushEnabled] = useState(false)
+  const [pushSupported, setPushSupported] = useState(false)
   const [pushError, setPushError] = useState('')
   const [pushBusy, setPushBusy] = useState(false)
   const [error, setError] = useState('')
@@ -51,7 +52,10 @@ export function PersistedSettingsPanel({ panel }: { panel: Panel }) {
     return () => { active = false; window.clearTimeout(timer) }
   }, [])
   useEffect(() => {
-    if (panel !== 'devices' || !('serviceWorker' in navigator) || !('PushManager' in window)) return
+    if (panel !== 'devices') return
+    const supported = typeof navigator !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window
+    setPushSupported(supported)
+    if (!supported) return
     let active = true
     void navigator.serviceWorker.getRegistration().then(registration => registration?.pushManager.getSubscription()).then(subscription => {
       if (active) setPushEnabled(Boolean(subscription))
@@ -166,7 +170,7 @@ export function PersistedSettingsPanel({ panel }: { panel: Panel }) {
       <div className="grid gap-2"><Label htmlFor="device-label">{ar ? 'اسم الجهاز' : 'Device name'}</Label><Input id="device-label" maxLength={40} value={settings.device.label} placeholder={ar ? 'مثال: هاتفي' : 'e.g. My phone'} onChange={e => update('device', { ...settings.device, label: e.target.value })}/></div>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-3"><div className="flex items-center gap-2 text-sm">{permission === 'granted' ? <Bell className="size-4 text-primary"/> : <BellOff className="size-4 text-muted-foreground"/>}<span>{permission === 'granted' ? (ar ? 'إذن إشعارات المتصفح مفعّل' : 'Browser permission granted') : permission === 'denied' ? (ar ? 'الإذن محظور من المتصفح' : 'Blocked by browser') : (ar ? 'إشعارات المتصفح غير مفعّلة' : 'Browser notifications not enabled')}</span></div><Button size="sm" variant="outline" onClick={() => void enableDesktopNotifications()} disabled={permission === 'denied'}>{ar ? 'تفعيل' : 'Enable'}</Button></div>
       <label className="flex items-center justify-between gap-3 rounded-xl border border-border p-3"><span className="text-sm font-medium">{ar ? 'عرض الإشعارات على هذا الجهاز' : 'Show notifications on this device'}</span><input type="checkbox" checked={settings.device.desktopNotifications} onChange={e => update('device', { ...settings.device, desktopNotifications: e.target.checked && permission === 'granted' })} className="size-5 accent-primary"/></label>
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-3"><div><p className="text-sm font-medium">{ar ? 'إشعارات Push في الخلفية' : 'Background Push notifications'}</p><p className="mt-1 text-xs text-muted-foreground">{ar ? 'تعمل عندما يكون المتصفح مغلقًا أو التطبيق في الخلفية بعد إعداد مفاتيح الخادم.' : 'Works while the app is in the background once server VAPID keys and dispatch secrets are configured.'}</p></div><Button type="button" size="sm" variant="outline" disabled={pushBusy || (pushEnabled && !('serviceWorker' in navigator))} onClick={() => void (pushEnabled ? disablePushNotifications() : enablePushNotifications())}>{pushBusy ? (ar ? 'جارٍ التنفيذ…' : 'Working…') : pushEnabled ? (ar ? 'إيقاف Push' : 'Disable Push') : (ar ? 'تفعيل Push' : 'Enable Push')}</Button></div>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-3"><div><p className="text-sm font-medium">{ar ? 'إشعارات Push في الخلفية' : 'Background Push notifications'}</p><p className="mt-1 text-xs text-muted-foreground">{ar ? 'تعمل عندما يكون المتصفح مغلقًا أو التطبيق في الخلفية بعد إعداد مفاتيح الخادم.' : 'Works while the app is in the background once server VAPID keys and dispatch secrets are configured.'}</p></div><Button type="button" size="sm" variant="outline" disabled={pushBusy || !pushSupported} onClick={() => void (pushEnabled ? disablePushNotifications() : enablePushNotifications())}>{pushBusy ? (ar ? 'جارٍ التنفيذ…' : 'Working…') : pushEnabled ? (ar ? 'إيقاف Push' : 'Disable Push') : (ar ? 'تفعيل Push' : 'Enable Push')}</Button></div>
       {pushError ? <p role="alert" className="text-xs text-danger">{pushError}</p> : null}
     </> : null}
     {panel === 'focus' ? <>
