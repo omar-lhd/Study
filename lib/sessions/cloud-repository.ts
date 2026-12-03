@@ -31,8 +31,7 @@ function repositoryForUser(userId: string): SessionsRepository {
   return repository
 }
 
-async function saveRemoteSnapshot(userId: string, repository: SessionsRepository, session: StudySession) {
-  await repository.saveSession(session)
+async function saveRemoteSnapshot(session: StudySession) {
   await cloudRest<boolean>('rpc/save_personal_study_session', {
     method: 'POST',
     body: JSON.stringify({
@@ -68,7 +67,11 @@ export const cloudSessionsRepository: SessionsRepository = {
         .map(row => isStudySession(row.session_data) && row.session_data.id === row.session_id ? row.session_data : null)
         .filter((item): item is StudySession => item !== null)
       const merged = mergePersonalSessions(local, remote)
-      await Promise.all(merged.map(item => saveRemoteSnapshot(session.user.id, repository, item).catch(() => {})))
+      await Promise.all(merged.map(item => repository.saveSession(item)))
+      const remoteById = new Map(remote.map(item => [item.id, item]))
+      await Promise.all(merged
+        .filter(item => !remoteById.has(item.id) || item.updatedAt > (remoteById.get(item.id)?.updatedAt ?? 0))
+        .map(item => saveRemoteSnapshot(item).catch(() => {})))
       return merged
     } catch {
       // Migration not yet applied or network unavailable: keep account-scoped
@@ -88,7 +91,7 @@ export const cloudSessionsRepository: SessionsRepository = {
     const repository = repositoryForUser(auth.user.id)
     await repository.saveSession(session)
     try {
-      await saveRemoteSnapshot(auth.user.id, repository, session)
+      await saveRemoteSnapshot(session)
     } catch {
       // Local account-scoped persistence remains available offline.
     }
