@@ -601,6 +601,11 @@ export const ar = {
   'sessions.phase2.room.boardUnavailable': 'تعذر تحميل السبورة المشتركة. تحقق من اتصالك وحاول مرة تانية.',
   'sessions.phase2.room.releaseSeat': 'إخلاء مقعد التحدث',
 
+  'common.plannedIn': 'مخطط له',
+  'community.empty': 'قسم المجتمع ده مخطط له ولسه مش متاح.',
+  'settings.planned': 'الإعداد ده مخطط له ولسه مش متاح.',
+  'settings.status.planned': 'مخطط له',
+
 } as const
 
 export type MessageKey = keyof typeof ar
