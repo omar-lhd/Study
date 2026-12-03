@@ -57,7 +57,7 @@ export function playNotificationTone(): void {
     const frequencies = tone === 'bell' ? [880, 1174] : tone === 'chime' ? [660, 990] : [520]
     const now = context.currentTime
     oscillator.type = tone === 'soft' ? 'sine' : 'triangle'
-    oscillator.frequency.setValueAtTime(frequencies[0], now)
+    oscillator.frequency.setValueAtTime(frequencies[0] ?? 520, now)
     if (frequencies[1]) oscillator.frequency.setValueAtTime(frequencies[1], now + 0.12)
     gain.gain.setValueAtTime(0.0001, now)
     gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, volume / 100 * 0.12), now + 0.025)

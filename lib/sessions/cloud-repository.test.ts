@@ -7,7 +7,7 @@ function session(id: string, updatedAt: number, title = id): StudySession {
   return {
     id, title, subject: '', description: '', durationMinutes: 25,
     visibility: 'private', mode: 'instant', scheduledFor: null,
-    status: 'completed', createdAt: 1, startedAt: 1, accumulatedMs: 1500000,
+    status: 'completed', createdAt: updatedAt, startedAt: 1, accumulatedMs: 1500000,
     runningSince: null, endedAt: updatedAt, goals: [], notes: '', updatedAt,
   }
 }
