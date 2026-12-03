@@ -1,5 +1,5 @@
 begin;
-select plan(8);
+select plan(9);
 
 select is((select count(*)::integer from pg_policies
  where schemaname='public' and tablename='study_session_notification_preferences'
@@ -47,6 +47,9 @@ select is((select count(*)::integer from pg_policies
  and with_check ilike '%select auth.uid%'
  and qual ilike '%private.is_present_session_participant%'),1,
  'whiteboard page updates preserve present-participant authorization');
+
+select ok((select provolatile='v' from pg_proc where oid='public.get_study_session_snapshot(uuid)'::regprocedure),
+ 'the wall-clock session snapshot is declared volatile');
 
 select * from finish();
 rollback;

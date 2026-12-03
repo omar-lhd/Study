@@ -347,4 +347,59 @@ for update to authenticated
 using(private.is_present_session_participant(session_id))
 with check(private.is_present_session_participant(session_id) and updated_by=(select auth.uid()));
 
+
+-- The snapshot reads clock_timestamp() for elapsed-time and presence values,
+-- so it must be VOLATILE rather than claiming statement-stable semantics.
+create or replace function public.get_study_session_snapshot(p_session_id uuid)
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path=''
+as $function$
+declare
+  v_user uuid:=auth.uid();
+  v_session public.study_sessions%rowtype;
+  v_seconds bigint;
+  v_pid uuid;
+  v_is_present boolean;
+  v_is_allowed boolean:=false;
+  v_now timestamptz:=clock_timestamp();
+begin
+  if v_user is null then raise exception 'AUTH_REQUIRED' using errcode='42501'; end if;
+  select * into v_session from public.study_sessions where id=p_session_id;
+  if not found then raise exception 'SESSION_NOT_FOUND' using errcode='P0002'; end if;
+
+  select p.id,p.attendance_state='present'
+  into v_pid,v_is_present
+  from public.study_session_participants p
+  where p.session_id=p_session_id and p.user_id=v_user;
+
+  if v_pid is not null then
+    v_is_allowed:=true;
+  elsif v_session.access_type='group' then
+    v_is_allowed:=exists(select 1 from public.group_members gm where gm.group_id=v_session.group_id and gm.user_id=v_user);
+  end if;
+
+  if not v_is_allowed then raise exception 'SESSION_NOT_FOUND_OR_FORBIDDEN' using errcode='42501'; end if;
+
+  v_seconds:=v_session.accumulated_study_seconds;
+  if v_session.status='active' and v_session.running_since is not null then
+    v_seconds:=v_seconds+greatest(0,floor(extract(epoch from(v_now-v_session.running_since)))::bigint);
+  end if;
+
+  return jsonb_build_object(
+    'id',v_session.id,'title',v_session.title,'subject',v_session.subject,'subject_color',v_session.subject_color,
+    'session_type',v_session.session_type,'status',v_session.status,'access_type',v_session.access_type,
+    'starts_at',v_session.starts_at,'started_at',v_session.started_at,'ended_at',v_session.ended_at,
+    'planned_duration_seconds',v_session.planned_duration_seconds,'accumulated_study_seconds',v_seconds,
+    'running_since',v_session.running_since,'server_now',v_now,'host_id',v_session.host_id,
+    'participant_id',v_pid,'is_present',coalesce(v_is_present,false),'allow_audio',v_session.allow_audio,
+    'speaker_seat_count',(select count(*) from public.study_session_speaker_seats where session_id=p_session_id),
+    'participant_count',(select count(*) from public.study_session_participants p where p.session_id=p_session_id and p.attendance_state='present'
+      and exists(select 1 from public.study_session_devices d where d.session_id=p_session_id and d.participant_id=p.id and d.connection_state='connected' and d.last_seen_at>v_now-interval '45 seconds'))
+  );
+end;
+$function$;
+
 notify pgrst,'reload schema';
