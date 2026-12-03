@@ -1,6 +1,6 @@
 begin;
 
-select plan(8);
+select plan(9);
 
 insert into auth.users (id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
 values
@@ -52,6 +52,12 @@ select is(
   'active',
   'acceptance persists the active bond state'
 );
+select is(
+  (select count(*)::integer from public.study_bond_members),
+  1,
+  'an authenticated member can read only their own membership row'
+);
+reset role;
 select is(
   (select count(*)::integer from public.study_bond_members where bond_id=(select id from public.study_bonds where member_low='10000000-0000-4000-8000-000000000001'::uuid and member_high='10000000-0000-4000-8000-000000000002'::uuid) and accepted_at is not null and left_at is null),
   2,

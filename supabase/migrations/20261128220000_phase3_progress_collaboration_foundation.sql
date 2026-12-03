@@ -633,8 +633,9 @@ drop policy if exists study_bonds_pair_read on public.study_bonds;
 create policy study_bonds_pair_read on public.study_bonds for select to authenticated
 using((select auth.uid())=member_low or (select auth.uid())=member_high);
 drop policy if exists study_bond_members_self_read on public.study_bond_members;
+-- Each account can read its own membership row only; the parent bond row is pair-visible.
 create policy study_bond_members_self_read on public.study_bond_members for select to authenticated
-using(user_id=(select auth.uid()) or private.is_study_bond_member(bond_id));
+using(user_id=(select auth.uid()));
 drop policy if exists study_bond_missions_member_read on public.study_bond_missions;
 create policy study_bond_missions_member_read on public.study_bond_missions for select to authenticated
 using(private.is_study_bond_member(bond_id));
