@@ -53,7 +53,7 @@ select is((select count(*)::integer from public.message_receipts
  where message_id=current_setting('test.message_id')::uuid and user_id=auth.uid()),1,
  'delivery acknowledgement never creates duplicate receipt rows');
 select lives_ok(
- $select public.mark_message_read(current_setting('test.message_id')::uuid)$,
+ $$select public.mark_message_read(current_setting('test.message_id')::uuid)$,
  'the recipient can persist a seen receipt'
 );
 select is(
@@ -83,7 +83,7 @@ select is((select count(*)::integer from public.messages),0,'an unrelated accoun
 select is(public.mark_messages_delivered(array[current_setting('test.message_id')::uuid]),0,
  'an unrelated account cannot acknowledge delivery for a private message');
 select throws_ok(
- $select public.mark_message_read(current_setting('test.message_id')::uuid)$,
+ $$select public.mark_message_read(current_setting('test.message_id')::uuid)$,
  'P0001','Message not found',
  'an unrelated account cannot mark another member message as read'
 );
@@ -93,7 +93,7 @@ select set_config('request.jwt.claims','{"sub":"40000000-0000-4000-8000-00000000
 select is(public.mark_messages_delivered(array[current_setting('test.message_id')::uuid]),0,
  'the sender cannot mark their own outgoing message as delivered');
 select lives_ok(
- $select public.publish_story(
+ $$select public.publish_story(
    '40000000-0000-4000-8000-000000000020'::uuid,
    'text','Only for my selected partner',null,'selected-members',
    array['40000000-0000-4000-8000-000000000002'::uuid]
