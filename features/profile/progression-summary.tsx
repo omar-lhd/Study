@@ -102,7 +102,7 @@ export function ProgressionSummary() {
         <div className="grid gap-4 md:grid-cols-2">
           <section className="space-y-2">
             <h3 className="text-sm font-semibold">{ar ? 'آخر نقاط مسجلة' : 'Recent recorded XP'}</h3>
-            {ledger.length ? <ul className="space-y-2">{ledger.map(item => <li key={item.id} className="flex items-start justify-between gap-3 rounded-lg border border-border px-3 py-2"><div className="min-w-0"><p className="truncate text-sm">{item.reason}</p><p className="text-xs text-muted-foreground">{item.category.replaceAll('_', ' ')}</p></div><span className="shrink-0 text-sm font-semibold text-primary" dir="ltr">+{item.points} XP</span></li>)}</ul> : <p className="rounded-lg border border-dashed border-border p-3 text-sm text-muted-foreground">{ar ? 'لم تُسجل نقاط بعد. لا توجد قواعد مكافآت مفعّلة حاليًا.' : 'No XP has been recorded. No reward rules are enabled yet.'}</p>}
+            {ledger.length ? <ul className="space-y-2">{ledger.map(item => <li key={item.id} className="flex items-start justify-between gap-3 rounded-lg border border-border px-3 py-2"><div className="min-w-0"><p className="truncate text-sm">{item.reason}</p><p className="text-xs text-muted-foreground">{item.category.replaceAll('_', ' ')}</p></div><span className="shrink-0 text-sm font-semibold text-primary" dir="ltr">+{item.points} XP</span></li>)}</ul> : <p className="rounded-lg border border-dashed border-border p-3 text-sm text-muted-foreground">{ar ? 'لم تُسجل نقاط بعد.' : 'No XP has been recorded yet.'}</p>}
           </section>
           <section className="space-y-2">
             <h3 className="text-sm font-semibold">{ar ? 'الإنجازات' : 'Achievements'}</h3>
@@ -117,7 +117,7 @@ export function ProgressionSummary() {
         </div>
         <div className="space-y-2">
           <h3 className="text-sm font-semibold">{ar ? 'قواعد التقدم' : 'Progression rules'}</h3>
-          <div className="flex flex-wrap gap-2">{rules.map(rule => <span key={rule.rule_key} className="rounded-full border border-border px-3 py-1.5 text-xs">{rule.category.replaceAll('_', ' ')} · {rule.enabled && rule.points ? (ar ? rule.points + ' نقطة' : rule.points + ' points') : (ar ? 'متوقفة' : 'Off')}</span>)}</div>
+          <div className="flex flex-wrap gap-2">{rules.map(rule => <span key={rule.rule_key} className="rounded-full border border-border px-3 py-1.5 text-xs">{rule.category.replaceAll('_', ' ')} · {rule.enabled ? (rule.points !== null && rule.points > 0 ? (ar ? rule.points + ' نقطة' : rule.points + ' points') : rule.eligibility?.track_streak === true ? (ar ? 'التتابع فقط' : 'Streak only') : (ar ? 'مفعّلة' : 'Enabled')) : (ar ? 'متوقفة' : 'Off')}</span>)}</div>
           <p className="text-xs text-muted-foreground">{ar ? 'المستويات والرتب والمكافآت لا تُعرض قبل اعتماد قواعدها؛ لن تُضاف قيم أو عتبات افتراضية.' : 'Levels, ranks and rewards stay hidden until their rules are approved; no default point values or thresholds are invented.'}</p>
         </div>
       </> : <EmptyState title={ar ? 'بيانات التقدم غير متاحة' : 'Progress summary unavailable'} action={<Button variant="outline" onClick={() => void refresh(true)}>{ar ? 'إعادة المحاولة' : 'Retry'}</Button>}/>}
