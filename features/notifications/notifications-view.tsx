@@ -10,7 +10,7 @@ import { PageHeader } from '@/components/ui/headers'
 import { EmptyState, ErrorState } from '@/components/ui/states'
 import { usePreferences, useT } from '@/components/providers/preferences-provider'
 import { cn } from '@/lib/utils'
-import { isFocusModeActive, playNotificationTone, shouldShowDesktopNotifications } from '@/lib/preferences/local-settings'
+import { isFocusModeActive, playNotificationTone, readLocalAppSettings, shouldShowDesktopNotifications, writeLocalAppSettings } from '@/lib/preferences/local-settings'
 import {
   getMySessionNotificationPreferences,listMyInAppNotifications,markMyNotificationRead,markAllMyNotificationsRead,subscribeMyNotificationsRealtime,
   saveMySessionNotificationPreferences,type InAppNotification,type SessionNotificationPreferences
@@ -95,6 +95,10 @@ export function NotificationsView(){
   if(typeof Notification==='undefined')return
   const result=await Notification.requestPermission()
   setPermission(result)
+  if(result==='granted'){
+   const current=readLocalAppSettings()
+   writeLocalAppSettings({...current,device:{...current.device,desktopNotifications:true}})
+  }
  }
  const openNotification=async(notification:InAppNotification)=>{
   if(!notification.read_at){
