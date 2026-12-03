@@ -46,7 +46,7 @@ select set_config('test.member_element',(select id::text from public.study_sessi
 select is((select count(*)::integer from public.study_session_whiteboard_elements where session_id=current_setting('test.session_id')::uuid),2,'both participants receive the persisted board elements');
 
 select lives_ok(
- $$$delete from public.study_session_whiteboard_elements where id=current_setting('test.host_element')::uuid$$,
+ $$delete from public.study_session_whiteboard_elements where id=current_setting('test.host_element')::uuid$$,
  'the member delete statement is accepted'
 );
 select is((select count(*)::integer from public.study_session_whiteboard_elements where id=current_setting('test.host_element')::uuid),1,'a member cannot delete another participant element');
