@@ -970,3 +970,20 @@ export function subscribeMyStudyBondsRealtime(onChange:()=>void) {
     socket=null
   }
 }
+
+
+/** Persist the host's next prayer times so the database scheduler can pause shared sessions without a live host browser. */
+export async function syncSharedSessionPrayerSchedule(
+  sessionId:string,
+  timezone:string,
+  entries:{name:'Fajr'|'Dhuhr'|'Asr'|'Maghrib'|'Isha';at:number}[]
+) {
+  return cloudRest<number>('rpc/set_study_session_prayer_schedule',{
+    method:'POST',
+    body:JSON.stringify({
+      p_session_id:sessionId,
+      p_timezone:timezone,
+      p_entries:entries.map(entry=>({prayer_name:entry.name,prayer_at:new Date(entry.at).toISOString()}))
+    })
+  })
+}

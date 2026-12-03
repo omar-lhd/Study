@@ -488,7 +488,7 @@ export function SessionRoom({id}:{id:string}){
   </div>:null}
   <div className={cn("fixed inset-x-3 bottom-24 top-24 z-[69] flex flex-col gap-2 overflow-y-auto",panelOpen&&panel==='prayer'?'':'hidden')}>
    <div className="flex shrink-0 justify-end"><button type="button" onClick={()=>setPanelOpen(false)} className="grid size-9 place-items-center rounded-full border border-white/10 bg-[#111333]" aria-label="Close prayer panel"><X className="size-4"/></button></div>
-   <PrayerTimesPanel allowAutoPause={userId===snapshot.host_id} sharedSession onPrayerReached={prayer=>{if(userId!==snapshot.host_id||snapshot.status!=='active')return;void setSharedStudySessionState(id,'pause').then(()=>refresh()).then(()=>toast.info(`تم إيقاف الجلسة المشتركة عند صلاة ${({Fajr:'الفجر',Dhuhr:'الظهر',Asr:'العصر',Maghrib:'المغرب',Isha:'العشاء'})[prayer]}`)).catch(error=>toast.error(error instanceof Error?error.message:'PRAYER_PAUSE_FAILED'))}} />
+   <PrayerTimesPanel sessionId={id} allowAutoPause={userId===snapshot.host_id} sharedSession />
   </div>
   {panelOpen&&panel==='board'?<SessionWhiteboard sessionId={id} userId={userId} onClose={()=>setPanelOpen(false)}/>:null}
   {unreadRequests.map(req=><Card key={req.id} className="fixed bottom-24 end-3 z-50 max-h-28 w-[min(90vw,24rem)] overflow-y-auto border-cyan-400/30 bg-[#111333] p-3"><p className="text-sm font-semibold">{t('sessions.phase2.room.seatRequestPending')}</p><div className="mt-2 flex gap-2"><Button onClick={()=>respondSeat(req,true)}>{t('sessions.phase2.room.accept')}</Button><Button variant="outline" onClick={()=>respondSeat(req,false)}>{t('sessions.phase2.room.reject')}</Button></div></Card>)}

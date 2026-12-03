@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input, Label, Select } from '@/components/ui/field'
 import { usePreferences } from '@/components/providers/preferences-provider'
+import { syncSharedSessionPrayerSchedule } from './use-sessions'
 
 type Coordinates = { latitude: number; longitude: number }
 type PrayerSettings = { city: string; country: string; method: number; school: number; coordinates: Coordinates | null; autoPausePersonal: boolean; autoPauseShared: boolean }
@@ -81,7 +82,7 @@ function countdown(milliseconds: number, ar: boolean) {
   return ar ? `${hours}س ${minutes}د ${seconds}ث` : `${hours}h ${minutes}m ${seconds}s`
 }
 
-export function PrayerTimesPanel({ onPrayerReached, allowAutoPause = true, sharedSession = false }: { onPrayerReached?: (prayer: PrayerName) => void; allowAutoPause?: boolean; sharedSession?: boolean }) {
+export function PrayerTimesPanel({ onPrayerReached, allowAutoPause = true, sharedSession = false, sessionId }: { onPrayerReached?: (prayer: PrayerName) => void; allowAutoPause?: boolean; sharedSession?: boolean; sessionId?: string }) {
   const { locale } = usePreferences()
   const ar = locale === 'ar'
   const [settings, setSettings] = useState<PrayerSettings>(DEFAULTS)
@@ -96,6 +97,8 @@ export function PrayerTimesPanel({ onPrayerReached, allowAutoPause = true, share
   const [error, setError] = useState('')
   const [now, setNow] = useState(() => Date.now())
   const triggeredRef = useRef(new Set<string>())
+  const syncedScheduleRef = useRef('')
+  const [scheduleSyncError, setScheduleSyncError] = useState('')
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -167,8 +170,7 @@ export function PrayerTimesPanel({ onPrayerReached, allowAutoPause = true, share
   }, [settings, timezone, ar])
 
   useEffect(() => {
-    const autoPauseEnabled = sharedSession ? settings.autoPauseShared : settings.autoPausePersonal
-    if (!allowAutoPause || !autoPauseEnabled || !onPrayerReached) return
+    if (sharedSession || !allowAutoPause || !settings.autoPausePersonal || !onPrayerReached) return
     for (const prayer of schedule) {
       const key = `${prayer.dateKey}:${prayer.name}`
       if (prayer.at <= now && prayer.at > now - 90_000 && !triggeredRef.current.has(key)) {
@@ -176,7 +178,25 @@ export function PrayerTimesPanel({ onPrayerReached, allowAutoPause = true, share
         onPrayerReached(prayer.name)
       }
     }
-  }, [allowAutoPause, now, onPrayerReached, schedule, settings.autoPausePersonal, settings.autoPauseShared, sharedSession])
+  }, [allowAutoPause, now, onPrayerReached, schedule, settings.autoPausePersonal, sharedSession])
+
+  useEffect(() => {
+    if (!sharedSession || !sessionId || !allowAutoPause || !settings.autoPauseShared || loading || error) return
+    const nowAtSync = Date.now()
+    const entries = schedule.filter(prayer => prayer.at > nowAtSync && prayer.at <= nowAtSync + 48 * 60 * 60 * 1000)
+    if (!entries.length) return
+    const signature = sessionId + ':' + timezone + ':' + JSON.stringify(entries.map(entry => [entry.name, entry.at]))
+    if (signature === syncedScheduleRef.current) return
+    syncedScheduleRef.current = signature
+    void syncSharedSessionPrayerSchedule(sessionId, timezone, entries)
+      .then(() => setScheduleSyncError(''))
+      .catch(() => {
+        syncedScheduleRef.current = ''
+        setScheduleSyncError(ar
+          ? 'تعذر حفظ مواقيت الصلاة على الخادم؛ لن يعمل الإيقاف المشترك عند انقطاع المضيف.'
+          : 'Could not save prayer times on the server; shared auto-pause will not survive a host disconnect.')
+      })
+  }, [allowAutoPause, ar, error, loading, schedule, sessionId, settings.autoPauseShared, sharedSession, timezone])
 
   const nextPrayer = useMemo(() => schedule.find(prayer => prayer.at > now) ?? null, [schedule, now])
   const todayKey = dateKeyInZone(new Date(now), timezone)
@@ -236,8 +256,16 @@ export function PrayerTimesPanel({ onPrayerReached, allowAutoPause = true, share
         <div><Label htmlFor="prayer-method">{ar ? 'طريقة الحساب' : 'Calculation method'}</Label><Select id="prayer-method" value={draftMethod} onChange={event => setDraftMethod(event.target.value)}><option value="5">{ar ? 'الهيئة المصرية العامة للمساحة' : 'Egyptian General Authority of Survey'}</option><option value="4">{ar ? 'أم القرى' : 'Umm Al-Qura'}</option><option value="3">{ar ? 'رابطة العالم الإسلامي' : 'Muslim World League'}</option><option value="2">{ar ? 'الجمعية الإسلامية لأمريكا الشمالية' : 'ISNA'}</option></Select></div>
         {settings.coordinates ? <p className="text-xs text-primary">{ar ? 'يتم استخدام موقع الجهاز المحفوظ.' : 'Saved device coordinates are currently in use.'}</p> : null}
         <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" onClick={useDeviceLocation}><MapPin />{ar ? 'استخدم موقعي' : 'Use my location'}</Button>{settings.coordinates ? <Button size="sm" variant="ghost" onClick={clearDeviceLocation}>{ar ? 'استخدم المدينة المكتوبة' : 'Use manual city'}</Button> : null}<Button size="sm" onClick={() => void saveLocation()} disabled={saving}><Save />{ar ? 'حفظ' : 'Save'}</Button></div>
-        {allowAutoPause ? <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={sharedSession ? settings.autoPauseShared : settings.autoPausePersonal} onChange={event => saveSettings({ ...settings, [sharedSession ? 'autoPauseShared' : 'autoPausePersonal']: event.target.checked })} />{ar ? 'إيقاف الجلسة تلقائيًا عند دخول وقت الصلاة' : 'Automatically pause the session at prayer time'}</label> : null}
-        <p className="text-xs text-muted-foreground">{ar ? (sharedSession ? 'في الجلسات المشتركة، جهاز المضيف هو الذي يراقب الموعد؛ وعند الإيقاف يتوقف مؤقت الجلسة لدى الجميع. يجب أن يظل جهاز المضيف داخل الجلسة. قد تختلف الحسابات دقائق عن توقيت المسجد المحلي.' : 'يعمل الإيقاف التلقائي على الجهاز الذي يظل مفتوحًا داخل الجلسة. قد تختلف الحسابات دقائق عن توقيت المسجد المحلي.') : (sharedSession ? 'For shared sessions, the host device monitors the time and pauses the shared timer for everyone. The host must stay in the room. Calculated times may differ slightly from your local mosque.' : 'Auto-pause runs on this device while the session stays open. Calculated times may differ slightly from your local mosque.')}</p>
+        {allowAutoPause ? <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={sharedSession ? settings.autoPauseShared : settings.autoPausePersonal} onChange={event => {
+          const enabled = event.target.checked
+          saveSettings({ ...settings, [sharedSession ? 'autoPauseShared' : 'autoPausePersonal']: enabled })
+          if (sharedSession && sessionId && !enabled) {
+            syncedScheduleRef.current = ''
+            void syncSharedSessionPrayerSchedule(sessionId, timezone, []).then(() => setScheduleSyncError('')).catch(() => setScheduleSyncError(ar ? 'تعذر تحديث جدول الصلاة على الخادم.' : 'Could not update the server prayer schedule.'))
+          }
+        }} />{ar ? 'إيقاف الجلسة تلقائيًا عند دخول وقت الصلاة' : 'Automatically pause the session at prayer time'}</label> : null}
+        {scheduleSyncError ? <p role="alert" className="text-xs text-danger">{scheduleSyncError}</p> : null}
+        <p className="text-xs text-muted-foreground">{ar ? (sharedSession ? 'يرسل المضيف مواقيت الـ48 ساعة القادمة إلى الخادم. ينفّذ الخادم الإيقاف للجميع حتى إذا انقطع اتصال المضيف. افتح اللوحة دوريًا لتحديث الجدول؛ وقد تختلف الحسابات دقائق عن توقيت المسجد المحلي.' : 'يعمل الإيقاف التلقائي الشخصي على هذا الجهاز ما دامت الجلسة مفتوحة. قد تختلف الحسابات دقائق عن توقيت المسجد المحلي.') : (sharedSession ? 'The host publishes the next 48 hours of prayer times to the server. The server pauses the shared timer for everyone even if the host disconnects. Reopen this panel periodically to refresh the schedule; calculated times may differ slightly from your local mosque.' : 'Personal auto-pause runs on this device while the session stays open. Calculated times may differ slightly from your local mosque.')}</p>
       </div>
     </details>
   </Card>
