@@ -408,7 +408,6 @@ begin
     elsif v_status in ('completed','canceled') then
       new.server_completed_at:=v_now;
     end if;
-    new.updated_at:=v_now;
     if v_status not in ('completed','canceled') then
       new.session_data:=jsonb_set(new.session_data,'{accumulatedMs}','0'::jsonb,true);
       new.session_data:=jsonb_set(new.session_data,'{startedAt}',coalesce(to_jsonb((extract(epoch from new.server_started_at)*1000)::bigint),'null'::jsonb),true);
@@ -472,8 +471,6 @@ begin
   else
     new.session_data:=old.session_data;
   end if;
-  new.updated_at:=v_now;
-
   if v_delta_minutes>0 or (old.server_status in ('active','paused') and v_status='completed') then
     v_event_id:=gen_random_uuid();
     insert into public.progression_event_outbox(user_id,source_event_type,source_event_id,payload)
