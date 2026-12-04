@@ -68,7 +68,7 @@ values
  ('session_goal_met', 'individual_study', false, null, '{"daily_max":3,"minimum_credited_minutes":15}'::jsonb),
  ('quality_session', 'individual_study', false, null, '{"minimum_credited_minutes":40,"daily_max":2,"weekly_max":6}'::jsonb),
  ('streak_cycle_completed', 'individual_study', false, null, '{"cycle_hours":48,"minimum_focus_minutes":20}'::jsonb),
- ('achievement_awarded', 'individual_study', false, null, '{"one_time":true}'::jsonb)
+ ('achievement_awarded', 'individual_study', true, null, '{"one_time":true}'::jsonb)
 on conflict (rule_key) do nothing;
 
 -- The server, not the browser, owns completion timestamps. Reopening and
@@ -80,6 +80,7 @@ set search_path = ''
 as $function$
 begin
   if tg_op = 'INSERT' then
+    new.created_at := coalesce(new.created_at, now());
     if new.status = 'completed' then
       new.completed_at := now();
     else
@@ -87,6 +88,10 @@ begin
     end if;
     return new;
   end if;
+
+  new.id := old.id;
+  new.user_id := old.user_id;
+  new.created_at := old.created_at;
 
   if old.status = 'completed' and new.status = 'completed' then
     new.completed_at := old.completed_at;
@@ -132,7 +137,7 @@ declare
   v_elapsed numeric;
   v_ledger_id uuid;
 begin
-  if new.status <> 'completed' or new.item_type not in ('task','homework') then
+  if tg_op <> 'UPDATE' or new.status <> 'completed' or new.item_type not in ('task','homework') then
     return new;
   end if;
   if tg_op = 'UPDATE' and old.status = 'completed' then
@@ -243,7 +248,7 @@ $function$;
 
 drop trigger if exists academic_planner_items_award_xp on public.academic_planner_items;
 create trigger academic_planner_items_award_xp
-after insert or update of status
+after update of status
 on public.academic_planner_items
 for each row execute function private.award_planner_task_xp();
 revoke all on function private.award_planner_task_xp() from public, anon, authenticated;
