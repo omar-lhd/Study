@@ -484,6 +484,14 @@ begin
     begin v_duration:=coalesce((new.session_data->>'durationMinutes')::integer,60)*60;
     exception when others then raise exception 'PERSONAL_SESSION_DURATION_INVALID' using errcode='22023'; end;
     if v_duration not between 60 and 28800 then raise exception 'PERSONAL_SESSION_DURATION_INVALID' using errcode='22023'; end if;
+    if v_status='active' then
+      perform 1 from public.profiles where id=new.user_id for update;
+      if exists(select 1 from public.personal_study_sessions p where p.user_id=new.user_id and p.server_status='active' and p.session_id<>new.session_id)
+         or exists(select 1 from public.study_session_participants p join public.study_sessions ss on ss.id=p.session_id
+           where p.user_id=new.user_id and p.attendance_state='present' and ss.status='active') then
+        raise exception 'FOCUS_SESSION_ALREADY_ACTIVE' using errcode='55000';
+      end if;
+    end if;
     new.server_duration_seconds:=v_duration;
     new.server_accumulated_seconds:=0;
     new.server_started_at:=null;
@@ -623,15 +631,18 @@ language plpgsql
 security definer
 set search_path=''
 as $function$
+declare
+  v_user_id uuid;
 begin
-  if new.status='active' and old.status is distinct from new.status
-     and exists(
-       select 1 from public.study_session_participants p
-       join public.personal_study_sessions ps on ps.user_id=p.user_id
-       where p.session_id=new.id and p.attendance_state='present'
-         and ps.server_status='active'
-     ) then
-    raise exception 'FOCUS_SESSION_ALREADY_ACTIVE' using errcode='55000';
+  if new.status='active' and old.status is distinct from new.status then
+    for v_user_id in select p.user_id from public.study_session_participants p
+      where p.session_id=new.id and p.attendance_state='present' loop
+      perform 1 from public.profiles where id=v_user_id for update;
+      if exists(select 1 from public.personal_study_sessions ps
+        where ps.user_id=v_user_id and ps.server_status='active') then
+        raise exception 'FOCUS_SESSION_ALREADY_ACTIVE' using errcode='55000';
+      end if;
+    end loop;
   end if;
   return new;
 end;
