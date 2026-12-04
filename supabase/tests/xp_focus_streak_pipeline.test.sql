@@ -12,7 +12,7 @@ values('72000000-0000-4000-8000-000000000010','XP focus test','72000000-0000-400
 insert into public.study_sessions(id,group_id,created_by,host_id,title,session_type,status,access_type,planned_duration_seconds,started_at,running_since,accumulated_study_seconds)
 values
  ('72000000-0000-4000-8000-000000000020','72000000-0000-4000-8000-000000000010','72000000-0000-4000-8000-000000000001','72000000-0000-4000-8000-000000000001','Quality focus','group','active','group',2700,now()-interval '50 minutes',now()-interval '50 minutes',0),
- ('72000000-0000-4000-8000-000000000021','72000000-0000-4000-8000-000000000001','72000000-0000-4000-8000-000000000002','72000000-0000-4000-8000-000000000002','Short focus','group','active','group',1140,now()-interval '25 minutes',now()-interval '25 minutes',0);
+ ('72000000-0000-4000-8000-000000000021','72000000-0000-4000-8000-000000000010','72000000-0000-4000-8000-000000000002','72000000-0000-4000-8000-000000000002','Short focus','group','active','group',1140,now()-interval '25 minutes',now()-interval '25 minutes',0);
 
 insert into public.study_session_participants(id,session_id,user_id,participant_role,attendance_state)
 values
