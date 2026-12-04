@@ -150,7 +150,15 @@ export function AppAuthGate({ children }: { children: ReactNode }) {
       } else if (/expired|invalid.*token|token.*invalid|otp/i.test(message) && otpSent) {
         setError(ar ? 'رمز التحقق غير صحيح أو انتهت صلاحيته. راجعه أو اطلب رمزًا جديدًا.' : 'The verification code is invalid or expired. Check it or request a new code.')
       } else {
-        setError(ar ? 'تعذر إكمال العملية. تحقق من البريد والاتصال ثم حاول مجددًا.' : 'Could not complete the request. Check your email and connection, then try again.')
+        // Preserve the actual Supabase/network failure so signup problems are diagnosable.
+        const safeMessage = message
+          .replace(/https?:\\/\\/\\S+/g, '')
+          .replace(/[\\r\\n]+/g, ' ')
+          .trim()
+          .slice(0, 220)
+        setError(safeMessage || (ar
+          ? 'تعذر إكمال العملية. تحقق من إعدادات التسجيل واتصال الإنترنت ثم حاول مجددًا.'
+          : 'Could not complete the request. Check signup configuration and your connection, then try again.'))
       }
     } finally {
       setBusy(false)
