@@ -23,7 +23,7 @@ function allowedOrigin(origin: string | null) {
     const isStudyPreview = host.endsWith(".vercel.app") && host.startsWith("study-");
     // Permit this Nafas project's preview URLs only; do not allow arbitrary
     // Vercel-hosted origins to call the privileged signup function.
-    const isNafasPreview = /^nafas-[a-z0-9-]+-omar-947f\\.vercel\\.app$/.test(host);
+    const isNafasPreview = /^nafas-[a-z0-9-]+-omar-947f\.vercel\.app$/.test(host);
     const isNafasProjectDomain = host === "nafas-five-gray.vercel.app";
     return url.protocol === "https:" && (isStudyPreview || isNafasPreview || isNafasProjectDomain || host === "study.vercel.app")
       || url.protocol === "http:" && (host === "localhost" || host === "127.0.0.1");
