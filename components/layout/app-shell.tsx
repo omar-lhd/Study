@@ -28,7 +28,7 @@ export async function AppShell({ children }: { children: ReactNode }) {
         <div className="flex justify-center lg:hidden">
           <BrandMark />
         </div>
-        <div className="px-1"><XpNavIndicator /></div>
+        <div className="px-1"><div className="lg:hidden"><XpNavIndicator compact /></div><div className="hidden lg:block"><XpNavIndicator /></div></div>
         <nav aria-label={t('nav.primary')} className="flex flex-1 flex-col gap-1">
           {PRIMARY_NAV.map((item) => (
             <NavLink key={item.href} href={item.href} variant="sidebar" />
