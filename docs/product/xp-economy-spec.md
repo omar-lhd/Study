@@ -2,8 +2,8 @@
 
 **Version:** 2.0 — evidence-based design candidate  
 **Date:** 2026-12-04  
-**Status:** Design complete for review; not implemented  
-**Repository inspected:** `omar-lhd/Study`, `main` at `4b065c3ff97fb0fcc037df23f3d5a3c61df1e54a`  
+**Status:** Implemented on `feature/xp-economy-implementation`; awaiting review and hosted migration reconciliation  
+**Repository inspected:** `omar-lhd/Study`, base `main` at `4b065c3ff97fb0fcc037df23f3d5a3c61df1e54a`; implementation branch `feature/xp-economy-implementation`  
 **Supabase inspected:** `private-study-community`, ref `qoujujwecszmwcabevmv`, `eu-central-1`, PostgreSQL 17  
 **Safety:** All Supabase inspection was read-only. No database, repository source, production setting, or deployment was changed.
 
@@ -614,3 +614,47 @@ python xp_sim.py
 ```
 
 The simulation writes `xp_simulation_results.json` in the current working directory. The fixed random seeds make the reported synthetic results reproducible.
+
+## 20. Implementation record — 2026-12-04
+
+The v1 design has now been implemented on the isolated branch `feature/xp-economy-implementation`. The implementation is not merged and no hosted Supabase migration has been applied.
+
+### Implemented in the branch
+
+- Planner task effort estimates (1–600 minutes) and server-owned creation/completion timestamps.
+- Server-side task XP with quick-task limits, estimated-effort bands, dwell validation, task tapering, a 40 XP daily task cap, and the shared 180 XP recurring daily cap.
+- Server-authoritative personal-session state transitions. XP time is derived from server start/pause/resume/complete timestamps; client-supplied timer totals are overwritten.
+- Group-session focus time derived from server-owned active timer intervals intersected with participant-presence intervals. Paused and absent time is excluded.
+- Personal/group focus-session overlap checks to prevent double-counting across those modes.
+- Focus XP tapering and the 300-minute daily credited-focus ceiling.
+- Declared session-goal bonuses and quality-session bonuses with daily/weekly limits.
+- Anchored 48-hour streak cycles, requiring at least 20 verified focus minutes per cycle. Cycles close through a scheduled server worker; individual sessions do not increment streaks directly.
+- One-time task, focus-hour, quality-session, group-session, and streak achievements.
+- Level/rank calculation, level progress display, XP history/achievement summary, and a persistent navigation level indicator.
+- Idempotent progression outbox processing and server-side reward calculations.
+
+### Code integration points
+
+- `supabase/migrations/20261204103000_xp_economy_v1.sql`
+- `supabase/migrations/20261204120000_xp_focus_streak_sessions.sql`
+- `lib/planner/service.ts`
+- `features/planner/planner-workspace.tsx`
+- `features/profile/progression-summary.tsx`
+- `features/profile/xp-nav-indicator.tsx`
+- `components/layout/app-shell.tsx`
+
+### Verification and deployment state
+
+- GitHub Actions `check` job passed.
+- Disposable local Supabase migration/test job passed with 266 pgTAP assertions across 20 SQL test files before the final added achievement assertions; the latest branch run must pass again after those additions.
+- Simulation unit tests are included under `docs/product/test_xp_sim.py`.
+- The connected hosted Supabase project was inspected read-only and had 45 applied migrations at inspection time. The implementation branch adds two migrations; do not apply them to the hosted project until the pre-existing migration gap is reconciled and a non-production deployment is approved.
+- No production database, repository `main`, deployment, or user data has been changed.
+
+### Remaining acceptance work
+
+- Re-run CI after the latest test additions and inspect the complete result.
+- Review the existing hosted migration gap before any deployment. The hosted database is not assumed to match the repository.
+- Perform real Android/tablet acceptance for personal timer transitions, shared-session active intervals, Realtime refresh, and the XP UI.
+- Challenge-completion and peer-help XP remain intentionally disabled until their events can be validated without rewarding arbitrary messages or unverified claims.
+- Cosmetic reward claims are not part of this v1 implementation; lifetime XP and rank progression remain non-spendable.
