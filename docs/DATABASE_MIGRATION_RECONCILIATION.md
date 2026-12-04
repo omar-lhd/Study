@@ -61,3 +61,12 @@ GitHub CI on commit `604dba509a559874ec7c1dc74b53d65d6e71063b` passed TypeScript
 - No production deployment.
 - No database reset, table recreation, destructive data migration, or service-role exposure.
 - No user account was created or impersonated for acceptance testing.
+
+
+## Preview signup origin blocker
+
+The live `instant-password-signup` Edge Function is still version 1. Its deployed origin allowlist accepts `study-*.vercel.app` and `study.vercel.app`, but not the Nafas project's `nafas-*.vercel.app` preview host. The Nafas password-signup client calls this function, so browser requests from the new Nafas Preview are rejected with `Origin not allowed` before account creation.
+
+A corrected source copy is tracked at `supabase/functions/instant-password-signup/index.ts` on the XP branch. It adds a narrow allowlist for this project's `nafas-*-omar-947f.vercel.app` host pattern and `nafas-five-gray.vercel.app`; it does not expose the service-role key to the browser. The live Edge Function was not replaced: the available deployment action rejected the privileged admin-function deployment at its safety gate. Therefore password signup from Nafas Preview remains unverified and should be treated as blocked until the corrected Edge Function is deployed through an authorized Supabase deployment path.
+
+Existing password sign-in and OTP flows are separate code paths. No account was created or used for acceptance testing.
