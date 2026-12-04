@@ -1,5 +1,5 @@
 begin;
-select plan(4);
+select plan(7);
 
 insert into auth.users (id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
 values
@@ -18,6 +18,27 @@ select ok(
  ),
  'an authenticated user can persist their own personal session'
 );
+select ok(
+ (select server_status='active' and server_running_since is not null and server_duration_seconds=3600
+  from public.personal_study_sessions where session_id='51000000-0000-4000-8000-000000000010'),
+ 'the server initializes a trusted active timer and a bounded one-hour duration'
+);
+
+select ok(
+ public.save_personal_study_session(
+  '51000000-0000-4000-8000-000000000010',
+  '{"id":"51000000-0000-4000-8000-000000000010","title":"Focus","status":"paused","durationMinutes":60,"accumulatedMs":3600000}'::jsonb,
+  now()+interval '1 second'
+ ),
+ 'an active personal session can be paused through the existing sync RPC'
+);
+select ok(
+ (select server_status='paused' and server_accumulated_seconds<=60
+    and (session_data->>'accumulatedMs')::bigint<=60000
+  from public.personal_study_sessions where session_id='51000000-0000-4000-8000-000000000010'),
+ 'client-supplied timer totals are replaced by server-measured elapsed time'
+);
+
 select ok(
  not public.save_personal_study_session(
   '51000000-0000-4000-8000-000000000010',
