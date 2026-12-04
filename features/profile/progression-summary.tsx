@@ -84,7 +84,7 @@ export function ProgressionSummary() {
   const descriptionFor = (definition: AchievementDefinition) => definition.description[ar ? 'ar' : 'en'] || definition.description.en || ''
 
   return (
-    <Card variant="panel" className="space-y-4">
+    <Card id="progression" variant="panel" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold">{ar ? 'تقدم المذاكرة' : 'Study progress'}</h2>
