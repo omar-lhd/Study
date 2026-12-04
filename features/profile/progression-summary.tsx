@@ -129,7 +129,30 @@ export function ProgressionSummary() {
         </div>
         <div className="space-y-2">
           <h3 className="text-sm font-semibold">{ar ? 'قواعد التقدم' : 'Progression rules'}</h3>
-          <div className="flex flex-wrap gap-2">{rules.map(rule => <span key={rule.rule_key} className="rounded-full border border-border px-3 py-1.5 text-xs">{rule.category.replaceAll('_', ' ')} · {rule.enabled ? (rule.points !== null && rule.points > 0 ? (ar ? rule.points + ' نقطة' : rule.points + ' points') : rule.eligibility?.track_streak === true ? (ar ? 'التتابع فقط' : 'Streak only') : (ar ? 'مفعّلة' : 'Enabled')) : (ar ? 'متوقفة' : 'Off')}</span>)}</div>
+          <div className="grid gap-2 sm:grid-cols-2">{rules.map(rule => {
+            const ruleLabels: Record<string, { ar: string; en: string }> = {
+              achievement_awarded: { ar: 'مكافأة الإنجاز', en: 'Achievement reward' },
+              focus_credit: { ar: 'وقت التركيز الموثق', en: 'Verified focus time' },
+              group_participation: { ar: 'المشاركة الجماعية', en: 'Group participation' },
+              helping: { ar: 'مساعدة الآخرين', en: 'Helping others' },
+              individual_study: { ar: 'المذاكرة الفردية', en: 'Individual study' },
+              quality_session: { ar: 'جلسة مذاكرة عالية الجودة', en: 'Quality study session' },
+              session_goal_met: { ar: 'تحقيق هدف الجلسة', en: 'Session goal reached' },
+              shared_study: { ar: 'المذاكرة المشتركة', en: 'Shared study' },
+              streak_cycle_completed: { ar: 'إكمال دورة الاستمرارية', en: 'Streak cycle completed' },
+              task_completed: { ar: 'إكمال مهمة', en: 'Task completed' },
+            }
+            const label = ruleLabels[rule.rule_key] ?? { ar: rule.rule_key, en: rule.rule_key }
+            const status = !rule.enabled
+              ? (ar ? 'متوقفة' : 'Disabled')
+              : rule.points !== null
+                ? (ar ? `${rule.points} نقطة` : `${rule.points} XP`)
+                : (ar ? 'مفعّلة · النقاط غير محددة هنا' : 'Enabled · points not set here')
+            return <div key={rule.rule_key} className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2 text-xs">
+              <span className="font-medium">{label[ar ? 'ar' : 'en']}</span>
+              <span className={rule.enabled ? 'text-emerald-600' : 'text-muted-foreground'}>{status}</span>
+            </div>
+          })}</div>
           <p className="text-xs text-muted-foreground">{ar ? 'المستويات والرتب والمكافآت لا تُعرض قبل اعتماد قواعدها؛ لن تُضاف قيم أو عتبات افتراضية.' : 'Levels, ranks and rewards stay hidden until their rules are approved; no default point values or thresholds are invented.'}</p>
         </div>
       </> : <EmptyState title={ar ? 'بيانات التقدم غير متاحة' : 'Progress summary unavailable'} action={<Button variant="outline" onClick={() => void refresh(true)}>{ar ? 'إعادة المحاولة' : 'Retry'}</Button>}/>}
