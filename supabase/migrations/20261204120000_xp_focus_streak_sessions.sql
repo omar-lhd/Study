@@ -151,7 +151,6 @@ declare
   v_next bigint;
   v_points integer;
   v_closed integer:=0;
-  v_next_id uuid;
 begin
   select * into v_rule from public.progression_rule_configs where rule_key='streak_cycle_completed';
   loop
