@@ -94,6 +94,7 @@ declare
   v_points integer;
   v_id uuid;
   v_shared_session_id uuid;
+  v_category text:='individual_study';
 begin
   if p_user_id is null or p_source_event_type is null or p_source_event_id is null
      or p_credited_minutes is null or p_credited_minutes<=0 then return 0; end if;
@@ -120,6 +121,7 @@ begin
   v_points:=least(v_points,greatest(0,180-v_counter.recurring_xp));
   if p_session_id is not null and exists(select 1 from public.study_sessions where id=p_session_id) then
     v_shared_session_id:=p_session_id;
+    v_category:='shared_study';
   end if;
 
   if v_points>0 then
@@ -127,7 +129,7 @@ begin
       user_id,points,category,source_event_type,source_event_id,session_id,
       reason,rule_key,rule_version,occurred_at
     ) values (
-      p_user_id,v_points,'individual_study',p_source_event_type,p_source_event_id,v_shared_session_id,
+      p_user_id,v_points,v_category,p_source_event_type,p_source_event_id,v_shared_session_id,
       'Focused study time','focus_credit',v_rule.version,coalesce(p_occurred_at,now())
     ) on conflict(user_id,source_event_type,source_event_id) do nothing returning id into v_id;
   end if;
@@ -289,9 +291,13 @@ declare
   v_points integer;
   v_id uuid;
   v_shared_session_id uuid;
+  v_category text:='individual_study';
 begin
   if p_user_id is null or p_session_id is null or p_actual_minutes is null or p_target_minutes is null then return; end if;
-  if exists(select 1 from public.study_sessions where id=p_session_id) then v_shared_session_id:=p_session_id; end if;
+  if exists(select 1 from public.study_sessions where id=p_session_id) then
+    v_shared_session_id:=p_session_id;
+    v_category:='shared_study';
+  end if;
   select case when exists(select 1 from pg_timezone_names where name=s.timezone) then s.timezone else 'UTC' end
   into v_timezone from public.member_streaks s where s.user_id=p_user_id;
   v_timezone:=coalesce(v_timezone,'UTC');
@@ -311,7 +317,7 @@ begin
     v_points:=least(v_points,greatest(0,180-v_counter.recurring_xp));
     if v_points>0 then
       insert into public.xp_ledger(user_id,points,category,source_event_type,source_event_id,session_id,reason,rule_key,rule_version,occurred_at)
-      values(p_user_id,v_points,'individual_study','session.goal.met',p_session_id,v_shared_session_id,
+      values(p_user_id,v_points,v_category,'session.goal.met',p_session_id,v_shared_session_id,
         'Met declared study session goal','session_goal_met',v_goal_rule.version,coalesce(p_occurred_at,now()))
       on conflict(user_id,source_event_type,source_event_id) do nothing returning id into v_id;
       if v_id is not null then
@@ -335,7 +341,7 @@ begin
       v_id:=null;
       if v_points>0 then
         insert into public.xp_ledger(user_id,points,category,source_event_type,source_event_id,session_id,reason,rule_key,rule_version,occurred_at)
-        values(p_user_id,v_points,'individual_study','session.quality',p_session_id,v_shared_session_id,
+        values(p_user_id,v_points,v_category,'session.quality',p_session_id,v_shared_session_id,
           'Completed a quality study session','quality_session',v_quality_rule.version,coalesce(p_occurred_at,now()))
         on conflict(user_id,source_event_type,source_event_id) do nothing returning id into v_id;
         if v_id is not null then
