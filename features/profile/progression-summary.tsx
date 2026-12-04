@@ -24,6 +24,12 @@ type Summary = {
   next_deadline_at: string | null
   cycle_hours: 48
   achievements_count: number
+  level: number
+  rank: string
+  xp_into_level: number
+  xp_for_next_level: number
+  level_progress_percent: number
+  summit_stars: number
 }
 type AchievementDefinition = {
   id: string
@@ -89,12 +95,18 @@ export function ProgressionSummary() {
         </Button>
       </div>
       {loading ? <LoadingState label={ar ? 'جاري تحميل تقدمك…' : 'Loading your progress…'}/> : error ? <ErrorState title={error} action={<Button variant="outline" onClick={() => void refresh(true)}>{ar ? 'إعادة المحاولة' : 'Retry'}</Button>}/> : summary ? <>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
           <Metric icon={<Sparkles className="size-4"/>} label={ar ? 'إجمالي XP' : 'Total XP'} value={summary.xp_total.toLocaleString(ar ? 'ar-EG' : 'en-US')}/>
           <Metric icon={<Flame className="size-4"/>} label={ar ? 'التتابع الحالي' : 'Current streak'} value={summary.current_streak.toLocaleString(ar ? 'ar-EG' : 'en-US')}/>
           <Metric icon={<TrendingUp className="size-4"/>} label={ar ? 'أفضل تتابع' : 'Longest streak'} value={summary.longest_streak.toLocaleString(ar ? 'ar-EG' : 'en-US')}/>
           <Metric icon={<Award className="size-4"/>} label={ar ? 'الإنجازات' : 'Achievements'} value={summary.achievements_count.toLocaleString(ar ? 'ar-EG' : 'en-US')}/>
+          <Metric icon={<TrendingUp className="size-4"/>} label={ar ? 'المستوى' : 'Level'} value={summary.level.toLocaleString(ar ? 'ar-EG' : 'en-US')}/>
         </div>
+        <section className="rounded-xl border border-border bg-card/60 p-3 space-y-2">
+          <div className="flex items-center justify-between gap-3 text-sm"><span className="font-semibold">{ar ? 'رتبتك' : 'Your rank'}: {rankLabel(summary.rank, ar)}</span><span className="text-muted-foreground tabular-nums">{summary.summit_stars > 0 ? (ar ? `نجوم القمة ${summary.summit_stars}` : `Summit Stars ${summary.summit_stars}`) : `${summary.xp_into_level.toLocaleString(ar ? 'ar-EG' : 'en-US')} / ${summary.xp_for_next_level.toLocaleString(ar ? 'ar-EG' : 'en-US')} XP`}</span></div>
+          <div className="h-2.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={ar ? 'التقدم للمستوى التالي' : 'Progress to next level'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={summary.level_progress_percent}><div className="h-full rounded-full bg-primary transition-[width]" style={{width: `${Math.max(0, Math.min(100, summary.level_progress_percent))}%`}} /></div>
+          <p className="text-xs text-muted-foreground">{ar ? 'التقدم يعتمد على نقاط XP الدائمة، ولا تُخصم النقاط عند تفويت دورة مذاكرة.' : 'Progress uses lifetime XP. Missing a study cycle never removes earned points.'}</p>
+        </section>
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/15 bg-primary/5 p-3 text-sm">
           <span className="inline-flex items-center gap-2 font-medium"><Clock3 className="size-4 text-primary"/>{ar ? 'دورة التتابع 48 ساعة' : '48-hour streak cycle'}</span>
           <span className="text-xs text-muted-foreground">{summary.next_deadline_at ? (ar ? 'الموعد التالي: ' : 'Next deadline: ') + new Intl.DateTimeFormat(ar ? 'ar-EG' : 'en-US', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(summary.next_deadline_at)) : (ar ? 'لا يوجد موعد نشط حتى الآن' : 'No active streak deadline yet')}</span>
@@ -123,6 +135,12 @@ export function ProgressionSummary() {
       </> : <EmptyState title={ar ? 'بيانات التقدم غير متاحة' : 'Progress summary unavailable'} action={<Button variant="outline" onClick={() => void refresh(true)}>{ar ? 'إعادة المحاولة' : 'Retry'}</Button>}/>}
     </Card>
   )
+}
+
+function rankLabel(rank: string, ar: boolean) {
+  if (!ar) return rank
+  const labels: Record<string,string> = { Spark: 'شرارة', Rhythm: 'إيقاع', Focus: 'تركيز', Flow: 'انسياب', Depth: 'عمق', Mastery: 'إتقان', Summit: 'قمة' }
+  return labels[rank] ?? rank
 }
 
 function Metric({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
