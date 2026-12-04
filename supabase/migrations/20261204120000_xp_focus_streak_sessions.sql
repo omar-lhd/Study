@@ -192,6 +192,7 @@ begin
       insert into public.member_streak_cycles(user_id,cycle_index,window_started_at,window_ends_at)
       values(v_cycle.user_id,v_cycle.cycle_index+1,v_cycle.window_ends_at,v_cycle.window_ends_at+interval '48 hours')
       on conflict(user_id,cycle_index) do nothing;
+      perform private.evaluate_progression_achievements(v_cycle.user_id);
     else
       update public.member_streak_cycles set closed_at=now(),points_awarded=0
       where id=v_cycle.id and closed_at is null;
@@ -260,6 +261,7 @@ begin
 
   if v_focus_enabled or v_streak_enabled then
     perform private.award_focus_credit(p_user_id,p_source_event_type,p_source_event_id,p_credited_minutes,v_at,p_session_id);
+    perform private.evaluate_progression_achievements(p_user_id);
   end if;
 end;
 $function$;
@@ -337,6 +339,7 @@ begin
           where user_id=p_user_id and study_day=v_day;
           update public.progression_weekly_counters set quality_sessions=quality_sessions+1,updated_at=now()
           where user_id=p_user_id and week_start=v_week;
+          perform private.evaluate_progression_achievements(p_user_id);
         end if;
       end if;
     end if;
@@ -344,6 +347,90 @@ begin
 end;
 $function$;
 revoke all on function private.award_session_completion_bonuses(uuid,uuid,integer,integer,timestamptz) from public,anon,authenticated;
+
+-- Expand one-time achievements to meaningful focus, quality, streak and group milestones.
+insert into public.achievement_definitions(achievement_key,title,description,eligibility,enabled)
+values
+ ('focus_10h','{"en":"Focused Starter","ar":"بداية مركزة"}'::jsonb,'{"en":"Accumulate 10 verified focus hours.","ar":"اجمع 10 ساعات تركيز موثقة."}'::jsonb,'{"metric":"focus_minutes_total","threshold":600,"xp":25}'::jsonb,true),
+ ('focus_50h','{"en":"Deep Focus","ar":"تركيز عميق"}'::jsonb,'{"en":"Accumulate 50 verified focus hours.","ar":"اجمع 50 ساعة تركيز موثقة."}'::jsonb,'{"metric":"focus_minutes_total","threshold":3000,"xp":75}'::jsonb,true),
+ ('focus_100h','{"en":"Century of Focus","ar":"مئة ساعة تركيز"}'::jsonb,'{"en":"Accumulate 100 verified focus hours.","ar":"اجمع 100 ساعة تركيز موثقة."}'::jsonb,'{"metric":"focus_minutes_total","threshold":6000,"xp":150}'::jsonb,true),
+ ('streak_7_cycles','{"en":"Steady Rhythm","ar":"إيقاع ثابت"}'::jsonb,'{"en":"Complete 7 qualifying 48-hour cycles.","ar":"أكمل 7 دورات استمرارية مؤهلة."}'::jsonb,'{"metric":"streak_cycles","threshold":7,"xp":25}'::jsonb,true),
+ ('streak_30_cycles','{"en":"Lasting Discipline","ar":"انضباط راسخ"}'::jsonb,'{"en":"Complete 30 qualifying 48-hour cycles.","ar":"أكمل 30 دورة استمرارية مؤهلة."}'::jsonb,'{"metric":"streak_cycles","threshold":30,"xp":75}'::jsonb,true),
+ ('quality_10','{"en":"Quality Habit","ar":"عادة الإتقان"}'::jsonb,'{"en":"Complete 10 quality study sessions.","ar":"أكمل 10 جلسات مذاكرة عالية الجودة."}'::jsonb,'{"metric":"quality_sessions","threshold":10,"xp":25}'::jsonb,true),
+ ('group_10','{"en":"Shared Momentum","ar":"تقدم مشترك"}'::jsonb,'{"en":"Complete 10 verified group study sessions.","ar":"أكمل 10 جلسات مذاكرة جماعية موثقة."}'::jsonb,'{"metric":"group_sessions","threshold":10,"xp":25}'::jsonb,true)
+on conflict(achievement_key) do update
+set title=excluded.title,description=excluded.description,eligibility=excluded.eligibility,enabled=true;
+
+create or replace function private.evaluate_progression_achievements(p_user_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path=''
+as $function$
+declare
+  v_definition public.achievement_definitions%rowtype;
+  v_metric text;
+  v_current bigint;
+  v_threshold bigint;
+  v_points integer;
+  v_member_achievement_id uuid;
+  v_rule_version integer;
+begin
+  if p_user_id is null then return; end if;
+  select coalesce(version,1) into v_rule_version
+  from public.progression_rule_configs where rule_key='achievement_awarded';
+
+  for v_definition in
+    select * from public.achievement_definitions where enabled=true
+    order by achievement_key
+  loop
+    v_metric:=v_definition.eligibility->>'metric';
+    v_threshold:=nullif(v_definition.eligibility->>'threshold','')::bigint;
+    v_points:=nullif(v_definition.eligibility->>'xp','')::integer;
+    if v_threshold is null or v_points is null or v_points<=0 then continue; end if;
+
+    v_current:=case v_metric
+      when 'tasks_completed' then (
+        select count(*) from public.xp_ledger
+        where user_id=p_user_id and source_event_type='planner.task.completed'
+      )
+      when 'focus_minutes_total' then (
+        select coalesce(sum(focus_minutes),0) from public.progression_daily_counters where user_id=p_user_id
+      )
+      when 'quality_sessions' then (
+        select count(*) from public.xp_ledger
+        where user_id=p_user_id and source_event_type='session.quality'
+      )
+      when 'streak_cycles' then (
+        select count(*) from public.member_streak_cycles
+        where user_id=p_user_id and closed_at is not null and focus_minutes>=20
+      )
+      when 'group_sessions' then (
+        select count(*) from public.xp_ledger
+        where user_id=p_user_id and source_event_type='group.session.progress'
+      )
+      else 0 end;
+    if v_current<v_threshold then continue; end if;
+
+    insert into public.member_achievements(user_id,achievement_id,source_event_type,source_event_id,progress)
+    values(p_user_id,v_definition.id,'achievement.threshold',gen_random_uuid(),
+      jsonb_build_object('metric',v_metric,'value',v_current,'threshold',v_threshold))
+    on conflict(user_id,achievement_id) do nothing
+    returning id into v_member_achievement_id;
+
+    if v_member_achievement_id is not null then
+      insert into public.xp_ledger(
+        user_id,points,category,source_event_type,source_event_id,reason,rule_key,rule_version,occurred_at
+      ) values(
+        p_user_id,v_points,'individual_study','achievement.awarded',v_member_achievement_id,
+        'Achievement: '||v_definition.achievement_key,'achievement_awarded',coalesce(v_rule_version,1),now()
+      ) on conflict(user_id,source_event_type,source_event_id) do nothing;
+    end if;
+    v_member_achievement_id:=null;
+  end loop;
+end;
+$function$;
+revoke all on function private.evaluate_progression_achievements(uuid) from public,anon,authenticated;
 
 -- Server-authoritative state machine for personal sessions. Client timer values
 -- are overwritten; only server-measured active intervals enter the XP outbox.
