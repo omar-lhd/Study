@@ -80,7 +80,7 @@ set search_path = ''
 as $function$
 begin
   if tg_op = 'INSERT' then
-    new.created_at := coalesce(new.created_at, now());
+    new.created_at := now();
     if new.status = 'completed' then
       new.completed_at := now();
     else
