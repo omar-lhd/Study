@@ -646,7 +646,7 @@ The v1 design has now been implemented on the isolated branch `feature/xp-econom
 ### Verification and deployment state
 
 - GitHub Actions `check` job passed.
-- Disposable local Supabase migration/test job passed with 266 pgTAP assertions across 20 SQL test files before the final added achievement assertions; the latest branch run must pass again after those additions.
+- Disposable local Supabase migration/test job passed with 271 pgTAP assertions across 20 SQL test files on the final implementation commit.
 - Simulation unit tests are included under `docs/product/test_xp_sim.py`.
 - The connected hosted Supabase project was inspected read-only and had 45 applied migrations at inspection time. The implementation branch adds two migrations; do not apply them to the hosted project until the pre-existing migration gap is reconciled and a non-production deployment is approved.
 - No production database, repository `main`, deployment, or user data has been changed.
@@ -656,5 +656,8 @@ The v1 design has now been implemented on the isolated branch `feature/xp-econom
 - Re-run CI after the latest test additions and inspect the complete result.
 - Review the existing hosted migration gap before any deployment. The hosted database is not assumed to match the repository.
 - Perform real Android/tablet acceptance for personal timer transitions, shared-session active intervals, Realtime refresh, and the XP UI.
+- The study-day timezone currently falls back to UTC; connect a validated user-specific IANA timezone before treating the 04:00 boundary as local time.
+- Offline personal sessions without server-recorded start/pause/resume/complete transitions do not receive retrospective XP.
+- Multiple simultaneous group sessions are still permitted; intervals are unioned within each session but not across different concurrent sessions. The daily caps bound rewards, but cross-session interval union remains an anti-abuse follow-up.
 - Challenge-completion and peer-help XP remain intentionally disabled until their events can be validated without rewarding arbitrary messages or unverified claims.
 - Cosmetic reward claims are not part of this v1 implementation; lifetime XP and rank progression remain non-spendable.
