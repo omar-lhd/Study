@@ -10,11 +10,11 @@ values('b0000000-0000-4000-8000-000000000010','Progress trigger test group','b00
 
 insert into public.study_sessions(id,group_id,created_by,host_id,title,session_type,status,access_type,planned_duration_seconds,started_at,running_since,accumulated_study_seconds)
 values
-('b0000000-0000-4000-8000-000000000020','b0000000-0000-4000-8000-000000000010','b0000000-0000-4000-8000-000000000001','b0000000-0000-4000-8000-000000000001','Disabled rules','group','active','group',3600,now()-interval '5 minutes',now()-interval '5 minutes',0),
-('b0000000-0000-4000-8000-000000000021','b0000000-0000-4000-8000-000000000010','b0000000-0000-4000-8000-000000000001','b0000000-0000-4000-8000-000000000001','First qualifying session','group','active','group',3600,now()-interval '5 minutes',now()-interval '5 minutes',0),
-('b0000000-0000-4000-8000-000000000022','b0000000-0000-4000-8000-000000000010','b0000000-0000-4000-8000-000000000001','b0000000-0000-4000-8000-000000000001','Second qualifying session','group','active','group',3600,now()-interval '5 minutes',now()-interval '5 minutes',0),
-('b0000000-0000-4000-8000-000000000023','b0000000-0000-4000-8000-000000000010','b0000000-0000-4000-8000-000000000001','b0000000-0000-4000-8000-000000000001','After streak expiry','group','active','group',3600,now()-interval '5 minutes',now()-interval '5 minutes',0),
-('b0000000-0000-4000-8000-000000000024','b0000000-0000-4000-8000-000000000010','b0000000-0000-4000-8000-000000000001','b0000000-0000-4000-8000-000000000001','Below threshold','group','active','group',3600,now()-interval '5 minutes',now()-interval '5 minutes',0);
+('b0000000-0000-4000-8000-000000000020','b0000000-0000-4000-8000-000000000010','b0000000-0000-4000-8000-000000000001','b0000000-0000-4000-8000-000000000001','Disabled rules','group','paused','group',3600,now()-interval '5 minutes',now()-interval '5 minutes',0),
+('b0000000-0000-4000-8000-000000000021','b0000000-0000-4000-8000-000000000010','b0000000-0000-4000-8000-000000000001','b0000000-0000-4000-8000-000000000001','First qualifying session','group','paused','group',3600,now()-interval '5 minutes',now()-interval '5 minutes',0),
+('b0000000-0000-4000-8000-000000000022','b0000000-0000-4000-8000-000000000010','b0000000-0000-4000-8000-000000000001','b0000000-0000-4000-8000-000000000001','Second qualifying session','group','paused','group',3600,now()-interval '5 minutes',now()-interval '5 minutes',0),
+('b0000000-0000-4000-8000-000000000023','b0000000-0000-4000-8000-000000000010','b0000000-0000-4000-8000-000000000001','b0000000-0000-4000-8000-000000000001','After streak expiry','group','paused','group',3600,now()-interval '5 minutes',now()-interval '5 minutes',0),
+('b0000000-0000-4000-8000-000000000024','b0000000-0000-4000-8000-000000000010','b0000000-0000-4000-8000-000000000001','b0000000-0000-4000-8000-000000000001','Below threshold','group','paused','group',3600,now()-interval '5 minutes',now()-interval '5 minutes',0);
 
 insert into public.study_session_participants(id,session_id,user_id,participant_role,attendance_state)
 values
