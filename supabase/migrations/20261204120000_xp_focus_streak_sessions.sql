@@ -394,7 +394,7 @@ begin
   end if;
 
   if tg_op='INSERT' then
-    begin v_duration:=(new.session_data->>'durationMinutes')::integer*60;
+    begin v_duration:=coalesce((new.session_data->>'durationMinutes')::integer,60)*60;
     exception when others then raise exception 'PERSONAL_SESSION_DURATION_INVALID' using errcode='22023'; end;
     if v_duration not between 60 and 28800 then raise exception 'PERSONAL_SESSION_DURATION_INVALID' using errcode='22023'; end if;
     new.server_duration_seconds:=v_duration;
