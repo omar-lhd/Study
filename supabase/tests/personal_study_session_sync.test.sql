@@ -1,5 +1,5 @@
 begin;
-select plan(7);
+select plan(9);
 
 insert into auth.users (id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
 values
@@ -59,6 +59,26 @@ select is(
  (select count(*)::integer from public.personal_study_sessions),
  0,
  'another authenticated account cannot read the first account personal sessions'
+);
+
+select is(
+ private.award_focus_credit(
+  '51000000-0000-4000-8000-000000000001',
+  'personal.session.progress',
+  '51000000-0000-4000-8000-000000000099',
+  2,
+  now(),
+  '51000000-0000-4000-8000-000000000010'
+ ),
+ 1,
+ 'personal focus XP is awarded without using a shared-session foreign key'
+);
+select ok(
+ (select session_id is null from public.xp_ledger
+  where user_id='51000000-0000-4000-8000-000000000001'
+    and source_event_type='personal.session.progress'
+    and source_event_id='51000000-0000-4000-8000-000000000099'),
+ 'personal-session XP ledger rows keep the shared-session reference null'
 );
 
 select * from finish();
