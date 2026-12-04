@@ -61,6 +61,8 @@ select is(
  'another authenticated account cannot read the first account personal sessions'
 );
 
+reset role;
+
 select is(
  private.award_focus_credit(
   '51000000-0000-4000-8000-000000000001',
