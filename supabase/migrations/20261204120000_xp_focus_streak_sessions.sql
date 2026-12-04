@@ -708,7 +708,7 @@ declare
   v_event_at timestamptz:=coalesce(new.ended_at,now());
   v_part record;
 begin
-  if new.status<>'completed' or old.status is not distinct from new.status or new.session_type<>'group' then
+  if new.status<>'completed' or old.status is not distinct from new.status then
     return new;
   end if;
 
