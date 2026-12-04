@@ -219,39 +219,48 @@ declare
   v_cycle public.member_streak_cycles%rowtype;
   v_index bigint;
   v_at timestamptz:=coalesce(p_qualified_at,now());
+  v_focus_enabled boolean:=false;
+  v_streak_enabled boolean:=false;
 begin
   if p_user_id is null or p_source_event_type is null or p_source_event_id is null
      or p_credited_minutes is null or p_credited_minutes<=0 then return; end if;
+  select coalesce((select enabled from public.progression_rule_configs where rule_key='focus_credit'),false) into v_focus_enabled;
+  select coalesce((select enabled from public.progression_rule_configs where rule_key='streak_cycle_completed'),false) into v_streak_enabled;
+  if not v_focus_enabled and not v_streak_enabled then return; end if;
   if exists(select 1 from public.member_streak_events e where e.user_id=p_user_id
     and e.source_event_type=p_source_event_type and e.source_event_id=p_source_event_id) then return; end if;
 
-  perform private.close_expired_member_streak_cycles(p_user_id);
-  insert into public.member_streaks(user_id,cycle_hours,timezone)
-  values(p_user_id,48,'UTC') on conflict(user_id) do nothing;
+  if v_streak_enabled then
+    perform private.close_expired_member_streak_cycles(p_user_id);
+    insert into public.member_streaks(user_id,cycle_hours,timezone)
+    values(p_user_id,48,'UTC') on conflict(user_id) do nothing;
 
-  select * into v_cycle from public.member_streak_cycles
-  where user_id=p_user_id and closed_at is null for update;
-  if not found then
-    select coalesce(max(cycle_index),0)+1 into v_index
-    from public.member_streak_cycles where user_id=p_user_id;
-    insert into public.member_streak_cycles(user_id,cycle_index,window_started_at,window_ends_at,focus_minutes)
-    values(p_user_id,v_index,v_at,v_at+interval '48 hours',p_credited_minutes)
-    returning * into v_cycle;
-  else
-    update public.member_streak_cycles
-    set focus_minutes=least(2880,focus_minutes+p_credited_minutes)
-    where id=v_cycle.id returning * into v_cycle;
+    select * into v_cycle from public.member_streak_cycles
+    where user_id=p_user_id and closed_at is null for update;
+    if not found then
+      select coalesce(max(cycle_index),0)+1 into v_index
+      from public.member_streak_cycles where user_id=p_user_id;
+      insert into public.member_streak_cycles(user_id,cycle_index,window_started_at,window_ends_at,focus_minutes)
+      values(p_user_id,v_index,v_at,v_at+interval '48 hours',p_credited_minutes)
+      returning * into v_cycle;
+    else
+      update public.member_streak_cycles
+      set focus_minutes=least(2880,focus_minutes+p_credited_minutes)
+      where id=v_cycle.id returning * into v_cycle;
+    end if;
+
+    insert into public.member_streak_events(user_id,source_event_type,source_event_id,qualified_at,cycle_number,timezone,grace_applied)
+    values(p_user_id,p_source_event_type,p_source_event_id,v_at,v_cycle.cycle_index,'UTC',false)
+    on conflict(user_id,source_event_type,source_event_id) do nothing;
+
+    update public.member_streaks
+    set last_qualified_at=v_at,next_deadline_at=v_cycle.window_ends_at,cycle_hours=48,updated_at=now()
+    where user_id=p_user_id;
   end if;
 
-  insert into public.member_streak_events(user_id,source_event_type,source_event_id,qualified_at,cycle_number,timezone,grace_applied)
-  values(p_user_id,p_source_event_type,p_source_event_id,v_at,v_cycle.cycle_index,'UTC',false)
-  on conflict(user_id,source_event_type,source_event_id) do nothing;
-
-  update public.member_streaks
-  set last_qualified_at=v_at,next_deadline_at=v_cycle.window_ends_at,cycle_hours=48,updated_at=now()
-  where user_id=p_user_id;
-
-  perform private.award_focus_credit(p_user_id,p_source_event_type,p_source_event_id,p_credited_minutes,v_at,p_session_id);
+  if v_focus_enabled or v_streak_enabled then
+    perform private.award_focus_credit(p_user_id,p_source_event_type,p_source_event_id,p_credited_minutes,v_at,p_session_id);
+  end if;
 end;
 $function$;
 revoke all on function private.record_member_focus_activity(uuid,text,uuid,timestamptz,integer,uuid) from public,anon,authenticated;
@@ -316,6 +325,7 @@ begin
     where user_id=p_user_id and week_start=v_week for update;
     if v_weekly.quality_sessions<6 then
       v_points:=least(6,greatest(0,180-v_counter.recurring_xp));
+      v_id:=null;
       if v_points>0 then
         insert into public.xp_ledger(user_id,points,category,source_event_type,source_event_id,session_id,reason,rule_key,rule_version,occurred_at)
         values(p_user_id,v_points,'individual_study','session.quality',p_session_id,p_session_id,
@@ -389,6 +399,9 @@ begin
     if v_duration not between 60 and 28800 then raise exception 'PERSONAL_SESSION_DURATION_INVALID' using errcode='22023'; end if;
     new.server_duration_seconds:=v_duration;
     new.server_accumulated_seconds:=0;
+    new.server_started_at:=null;
+    new.server_running_since:=null;
+    new.server_completed_at:=null;
     new.server_status:=v_status;
     if v_status='active' then
       new.server_started_at:=v_now; new.server_running_since:=v_now;
@@ -397,8 +410,9 @@ begin
     end if;
     new.updated_at:=v_now;
     if v_status not in ('completed','canceled') then
-      new.session_data:=jsonb_set(jsonb_set(new.session_data,'{accumulatedMs}','0'::jsonb,true),'{runningSince}',
-        case when v_status='active' then to_jsonb((extract(epoch from v_now)*1000)::bigint) else 'null'::jsonb end,true);
+      new.session_data:=jsonb_set(new.session_data,'{accumulatedMs}','0'::jsonb,true);
+      new.session_data:=jsonb_set(new.session_data,'{startedAt}',coalesce(to_jsonb((extract(epoch from new.server_started_at)*1000)::bigint),'null'::jsonb),true);
+      new.session_data:=jsonb_set(new.session_data,'{runningSince}',coalesce(to_jsonb((extract(epoch from new.server_running_since)*1000)::bigint),'null'::jsonb),true);
     end if;
     return new;
   end if;
@@ -409,6 +423,11 @@ begin
   new.server_duration_seconds:=old.server_duration_seconds;
   v_old_seconds:=old.server_accumulated_seconds;
   v_new_seconds:=v_old_seconds;
+  new.server_status:=old.server_status;
+  new.server_accumulated_seconds:=old.server_accumulated_seconds;
+  new.server_started_at:=old.server_started_at;
+  new.server_running_since:=old.server_running_since;
+  new.server_completed_at:=old.server_completed_at;
 
   if old.server_status in ('completed','canceled') and v_status<>old.server_status then
     raise exception 'PERSONAL_SESSION_TERMINAL' using errcode='55000';
@@ -442,13 +461,17 @@ begin
     raise exception 'PERSONAL_SESSION_TRANSITION_INVALID' using errcode='55000';
   end if;
 
-  new.session_data:=jsonb_set(new.session_data,'{status}',to_jsonb(new.server_status),true);
-  new.session_data:=jsonb_set(new.session_data,'{durationMinutes}',to_jsonb(new.server_duration_seconds/60),true);
-  new.session_data:=jsonb_set(new.session_data,'{accumulatedMs}',to_jsonb(new.server_accumulated_seconds::bigint*1000),true);
-  new.session_data:=jsonb_set(new.session_data,'{startedAt}',coalesce(to_jsonb((extract(epoch from new.server_started_at)*1000)::bigint),'null'::jsonb),true);
-  new.session_data:=jsonb_set(new.session_data,'{runningSince}',coalesce(to_jsonb((extract(epoch from new.server_running_since)*1000)::bigint),'null'::jsonb),true);
-  new.session_data:=jsonb_set(new.session_data,'{endedAt}',coalesce(to_jsonb((extract(epoch from new.server_completed_at)*1000)::bigint),'null'::jsonb),true);
-  new.session_data:=jsonb_set(new.session_data,'{updatedAt}',to_jsonb((extract(epoch from v_now)*1000)::bigint),true);
+  if old.server_status not in ('completed','canceled') then
+    new.session_data:=jsonb_set(new.session_data,'{status}',to_jsonb(new.server_status),true);
+    new.session_data:=jsonb_set(new.session_data,'{durationMinutes}',to_jsonb(new.server_duration_seconds/60),true);
+    new.session_data:=jsonb_set(new.session_data,'{accumulatedMs}',to_jsonb(new.server_accumulated_seconds::bigint*1000),true);
+    new.session_data:=jsonb_set(new.session_data,'{startedAt}',coalesce(to_jsonb((extract(epoch from new.server_started_at)*1000)::bigint),'null'::jsonb),true);
+    new.session_data:=jsonb_set(new.session_data,'{runningSince}',coalesce(to_jsonb((extract(epoch from new.server_running_since)*1000)::bigint),'null'::jsonb),true);
+    new.session_data:=jsonb_set(new.session_data,'{endedAt}',coalesce(to_jsonb((extract(epoch from new.server_completed_at)*1000)::bigint),'null'::jsonb),true);
+    new.session_data:=jsonb_set(new.session_data,'{updatedAt}',to_jsonb((extract(epoch from v_now)*1000)::bigint),true);
+  else
+    new.session_data:=old.session_data;
+  end if;
   new.updated_at:=v_now;
 
   if v_delta_minutes>0 or (old.server_status in ('active','paused') and v_status='completed') then
@@ -655,10 +678,12 @@ revoke all on function private.process_completed_group_session_progress() from p
 do $schedule$
 declare v_job_id bigint;
 begin
-  select jobid into v_job_id from cron.job where jobname='nafas-xp-progression-worker';
+  select jobid into v_job_id from cron.job where jobname='nafas-xp-streak-closer';
   if v_job_id is not null then perform cron.unschedule(v_job_id); end if;
-  perform cron.schedule('nafas-xp-progression-worker','* * * * *',
-    'select private.close_expired_member_streak_cycles(null); select private.process_progression_event_outbox();');
+  perform cron.schedule('nafas-xp-streak-closer','* * * * *','select private.close_expired_member_streak_cycles(null);');
+  select jobid into v_job_id from cron.job where jobname='nafas-xp-outbox-worker';
+  if v_job_id is not null then perform cron.unschedule(v_job_id); end if;
+  perform cron.schedule('nafas-xp-outbox-worker','* * * * *','select private.process_progression_event_outbox();');
 end
 $schedule$;
 
