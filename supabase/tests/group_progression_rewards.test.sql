@@ -60,8 +60,8 @@ select is((select count(*)::integer from public.in_app_notifications where notif
  'each server-calculated XP award creates one persisted progress notification');
 select is((select sum((payload->>'points')::integer)::integer from public.in_app_notifications where notification_type='study_progress_earned'),40,
  'progress notifications report the server-owned XP amount');
-select is((select count(*)::integer from public.member_streak_events),4,'qualifying sessions create one idempotent streak event per participant');
-select is((select current_streak::text||'/'||longest_streak::text||'/'||cycle_hours::text from public.member_streaks where user_id='b0000000-0000-4000-8000-000000000001'),'2/2/48','a second qualifying activity inside the 48-hour window advances the streak');
+select is((select count(*)::integer from public.member_streak_events),0,'legacy group reward rules cannot bypass the 48-hour cycle processor');
+select is((select coalesce(current_streak::text||'/'||longest_streak::text||'/'||cycle_hours::text,'0/0/48') from public.member_streaks where user_id='b0000000-0000-4000-8000-000000000001'),'0/0/48','group participation rewards do not increment streaks before a full qualifying cycle closes');
 
 -- Repeating a completed-state update cannot duplicate a reward.
 update public.study_sessions set status='completed' where id='b0000000-0000-4000-8000-000000000022';
@@ -72,8 +72,8 @@ update public.member_streaks set next_deadline_at=now()-interval '1 minute'
 where user_id='b0000000-0000-4000-8000-000000000001';
 update public.study_sessions set status='completed',ended_at=now(),running_since=null,accumulated_study_seconds=300
 where id='b0000000-0000-4000-8000-000000000023';
-select is((select current_streak::text||'/'||longest_streak::text from public.member_streaks where user_id='b0000000-0000-4000-8000-000000000001'),'1/2','an activity after 48 hours restarts the current streak and preserves longest');
-select is((select current_streak::text||'/'||longest_streak::text from public.member_streaks where user_id='b0000000-0000-4000-8000-000000000002'),'3/3','another participant keeps their uninterrupted 48-hour streak');
+select is((select coalesce(current_streak::text||'/'||longest_streak::text,'0/0') from public.member_streaks where user_id='b0000000-0000-4000-8000-000000000001'),'0/0','legacy group rewards cannot create or reset the focus-cycle streak');
+select is((select coalesce(current_streak::text||'/'||longest_streak::text,'0/0') from public.member_streaks where user_id='b0000000-0000-4000-8000-000000000002'),'0/0','another participant is not granted an unearned streak by group reward events');
 
 -- Attendance below the configured threshold cannot award points or streak credit.
 update public.study_sessions set status='completed',ended_at=now(),running_since=null,accumulated_study_seconds=10
@@ -86,7 +86,7 @@ where user_id='b0000000-0000-4000-8000-000000000002';
 set local role authenticated;
 select set_config('request.jwt.claim.sub','b0000000-0000-4000-8000-000000000002',true);
 select set_config('request.jwt.claims','{"sub":"b0000000-0000-4000-8000-000000000002","role":"authenticated"}',true);
-select is((select current_streak::text||'/'||longest_streak::text from public.get_my_progress_summary()),'0/3','the personal summary reports an expired streak as inactive');
+select is((select current_streak::text||'/'||longest_streak::text from public.get_my_progress_summary()),'0/0','the personal summary does not fabricate a streak before a qualifying cycle exists');
 
 select * from finish();
 rollback;
