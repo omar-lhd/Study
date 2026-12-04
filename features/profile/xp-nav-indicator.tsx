@@ -12,21 +12,48 @@ export function XpNavIndicator({ compact = false }: { compact?: boolean }) {
   const { locale } = usePreferences()
   const ar = locale === 'ar'
   const [summary, setSummary] = useState<Summary | null>(null)
+  const [unavailable, setUnavailable] = useState(false)
 
   useEffect(() => {
     let active = true
     const refresh = async () => {
       try {
         const rows = await cloudRest<Summary[]>('rpc/get_my_progress_summary', { method: 'POST', body: '{}' })
-        if (active) setSummary(rows[0] ?? null)
+        if (!active) return
+        if (rows[0]) {
+          setSummary(rows[0])
+          setUnavailable(false)
+        } else {
+          setSummary(null)
+          setUnavailable(true)
+        }
       } catch {
-        // Keep navigation usable when the optional progression schema is not deployed yet.
+        if (active) {
+          setSummary(null)
+          setUnavailable(true)
+        }
       }
     }
     void refresh()
     const interval = window.setInterval(() => void refresh(), 60_000)
     return () => { active = false; window.clearInterval(interval) }
   }, [])
+
+  if (unavailable) {
+    return (
+      <Link
+        href="/profile#progression"
+        aria-label={ar ? 'بيانات XP غير متاحة حاليًا' : 'XP data is currently unavailable'}
+        role="status"
+        className={compact
+          ? 'inline-flex min-h-9 items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/5 px-2.5 text-xs font-semibold text-foreground'
+          : 'flex min-h-10 items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/5 px-3 text-sm font-semibold text-foreground'}
+      >
+        <Sparkles className="size-4 shrink-0 text-amber-600" />
+        <span>{ar ? 'XP غير متاح' : 'XP unavailable'}</span>
+      </Link>
+    )
+  }
 
   if (!summary) return null
   return (
