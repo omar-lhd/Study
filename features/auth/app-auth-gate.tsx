@@ -152,8 +152,8 @@ export function AppAuthGate({ children }: { children: ReactNode }) {
       } else {
         // Preserve the actual Supabase/network failure so signup problems are diagnosable.
         const safeMessage = message
-          .replace(/https?:\\/\\/\\S+/g, '')
-          .replace(/[\\r\\n]+/g, ' ')
+          .replace(/https?:\/\/\S+/g, '')
+          .replace(/[\r\n]+/g, ' ')
           .trim()
           .slice(0, 220)
         setError(safeMessage || (ar
