@@ -6,6 +6,7 @@ import { AdminNavLink } from './admin-nav-link'
 import { SignOutButton } from './sign-out-button'
 import { NavLink } from './nav-link'
 import { PlannerReminderWatcher } from '@/features/planner/planner-reminder-watcher'
+import { XpNavIndicator } from '@/features/profile/xp-nav-indicator'
 
 export async function AppShell({ children }: { children: ReactNode }) {
   const { t } = await getServerTranslator()
@@ -27,6 +28,7 @@ export async function AppShell({ children }: { children: ReactNode }) {
         <div className="flex justify-center lg:hidden">
           <BrandMark />
         </div>
+        <div className="px-1"><div className="lg:hidden"><XpNavIndicator compact /></div><div className="hidden lg:block"><XpNavIndicator /></div></div>
         <nav aria-label={t('nav.primary')} className="flex flex-1 flex-col gap-1">
           {PRIMARY_NAV.map((item) => (
             <NavLink key={item.href} href={item.href} variant="sidebar" />
@@ -45,6 +47,7 @@ export async function AppShell({ children }: { children: ReactNode }) {
         <header className="pt-safe sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur md:hidden" data-app-topbar>
           <div className="flex h-14 items-center justify-between gap-2 px-4">
             <Brand showName={false} />
+            <XpNavIndicator compact />
             <nav aria-label={t('nav.account')} className="flex items-center">
               {ACCOUNT_NAV.map((item) => (
                 <NavLink key={item.href} href={item.href} variant="topbar" />

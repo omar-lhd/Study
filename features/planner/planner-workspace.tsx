@@ -185,6 +185,7 @@ function ItemDialog({ label, subjects, chapters, onCreated, ar }: { label: strin
       await createPlannerItem({
         title: String(form.get('title') ?? ''),
         itemType: String(form.get('type') ?? 'task') as PlannerItemType,
+        estimatedMinutes: Number(form.get('estimatedMinutes') ?? 0) || null,
         subjectId: chapter?.subject_id ?? selectedSubjectId,
         chapterId,
         dueAt: String(form.get('due') ?? '') || null,
@@ -200,6 +201,7 @@ function ItemDialog({ label, subjects, chapters, onCreated, ar }: { label: strin
   return <Dialog open={open} onOpenChange={setOpen}><DialogTrigger asChild><Button size="sm"><Plus />{label}</Button></DialogTrigger><DialogContent><DialogTitle>{label}</DialogTitle><DialogDescription>{ar ? 'أضف مهمة، واجب، درس أو امتحان.' : 'Add a task, homework, lesson or exam.'}</DialogDescription><form action={submit} className="mt-5 space-y-4">
     <div><Label htmlFor="item-title">{ar ? 'العنوان' : 'Title'}</Label><Input id="item-title" name="title" required maxLength={180} autoFocus /></div>
     <div><Label htmlFor="item-type">{ar ? 'النوع' : 'Type'}</Label><Select id="item-type" name="type" defaultValue="task"><option value="task">{ar ? 'مهمة' : 'Task'}</option><option value="homework">{ar ? 'واجب' : 'Homework'}</option><option value="lesson">{ar ? 'درس' : 'Lesson'}</option><option value="exam">{ar ? 'امتحان' : 'Exam'}</option></Select></div>
+    <div><Label htmlFor="item-estimated-minutes">{ar ? 'الوقت المتوقع (للمهام والواجبات بالدقائق)' : 'Estimated effort (minutes, for tasks/homework)'}</Label><Input id="item-estimated-minutes" name="estimatedMinutes" type="number" min={1} max={600} step={1} placeholder={ar ? 'اختياري، من 1 إلى 600' : 'Optional, 1–600'} /></div>
     <div><Label htmlFor="item-subject">{ar ? 'المادة' : 'Subject'}</Label><Select id="item-subject" name="subject"><option value="">{ar ? 'بدون مادة' : 'No subject'}</option>{subjects.map(subject => <option key={subject.id} value={subject.id}>{subject.title}</option>)}</Select></div>
     <div><Label htmlFor="item-chapter">{ar ? 'الفصل' : 'Chapter'}</Label><Select id="item-chapter" name="chapter"><option value="">{ar ? 'بدون فصل' : 'No chapter'}</option>{chapters.map(chapter => <option key={chapter.id} value={chapter.id}>{subjects.find(subject => subject.id === chapter.subject_id)?.title} · {chapter.title}</option>)}</Select></div>
     <div><Label htmlFor="item-category">{ar ? 'التصنيف' : 'Category'}</Label><Input id="item-category" name="category" maxLength={60} placeholder={ar ? 'مثال: مراجعة، مشروع، قراءة' : 'e.g. Revision, project, reading'} /></div>
@@ -239,6 +241,7 @@ function PlannerItemEditDialog({ item, subjects, chapters, ar, onSaved }: { item
       await updatePlannerItem(item.id, {
         title: String(form.get('title') ?? ''),
         itemType: String(form.get('type') ?? item.item_type) as PlannerItemType,
+        estimatedMinutes: Number(form.get('estimatedMinutes') ?? 0) || null,
         subjectId: chapter?.subject_id ?? selectedSubjectId,
         chapterId,
         dueAt: due || null,
@@ -258,6 +261,7 @@ function PlannerItemEditDialog({ item, subjects, chapters, ar, onSaved }: { item
     <div><Label htmlFor={`planner-edit-type-${item.id}`}>{ar ? 'النوع' : 'Type'}</Label><Select id={`planner-edit-type-${item.id}`} name="type" defaultValue={item.item_type}><option value="task">{ar ? 'مهمة' : 'Task'}</option><option value="homework">{ar ? 'واجب' : 'Homework'}</option><option value="lesson">{ar ? 'درس' : 'Lesson'}</option><option value="exam">{ar ? 'امتحان' : 'Exam'}</option></Select></div>
     <div><Label htmlFor={`planner-edit-subject-${item.id}`}>{ar ? 'المادة' : 'Subject'}</Label><Select id={`planner-edit-subject-${item.id}`} name="subject" defaultValue={item.subject_id ?? ''}><option value="">{ar ? 'بدون مادة' : 'No subject'}</option>{subjects.map(subject => <option key={subject.id} value={subject.id}>{subject.title}</option>)}</Select></div>
     <div><Label htmlFor={`planner-edit-chapter-${item.id}`}>{ar ? 'الفصل' : 'Chapter'}</Label><Select id={`planner-edit-chapter-${item.id}`} name="chapter" defaultValue={item.chapter_id ?? ''}><option value="">{ar ? 'بدون فصل' : 'No chapter'}</option>{chapters.map(chapter => <option key={chapter.id} value={chapter.id}>{subjects.find(subject => subject.id === chapter.subject_id)?.title} · {chapter.title}</option>)}</Select></div>
+    <div><Label htmlFor={`planner-edit-estimated-minutes-${item.id}`}>{ar ? 'الوقت المتوقع (بالدقائق)' : 'Estimated effort (minutes)'}</Label><Input id={`planner-edit-estimated-minutes-${item.id}`} name="estimatedMinutes" type="number" min={1} max={600} step={1} defaultValue={item.estimated_minutes ?? ''} disabled={item.status === 'completed'} /></div>
     <div><Label htmlFor={`planner-edit-status-${item.id}`}>{ar ? 'الحالة' : 'Status'}</Label><Select id={`planner-edit-status-${item.id}`} name="status" defaultValue={item.status}><option value="pending">{ar ? 'قيد الانتظار' : 'Pending'}</option><option value="in_progress">{ar ? 'قيد التنفيذ' : 'In progress'}</option><option value="completed">{ar ? 'مكتمل' : 'Completed'}</option></Select></div>
     <div><Label htmlFor={`planner-edit-priority-${item.id}`}>{ar ? 'الأولوية' : 'Priority'}</Label><Select id={`planner-edit-priority-${item.id}`} name="priority" defaultValue={item.priority}><option value="low">{ar ? 'منخفضة' : 'Low'}</option><option value="normal">{ar ? 'عادية' : 'Normal'}</option><option value="high">{ar ? 'مرتفعة' : 'High'}</option><option value="urgent">{ar ? 'عاجلة' : 'Urgent'}</option></Select></div>
     <div><Label htmlFor={`planner-edit-category-${item.id}`}>{ar ? 'التصنيف' : 'Category'}</Label><Input id={`planner-edit-category-${item.id}`} name="category" maxLength={60} defaultValue={item.category} /></div>
