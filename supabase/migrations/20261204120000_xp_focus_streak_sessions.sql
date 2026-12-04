@@ -612,7 +612,11 @@ begin
      and (tg_op='INSERT' or old.attendance_state is distinct from new.attendance_state) then
     perform 1 from public.profiles where id=new.user_id for update;
     if exists(select 1 from public.personal_study_sessions p
-      where p.user_id=new.user_id and p.server_status='active') then
+      where p.user_id=new.user_id and p.server_status='active')
+       or exists(select 1 from public.study_session_participants other_p
+         join public.study_sessions other_s on other_s.id=other_p.session_id
+         where other_p.user_id=new.user_id and other_p.session_id<>new.session_id
+           and other_p.attendance_state='present' and other_s.status='active') then
       raise exception 'FOCUS_SESSION_ALREADY_ACTIVE' using errcode='55000';
     end if;
   end if;
@@ -639,7 +643,11 @@ begin
       where p.session_id=new.id and p.attendance_state='present' loop
       perform 1 from public.profiles where id=v_user_id for update;
       if exists(select 1 from public.personal_study_sessions ps
-        where ps.user_id=v_user_id and ps.server_status='active') then
+        where ps.user_id=v_user_id and ps.server_status='active')
+         or exists(select 1 from public.study_session_participants other_p
+           join public.study_sessions other_s on other_s.id=other_p.session_id
+           where other_p.user_id=v_user_id and other_p.session_id<>new.id
+             and other_p.attendance_state='present' and other_s.status='active') then
         raise exception 'FOCUS_SESSION_ALREADY_ACTIVE' using errcode='55000';
       end if;
     end loop;
