@@ -64,7 +64,7 @@ grant select on public.xp_ledger_adjustments to authenticated;
 insert into public.progression_rule_configs(rule_key, category, enabled, points, eligibility)
 values
  ('focus_credit', 'individual_study', false, null, '{"daily_focus_cap_minutes":300,"daily_recurring_cap_xp":180}'::jsonb),
- ('task_completed', 'individual_study', false, null, '{"daily_task_cap_xp":40,"quick_task_cap":3,"requires_estimated_minutes":true}'::jsonb),
+ ('task_completed', 'individual_study', true, null, '{"daily_task_cap_xp":40,"quick_task_cap":3,"requires_estimated_minutes":true}'::jsonb),
  ('session_goal_met', 'individual_study', false, null, '{"daily_max":3,"minimum_credited_minutes":15}'::jsonb),
  ('quality_session', 'individual_study', false, null, '{"minimum_credited_minutes":40,"daily_max":2,"weekly_max":6}'::jsonb),
  ('streak_cycle_completed', 'individual_study', false, null, '{"cycle_hours":48,"minimum_focus_minutes":20}'::jsonb),
@@ -230,6 +230,7 @@ begin
   returning id into v_ledger_id;
 
   if v_ledger_id is not null then
+    perform private.evaluate_progression_achievements(new.user_id);
     update public.progression_daily_counters
     set task_xp = task_xp + v_points,
         recurring_xp = recurring_xp + v_points,
@@ -246,6 +247,71 @@ after insert or update of status
 on public.academic_planner_items
 for each row execute function private.award_planner_task_xp();
 revoke all on function private.award_planner_task_xp() from public, anon, authenticated;
+
+-- The first enabled achievement family is tied only to paid, server-verified
+-- task completions. Other families remain disabled until their event sources exist.
+insert into public.achievement_definitions(achievement_key,title,description,eligibility,enabled)
+values
+ ('tasks_25','{"en":"Task Builder","ar":"منجز المهام"}'::jsonb,'{"en":"Complete 25 eligible tasks.","ar":"أكمل 25 مهمة مؤهلة."}'::jsonb,'{"metric":"tasks_completed","threshold":25,"xp":15}'::jsonb,true),
+ ('tasks_100','{"en":"Consistent Finisher","ar":"إنجاز مستمر"}'::jsonb,'{"en":"Complete 100 eligible tasks.","ar":"أكمل 100 مهمة مؤهلة."}'::jsonb,'{"metric":"tasks_completed","threshold":100,"xp":40}'::jsonb,true),
+ ('tasks_250','{"en":"Task Expert","ar":"خبير المهام"}'::jsonb,'{"en":"Complete 250 eligible tasks.","ar":"أكمل 250 مهمة مؤهلة."}'::jsonb,'{"metric":"tasks_completed","threshold":250,"xp":80}'::jsonb,true),
+ ('tasks_500','{"en":"Task Master","ar":"سيد المهام"}'::jsonb,'{"en":"Complete 500 eligible tasks.","ar":"أكمل 500 مهمة مؤهلة."}'::jsonb,'{"metric":"tasks_completed","threshold":500,"xp":150}'::jsonb,true)
+on conflict (achievement_key) do update
+set title=excluded.title, description=excluded.description, eligibility=excluded.eligibility, enabled=true;
+
+create or replace function private.evaluate_progression_achievements(p_user_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+declare
+  v_definition public.achievement_definitions%rowtype;
+  v_completed bigint;
+  v_threshold bigint;
+  v_points integer;
+  v_member_achievement_id uuid;
+  v_rule_version integer;
+begin
+  if p_user_id is null then return; end if;
+  select count(*) into v_completed
+  from public.xp_ledger
+  where user_id=p_user_id and source_event_type='planner.task.completed';
+
+  select version into v_rule_version
+  from public.progression_rule_configs
+  where rule_key='achievement_awarded';
+
+  for v_definition in
+    select * from public.achievement_definitions
+    where enabled=true and eligibility->>'metric'='tasks_completed'
+    order by (eligibility->>'threshold')::bigint
+  loop
+    v_threshold := nullif(v_definition.eligibility->>'threshold','')::bigint;
+    v_points := nullif(v_definition.eligibility->>'xp','')::integer;
+    if v_threshold is null or v_points is null or v_points<=0 or v_completed<v_threshold then
+      continue;
+    end if;
+
+    insert into public.member_achievements(user_id,achievement_id,source_event_type,source_event_id,progress)
+    values(p_user_id,v_definition.id,'achievement.threshold',gen_random_uuid(),jsonb_build_object('metric',v_completed,'threshold',v_threshold))
+    on conflict(user_id,achievement_id) do nothing
+    returning id into v_member_achievement_id;
+
+    if v_member_achievement_id is not null then
+      insert into public.xp_ledger(
+        user_id,points,category,source_event_type,source_event_id,reason,rule_key,rule_version,occurred_at
+      ) values (
+        p_user_id,v_points,'individual_study','achievement.awarded',v_member_achievement_id,
+        'Achievement: ' || v_definition.achievement_key,'achievement_awarded',coalesce(v_rule_version,1),now()
+      )
+      on conflict(user_id,source_event_type,source_event_id) do nothing;
+    end if;
+    v_member_achievement_id := null;
+  end loop;
+end;
+$function$;
+revoke all on function private.evaluate_progression_achievements(uuid) from public,anon,authenticated;
 
 -- Level calculations are server-owned and use the exact simulation-tested curve.
 create or replace function private.get_progression_level(p_xp bigint)
