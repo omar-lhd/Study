@@ -28,7 +28,7 @@ select ok(
  public.save_personal_study_session(
   '51000000-0000-4000-8000-000000000010',
   '{"id":"51000000-0000-4000-8000-000000000010","title":"Focus","status":"paused","durationMinutes":60,"accumulatedMs":3600000}'::jsonb,
-  now()+interval '1 second'
+  '2099-12-31T00:00:00Z'::timestamptz
  ),
  'an active personal session can be paused through the existing sync RPC'
 );
