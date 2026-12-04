@@ -108,7 +108,7 @@ $function$;
 
 drop trigger if exists academic_planner_items_completion_timestamp on public.academic_planner_items;
 create trigger academic_planner_items_completion_timestamp
-before insert or update of status, completed_at, estimated_minutes
+before insert or update
 on public.academic_planner_items
 for each row execute function private.enforce_planner_completion_timestamp();
 revoke all on function private.enforce_planner_completion_timestamp() from public, anon, authenticated;
