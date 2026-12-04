@@ -519,6 +519,21 @@ begin
     raise exception 'PERSONAL_SESSION_TERMINAL' using errcode='55000';
   end if;
 
+  if old.server_status<>'active' and v_status='active' then
+    -- Serialize start/resume decisions per member and prevent concurrent personal
+    -- timers or a personal timer overlapping an active shared study session.
+    perform 1 from public.profiles where id=new.user_id for update;
+    if exists(select 1 from public.personal_study_sessions p where p.user_id=new.user_id
+      and p.server_status='active' and p.session_id<>new.session_id) then
+      raise exception 'FOCUS_SESSION_ALREADY_ACTIVE' using errcode='55000';
+    end if;
+    if exists(select 1 from public.study_session_participants p
+      join public.study_sessions s on s.id=p.session_id
+      where p.user_id=new.user_id and p.attendance_state='present' and s.status='active') then
+      raise exception 'FOCUS_SESSION_ALREADY_ACTIVE' using errcode='55000';
+    end if;
+  end if;
+
   if old.server_status='scheduled' and v_status='active' then
     new.server_status:='active';
     new.server_started_at:=v_now;
@@ -576,6 +591,56 @@ create trigger personal_study_sessions_server_time
 before insert or update on public.personal_study_sessions
 for each row execute function private.track_personal_session_server_time();
 revoke all on function private.track_personal_session_server_time() from public,anon,authenticated;
+
+-- Prevent joining/resuming a shared session while a personal timer is running.
+create or replace function private.prevent_group_personal_focus_overlap()
+returns trigger
+language plpgsql
+security definer
+set search_path=''
+as $function$
+begin
+  if new.attendance_state='present'
+     and (tg_op='INSERT' or old.attendance_state is distinct from new.attendance_state) then
+    perform 1 from public.profiles where id=new.user_id for update;
+    if exists(select 1 from public.personal_study_sessions p
+      where p.user_id=new.user_id and p.server_status='active') then
+      raise exception 'FOCUS_SESSION_ALREADY_ACTIVE' using errcode='55000';
+    end if;
+  end if;
+  return new;
+end;
+$function$;
+drop trigger if exists prevent_group_personal_focus_overlap on public.study_session_participants;
+create trigger prevent_group_personal_focus_overlap
+before insert or update of attendance_state on public.study_session_participants
+for each row execute function private.prevent_group_personal_focus_overlap();
+revoke all on function private.prevent_group_personal_focus_overlap() from public,anon,authenticated;
+
+create or replace function private.prevent_group_resume_personal_focus_overlap()
+returns trigger
+language plpgsql
+security definer
+set search_path=''
+as $function$
+begin
+  if new.status='active' and old.status is distinct from new.status
+     and exists(
+       select 1 from public.study_session_participants p
+       join public.personal_study_sessions ps on ps.user_id=p.user_id
+       where p.session_id=new.id and p.attendance_state='present'
+         and ps.server_status='active'
+     ) then
+    raise exception 'FOCUS_SESSION_ALREADY_ACTIVE' using errcode='55000';
+  end if;
+  return new;
+end;
+$function$;
+drop trigger if exists prevent_group_resume_personal_focus_overlap on public.study_sessions;
+create trigger prevent_group_resume_personal_focus_overlap
+before update of status on public.study_sessions
+for each row execute function private.prevent_group_resume_personal_focus_overlap();
+revoke all on function private.prevent_group_resume_personal_focus_overlap() from public,anon,authenticated;
 
 -- Record server-owned active timer intervals for group sessions, then intersect
 -- them with participant presence so paused or absent time is never credited.
