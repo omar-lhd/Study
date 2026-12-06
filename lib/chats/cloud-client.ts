@@ -92,20 +92,6 @@ function sessionFromAuthResponse(data: AuthResponse): CloudAuthSession {
   return session
 }
 
-export async function signUpWithPassword(email: string, password: string): Promise<{ session: CloudAuthSession | null; existingAccount: boolean }> {
-  const { url, key } = config()
-  const response = await fetch(`${url}/functions/v1/instant-password-signup`, {
-    method: 'POST',
-    headers: { apikey: key, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
-  })
-  const data = await response.json().catch(() => ({})) as { existingAccount?: boolean; error?: string }
-  if (!response.ok) throw new Error(data.error || 'Could not create account')
-  if (data.existingAccount) return { session: null, existingAccount: true }
-  const session = await signInWithPassword(email, password)
-  return { session, existingAccount: false }
-}
-
 export async function completeEmailConfirmationFromUrl(): Promise<CloudAuthSession> {
   if (typeof window === 'undefined') throw new Error('Email confirmation is only available in a browser')
   const fragment = new URLSearchParams(window.location.hash.replace(/^#/, ''))
