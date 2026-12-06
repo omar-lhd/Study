@@ -178,30 +178,59 @@ export function signOutCloud() {
 
 export async function getValidCloudSession(): Promise<CloudAuthSession> { return getValidSession() }
 
+let refreshInFlight: Promise<CloudAuthSession> | null = null
+
 async function getValidSession(): Promise<CloudAuthSession> {
-  let session = readCloudSession()
-  if (!session) throw new Error('Sign in with your approved community email first')
-  if (typeof navigator !== 'undefined' && !navigator.onLine) return session
-  if (session.expires_at > Math.floor(Date.now() / 1000) + 600) return session
-  const { url, key } = config()
-  const response = await fetch(`${url}/auth/v1/token?grant_type=refresh_token`, {
-    method: 'POST',
-    headers: { apikey: key, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ refresh_token: session.refresh_token }),
-  })
-  const data = await response.json().catch(() => ({}))
-  if (!response.ok || !data.access_token || !data.refresh_token) {
-    writeCloudSession(null)
-    throw new Error('Your sign-in expired. Please sign in again.')
+  const current = readCloudSession()
+  if (!current) throw new Error('Sign in with your approved community email first')
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return current
+  if (current.expires_at > Math.floor(Date.now() / 1000) + 600) return current
+
+  // Refresh tokens rotate on every successful exchange. Serialize refreshes in
+  // this runtime so concurrent REST, Storage and Realtime requests cannot race
+  // each other with the same single-use refresh token.
+  if (refreshInFlight) return refreshInFlight
+
+  const refreshToken = current.refresh_token
+  const pending = (async (): Promise<CloudAuthSession> => {
+    const { url, key } = config()
+    const response = await fetch(`${url}/auth/v1/token?grant_type=refresh_token`, {
+      method: 'POST',
+      headers: { apikey: key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh_token: refreshToken }),
+    })
+    const data = await response.json().catch(() => ({}))
+    if (!response.ok || !data.access_token || !data.refresh_token) {
+      const latest = readCloudSession()
+      // Another tab may have completed the rotation while this request was in
+      // flight. Keep that newer session instead of signing the user out.
+      if (latest?.user.id === current.user.id && latest.refresh_token !== refreshToken) return latest
+      if (latest?.refresh_token === refreshToken) writeCloudSession(null)
+      throw new Error('Your sign-in expired. Please sign in again.')
+    }
+
+    const latest = readCloudSession()
+    if (!latest || latest.user.id !== current.user.id) {
+      throw new Error('Your sign-in changed while the session was refreshing. Please sign in again.')
+    }
+    if (latest.refresh_token !== refreshToken) return latest
+
+    const refreshed: CloudAuthSession = {
+      access_token: data.access_token,
+      refresh_token: data.refresh_token,
+      expires_at: typeof data.expires_at === 'number' ? data.expires_at : Math.floor(Date.now() / 1000) + Number(data.expires_in ?? 3600),
+      user: data.user ?? current.user,
+    }
+    writeCloudSession(refreshed)
+    return refreshed
+  })()
+
+  refreshInFlight = pending
+  try {
+    return await pending
+  } finally {
+    if (refreshInFlight === pending) refreshInFlight = null
   }
-  session = {
-    access_token: data.access_token,
-    refresh_token: data.refresh_token,
-    expires_at: typeof data.expires_at === 'number' ? data.expires_at : Math.floor(Date.now() / 1000) + Number(data.expires_in ?? 3600),
-    user: data.user ?? session.user,
-  }
-  writeCloudSession(session)
-  return session
 }
 
 export async function cloudRest<T>(path: string, init: RequestInit = {}): Promise<T> {
