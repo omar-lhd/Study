@@ -12,7 +12,7 @@ type Variant = 'sidebar' | 'bottom' | 'topbar'
 function NavGlyph({ Icon, featured, className }: { Icon: LucideIcon; featured?: boolean; className?: string }) {
   return (
     <span className={cn('relative inline-flex items-center justify-center', className)}>
-      <NavGlyph Icon={Icon} featured={featured} />
+      <Icon className="size-5" aria-hidden="true" />
       {featured ? <Sparkles className="absolute -end-2 -top-1 size-3 text-brand-secondary" strokeWidth={2.2} aria-hidden="true" /> : null}
     </span>
   )
@@ -31,7 +31,7 @@ export function NavLink({ href, variant }: { href: string; variant: Variant }) {
   if (variant === 'topbar') return (
     <Link href={item.href} aria-label={label} aria-current={active ? 'page' : undefined} title={label}
       className={cn('nafas-interactive inline-flex size-11 items-center justify-center rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring', active ? 'nafas-nav-active text-primary' : 'text-muted-foreground hover:bg-secondary hover:text-foreground')}>
-      <Icon className="size-5" aria-hidden="true" />
+      <NavGlyph Icon={Icon} featured={featured} />
     </Link>
   )
 
