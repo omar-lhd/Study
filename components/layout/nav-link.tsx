@@ -23,9 +23,10 @@ export function NavLink({ href, variant }: { href: string; variant: Variant }) {
         href={item.href}
         aria-label={label}
         aria-current={active ? 'page' : undefined}
+        title={label}
         className={cn(
-          'inline-flex size-11 items-center justify-center rounded-lg transition-colors hover:bg-secondary',
-          active ? 'text-primary' : 'text-muted-foreground',
+          'inline-flex size-11 items-center justify-center rounded-xl transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+          active ? 'bg-primary/10 text-primary' : 'text-muted-foreground',
         )}
       >
         <Icon className="size-5" aria-hidden="true" />
@@ -39,7 +40,7 @@ export function NavLink({ href, variant }: { href: string; variant: Variant }) {
         href={item.href}
         aria-current={active ? 'page' : undefined}
         className={cn(
-          'flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-lg px-1 text-[0.7rem] font-medium transition-colors',
+          'flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[0.7rem] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
           active ? 'text-primary' : 'text-muted-foreground',
         )}
       >
@@ -62,7 +63,7 @@ export function NavLink({ href, variant }: { href: string; variant: Variant }) {
       title={label}
       aria-current={active ? 'page' : undefined}
       className={cn(
-        'relative flex min-h-11 items-center justify-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors lg:justify-start',
+        'relative flex min-h-11 items-center justify-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background lg:justify-start',
         active
           ? 'bg-primary/12 text-primary'
           : 'text-muted-foreground hover:bg-secondary hover:text-foreground',

@@ -30,7 +30,7 @@ export function OptionGroup<T extends string>({ label, value, options, onChange,
             disabled={disabled}
             onClick={() => onChange(option.value)}
             className={cn(
-              'flex min-h-12 items-center justify-between gap-3 rounded-lg border px-4 text-start text-sm font-medium transition-colors',
+              'flex min-h-12 items-center justify-between gap-3 rounded-xl border px-4 text-start text-sm font-medium transition-[background-color,border-color,color,box-shadow,transform] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transform-none motion-reduce:transition-none',
               selected
                 ? 'border-primary bg-primary/10 text-foreground'
                 : 'border-border-strong bg-surface text-muted-foreground hover:text-foreground',

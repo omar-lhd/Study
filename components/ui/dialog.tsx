@@ -18,10 +18,10 @@ export function DialogContent({
   const { t } = usePreferences()
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-overlay" />
+      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-overlay backdrop-blur-sm" />
       <DialogPrimitive.Content
         className={cn(
-          'fixed inset-x-4 top-1/2 z-50 mx-auto max-w-md -translate-y-1/2 rounded-xl border border-border bg-elevated p-5 shadow-float',
+          'fixed inset-x-3 top-1/2 z-50 mx-auto max-h-[calc(100dvh-1.5rem)] max-w-md -translate-y-1/2 overflow-y-auto overscroll-contain rounded-2xl border border-border bg-elevated p-5 shadow-float sm:inset-x-4 sm:max-h-[calc(100dvh-2rem)] sm:p-6',
           className,
         )}
         {...props}
@@ -29,7 +29,7 @@ export function DialogContent({
         {children}
         <DialogPrimitive.Close
           aria-label={t('common.close')}
-          className="absolute end-3 top-3 inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-secondary"
+          className="absolute end-3 top-3 inline-flex size-10 items-center justify-center rounded-xl text-muted-foreground transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-elevated"
         >
           <X className="size-4" />
         </DialogPrimitive.Close>
@@ -39,7 +39,7 @@ export function DialogContent({
 }
 
 export function DialogTitle({ className, ...props }: React.ComponentProps<typeof DialogPrimitive.Title>) {
-  return <DialogPrimitive.Title className={cn('pe-10 text-lg font-semibold', className)} {...props} />
+  return <DialogPrimitive.Title className={cn('pe-12 text-lg font-semibold', className)} {...props} />
 }
 
 export function DialogDescription({
