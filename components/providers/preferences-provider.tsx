@@ -55,6 +55,7 @@ export function PreferencesProvider({ locale: initialLocale, theme: initialTheme
       },
       setTheme: next => {
         if (next === theme) return
+        document.documentElement.classList.toggle('light', next === 'light')
         setThemeState(next)
         startTransition(async () => {
           await setThemeAction(next)
