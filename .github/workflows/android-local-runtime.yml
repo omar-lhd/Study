@@ -61,7 +61,7 @@ jobs:
 
       - name: Reject stale dynamic study-session URLs
         run: |
-          if grep -R -n --exclude='*.md' '/study/sessions/' app components features lib; then
+          if grep -R -n --exclude='*.md' "'/study/sessions/" app components features lib; then
             echo "::error::Found a link to the removed dynamic session route."
             exit 1
           fi

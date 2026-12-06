@@ -110,7 +110,7 @@ export function NotificationsView(){
   const storyId=notification.payload.story_id
   const challengeId=notification.payload.challenge_id
   const goalId=notification.payload.goal_id
-  if(typeof sessionId==='string') router.push('/study/sessions/'+sessionId)
+  if(typeof sessionId==='string') router.push('/study/session?id='+encodeURIComponent(sessionId))
   else if(typeof conversationId==='string') router.push('/chats?conversationId='+encodeURIComponent(conversationId))
   else if(typeof storyId==='string') router.push('/chats?storyId='+encodeURIComponent(storyId))
   else if(typeof challengeId==='string') router.push('/community/challenges?challengeId='+encodeURIComponent(challengeId))
