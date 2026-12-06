@@ -513,7 +513,7 @@ export function subscribeConversationRealtime(conversationId: string, callbacks:
 
 
 /** Subscribe to community-scoped changes that must refresh outside the currently open conversation. */
-export function subscribeMyCommunityRealtime(onChange: () => void) {
+export function subscribeMyCommunityRealtime(onChange: (table?: string) => void) {
   let active = true
   let socket: WebSocket | null = null
   let reconnectDelay = 1000
@@ -582,8 +582,11 @@ export function subscribeMyCommunityRealtime(onChange: () => void) {
 
       socket.onmessage = event => {
         try {
-          const message = JSON.parse(String(event.data)) as { event?: string; payload?: { status?: string } }
-          if (message.event === 'postgres_changes') onChange()
+          const message = JSON.parse(String(event.data)) as {
+            event?: string
+            payload?: { status?: string; data?: { table?: string } }
+          }
+          if (message.event === 'postgres_changes') onChange(message.payload?.data?.table)
           if (message.event === 'phx_reply' && message.payload?.status === 'error') onChange()
         } catch {
           // A later database refresh remains the recovery path for malformed frames.
