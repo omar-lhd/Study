@@ -843,7 +843,8 @@ export function subscribeSharedSessionRealtime(sessionId:string,onChange:()=>voi
           {table:'study_session_notes',filter:'session_id=eq.'+sessionId},
           {table:'study_session_invitations',filter:'session_id=eq.'+sessionId},
           {table:'study_session_files',filter:'session_id=eq.'+sessionId},
-          {table:'study_session_intervals',filter:'session_id=eq.'+sessionId}
+          {table:'study_session_intervals',filter:'session_id=eq.'+sessionId},
+          {table:'study_session_prayer_schedules',filter:'session_id=eq.'+sessionId}
         ]
         send({
           topic,event:'phx_join',ref:String(ref),join_ref:String(ref),
