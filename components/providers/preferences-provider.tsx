@@ -25,10 +25,13 @@ export function PreferencesProvider({ locale: initialLocale, theme: initialTheme
   const [pending, startTransition] = useTransition()
 
   useEffect(() => {
-    const savedLocale = readPreference(LOCALE_COOKIE)
-    const savedTheme = readPreference(THEME_COOKIE)
-    if (isLocale(savedLocale)) setLocaleState(savedLocale)
-    if (isTheme(savedTheme)) setThemeState(savedTheme)
+    const timer = window.setTimeout(() => {
+      const savedLocale = readPreference(LOCALE_COOKIE)
+      const savedTheme = readPreference(THEME_COOKIE)
+      if (isLocale(savedLocale)) setLocaleState(savedLocale)
+      if (isTheme(savedTheme)) setThemeState(savedTheme)
+    }, 0)
+    return () => window.clearTimeout(timer)
   }, [])
 
   useEffect(() => {

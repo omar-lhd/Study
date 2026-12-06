@@ -10,7 +10,10 @@ export function StudySessionQueryEntry() {
   const { locale } = usePreferences()
   const [sessionId, setSessionId] = useState<string | null>(null)
   useEffect(() => {
-    setSessionId(new URLSearchParams(window.location.search).get('id'))
+    const timer = window.setTimeout(() => {
+      setSessionId(new URLSearchParams(window.location.search).get('id'))
+    }, 0)
+    return () => window.clearTimeout(timer)
   }, [])
   if (sessionId === null) return <LoadingState label={locale === 'ar' ? 'جاري فتح الجلسة' : 'Opening session'} />
   if (!sessionId) return <EmptyState title={locale === 'ar' ? 'الجلسة غير محددة' : 'No session selected'} description={locale === 'ar' ? 'ارجع إلى قائمة الجلسات واختر جلسة لفتحها.' : 'Return to your sessions and choose a session to open.'} />
