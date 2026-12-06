@@ -154,7 +154,7 @@ export function signOutCloud() {
   const session = readCloudSession()
   if (session) {
     const { url, key } = config()
-    void fetch(`${url}/auth/v1/logout`, {
+    void fetch(`${url}/auth/v1/logout?scope=local`, {
       method: 'POST',
       headers: { apikey: key, Authorization: `Bearer ${session.access_token}` },
     }).catch(() => {})
