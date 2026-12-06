@@ -5,8 +5,8 @@ import { cn } from '@/lib/utils'
 const cardVariants = cva('rounded-xl border border-border', {
   variants: {
     variant: {
-      card: 'bg-card shadow-panel',
-      panel: 'bg-surface',
+      card: 'nafas-card',
+      panel: 'nafas-glass',
       flat: 'bg-transparent',
     },
     padding: {

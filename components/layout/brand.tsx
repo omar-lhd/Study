@@ -4,15 +4,14 @@ import Link from 'next/link'
 import { usePreferences } from '@/components/providers/preferences-provider'
 import { cn } from '@/lib/utils'
 
-/** Nafas learning-circle mark: an open book joined by a small orbit of ideas. */
+/** Nafas signature ribbon mark: a continuous focus wave with a rising point of progress. */
 export function BrandMark({ className }: { className?: string }) {
   return (
-    <span aria-hidden="true" className={cn('flex size-10 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-panel', className)}>
-      <svg viewBox="0 0 32 32" className="size-7" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M5.5 8.5c4.1-.9 7.2.2 10.5 2.4v14c-3.3-2.2-6.4-3.3-10.5-2.4V8.5Z" />
-        <path d="M26.5 8.5c-4.1-.9-7.2.2-10.5 2.4v14c3.3-2.2 6.4-3.3 10.5-2.4V8.5Z" />
-        <path d="M10 13c1.7.1 3.1.6 4.5 1.5M10 17c1.7.1 3.1.6 4.5 1.5M22 13c-1.7.1-3.1.6-4.5 1.5M22 17c-1.7.1-3.1.6-4.5 1.5" opacity=".55" />
-        <path d="M24.8 3.5v4.2M22.7 5.6h4.2" strokeWidth="2.1" />
+    <span aria-hidden="true" className={cn('nafas-brand-gradient flex size-10 shrink-0 items-center justify-center rounded-2xl shadow-panel', className)}>
+      <svg viewBox="0 0 40 40" className="size-8" fill="none">
+        <defs><linearGradient id="nafas-mark" x1="5" y1="8" x2="35" y2="34" gradientUnits="userSpaceOnUse"><stop stopColor="#D5B5FF"/><stop offset=".48" stopColor="#7867F7"/><stop offset="1" stopColor="#36C9C6"/></linearGradient></defs>
+        <path d="M7 29V17.5C7 12.8 12.5 10.7 15.5 14L25 25.1C28.1 28.7 33 26.5 33 21.8V17" stroke="url(#nafas-mark)" strokeWidth="7.2" strokeLinecap="round" strokeLinejoin="round"/>
+        <circle cx="33" cy="9" r="4.5" fill="#36C9C6"/>
       </svg>
     </span>
   )
@@ -21,7 +20,7 @@ export function BrandMark({ className }: { className?: string }) {
 export function Brand({ showName = true }: { showName?: boolean }) {
   const { t } = usePreferences()
   return <Link href="/" className="flex min-w-0 items-center gap-3" aria-label={t('app.name')}>
-    <BrandMark />
-    {showName ? <span className="min-w-0 leading-tight"><span className="block truncate text-sm font-bold">{t('app.name')}</span><span className="block text-[0.7rem] text-muted-foreground">{t('app.workingName')}</span></span> : null}
+    <BrandMark className="rounded-xl" />
+    {showName ? <span className="min-w-0 leading-tight"><span className="block truncate text-sm font-extrabold tracking-tight">{t('app.name')}</span><span className="block text-[0.7rem] text-muted-foreground">{t('app.workingName')}</span></span> : null}
   </Link>
 }
