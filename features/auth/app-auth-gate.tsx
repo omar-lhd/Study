@@ -72,13 +72,6 @@ export function AppAuthGate({ children }: { children: ReactNode }) {
         if (!active) return
         const approved = memberships.length > 0
         if (!approved) {
-          // Only an explicit visit to the isolated admin route performs the server-side check.
-          if (pathname.startsWith('/admin/codes')) {
-            try {
-              await invokeAdminFunction({ action: 'check_access' })
-              if (active) { setStage('ready'); return }
-            } catch { /* non-admin stays on the activation gate */ }
-          }
           void writeOfflineSnapshot('auth-access:' + userId, { approved: false, profileReady: false, checkedAt: Date.now() }).catch(() => {})
           setStage('activation')
           return
@@ -111,8 +104,19 @@ export function AppAuthGate({ children }: { children: ReactNode }) {
     }
     void loadAccess()
     return () => { active = false }
-  }, [hydrated, userId, ar, retryCount, pathname])
+  }, [hydrated, userId, ar, retryCount])
   /* eslint-enable react-hooks/set-state-in-effect */
+
+  /* Admin authorization is checked only on the admin route and never blocks normal navigation. */
+  useEffect(() => {
+    if (!hydrated || !userId || !pathname.startsWith('/admin/codes') || stage !== 'activation') return
+    let active = true
+    void invokeAdminFunction({ action: 'check_access' })
+      .then(() => { if (active) setStage('ready') })
+      .catch(() => { /* non-admin remains on the activation gate */ })
+    return () => { active = false }
+  }, [hydrated, userId, pathname, stage])
+
 
   async function submitAuth(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
