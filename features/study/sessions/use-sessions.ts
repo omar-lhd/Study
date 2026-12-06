@@ -1,6 +1,6 @@
 'use client'
 
-import { cloudRest, getValidCloudSession } from '@/lib/chats/cloud-client'
+import { cloudRest, getValidCloudSession, resolveStorageSignedUrl } from '@/lib/chats/cloud-client'
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { LOCALE_META } from '@/i18n/config'
 import { usePreferences } from '@/components/providers/preferences-provider'
@@ -408,7 +408,7 @@ export async function getSharedSessionImageUrl(path:string,expiresIn=900){
   })
   const result=await response.json() as {signedURL?:string}
   if(!response.ok||!result.signedURL)throw new Error('SESSION_IMAGE_URL_FAILED')
-  return result.signedURL.startsWith('http')?result.signedURL:base+result.signedURL
+  return resolveStorageSignedUrl(result.signedURL,base)
 }
 
 export async function saveSharedSessionImageDoodle(sessionId:string,messageId:string,doodlePath:string){
@@ -524,7 +524,7 @@ export async function getSharedSessionFileUrl(path:string,expiresIn=900) {
   const response=await fetch(base+'/storage/v1/object/sign/study-session-files/'+path.split('/').map(encodeURIComponent).join('/'),{method:'POST',headers:{apikey:key,Authorization:`Bearer ${session.access_token}`,'Content-Type':'application/json'},body:JSON.stringify({expiresIn})})
   const result=await response.json() as {signedURL?:string}
   if(!response.ok||!result.signedURL)throw new Error('SESSION_FILE_URL_FAILED')
-  return result.signedURL.startsWith('http')?result.signedURL:base+result.signedURL
+  return resolveStorageSignedUrl(result.signedURL,base)
 }
 
 export async function getSharedSessionSeatAssignments(sessionId:string) {
