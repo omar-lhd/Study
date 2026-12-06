@@ -132,14 +132,15 @@ jobs:
             adb shell cat /sdcard/nafas-offline-ui.xml | grep -qi 'Nafas'
             adb shell dumpsys activity activities | grep -q 'com.nafas.study'
 
+      - name: Archive generated Android project sources
+        run: tar -czf android-project-source.tar.gz --exclude='build' --exclude='.gradle' android
+
       - name: Upload installable debug APK and generated Android project
         uses: actions/upload-artifact@v4
         with:
           name: nafas-android-local-debug-${{ github.run_number }}
           path: |
             android/app/build/outputs/apk/debug/app-debug.apk
-            android/
-            !android/**/build/**
-            !android/.gradle/**
+            android-project-source.tar.gz
           if-no-files-found: error
           retention-days: 30
