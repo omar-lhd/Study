@@ -10,7 +10,7 @@ import { EmptyState } from '@/components/ui/states'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { usePreferences } from '@/components/providers/preferences-provider'
 import { cloudRest, cloudStorageRemove, cloudStorageSignedUrl, cloudStorageSignedUrls, cloudStorageUploadWithProgress, readCloudSession, subscribeCloudSession, subscribeConversationRealtime, subscribeMyCommunityRealtime } from '@/lib/chats/cloud-client'
-import { formatMediaDuration, validateChatMedia, validateStoryImage } from '@/lib/chats/validation'
+import { formatMediaDuration, normalizeMediaMimeType, validateChatMedia, validateStoryImage } from '@/lib/chats/validation'
 import { cacheConversationMessages, enqueuePendingChatMessage, readCachedConversationMessages, readPendingChatMessages, readOfflineSnapshot, writeOfflineSnapshot, type PendingChatMessage } from '@/lib/chats/offline-store'
 
 type Profile = { id: string; display_name: string; username: string | null; avatar_url: string | null; avatar_storage_path?: string | null; bio: string | null; profile_metadata?: Record<string, unknown> | null }
@@ -524,7 +524,7 @@ export function CloudChatsExperience() {
     const mediaType = voiceBlob ? 'voice' : selectedFile?.type.startsWith('image/') ? 'image' : 'file'
     try {
       if (!navigator.onLine) {
-        const pending: PendingChatMessage = { id: messageId, conversation_id: activeId, sender_id: session.user.id, content: messageText.trim(), created_at: new Date().toISOString(), reply_to_message_id: replyToMessageId, attachment: media ? { blob: media, file_name: mediaName, mime_type: media.type || 'application/octet-stream', file_size: media.size, duration_ms: voiceBlob ? voiceDurationMs : null } : undefined }
+        const pending: PendingChatMessage = { id: messageId, conversation_id: activeId, sender_id: session.user.id, content: messageText.trim(), created_at: new Date().toISOString(), reply_to_message_id: replyToMessageId, attachment: media ? { blob: media, file_name: mediaName, mime_type: normalizeMediaMimeType(media.type) || 'application/octet-stream', file_size: media.size, duration_ms: voiceBlob ? voiceDurationMs : null } : undefined }
         await enqueuePendingChatMessage(pending)
         setMessages(current => [...current.filter(item => item.id !== messageId), { id: messageId, conversation_id: activeId, sender_id: session.user.id, content: messageText.trim(), created_at: pending.created_at, reply_to_message_id: replyToMessageId, deleted_for_everyone: false, edited_at: null, pinned_at: null, pending: true, pending_attachment: Boolean(media), message_type: media ? mediaType : 'text' }])
         setMessageText(''); setReplyToMessageId(null); updateSelectedFile(null); setVoiceBlob(null); setVoiceDurationMs(0)
@@ -550,7 +550,7 @@ export function CloudChatsExperience() {
         setUploadKind(null)
         await cloudRest<void>('message_attachments', {
           method: 'POST',
-          body: JSON.stringify({ message_id: messageId, conversation_id: activeId, storage_path: uploadedPath, file_name: mediaName, mime_type: media.type || 'application/octet-stream', file_size: media.size, duration_ms: voiceBlob ? voiceDurationMs : null }),
+          body: JSON.stringify({ message_id: messageId, conversation_id: activeId, storage_path: uploadedPath, file_name: mediaName, mime_type: normalizeMediaMimeType(media.type) || 'application/octet-stream', file_size: media.size, duration_ms: voiceBlob ? voiceDurationMs : null }),
         })
       }
       setMessageText(''); setReplyToMessageId(null); updateSelectedFile(null); setVoiceBlob(null); setVoiceDurationMs(0)
@@ -561,7 +561,7 @@ export function CloudChatsExperience() {
       const causeMessage = cause instanceof Error ? cause.message.toLowerCase() : ''
       const networkFailure = !navigator.onLine || cause instanceof TypeError || /network|fetch failed|connection|offline|timed out/.test(causeMessage)
       if (networkFailure) {
-        const pending: PendingChatMessage = { id: messageId, conversation_id: activeId, sender_id: session.user.id, content: messageText.trim(), created_at: new Date().toISOString(), reply_to_message_id: replyToMessageId, attachment: media ? { blob: media, file_name: mediaName, mime_type: media.type || 'application/octet-stream', file_size: media.size, duration_ms: voiceBlob ? voiceDurationMs : null } : undefined }
+        const pending: PendingChatMessage = { id: messageId, conversation_id: activeId, sender_id: session.user.id, content: messageText.trim(), created_at: new Date().toISOString(), reply_to_message_id: replyToMessageId, attachment: media ? { blob: media, file_name: mediaName, mime_type: normalizeMediaMimeType(media.type) || 'application/octet-stream', file_size: media.size, duration_ms: voiceBlob ? voiceDurationMs : null } : undefined }
         try {
           await enqueuePendingChatMessage(pending)
           setMessages(current => [...current.filter(item => item.id !== messageId), { id: messageId, conversation_id: activeId, sender_id: session.user.id, content: messageText.trim(), created_at: pending.created_at, reply_to_message_id: replyToMessageId, deleted_for_everyone: false, edited_at: null, pinned_at: null, pending: true, pending_attachment: Boolean(media), message_type: media ? mediaType : 'text' }])

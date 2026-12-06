@@ -5,7 +5,7 @@ export type ChatMediaValidationError = 'fileTypeInvalid' | 'fileTooLarge'
 export type StoryImageValidationError = 'imageTypeInvalid' | 'imageTooLarge'
 
 export function normalizeMediaMimeType(mimeType: string): string {
-  return mimeType.split(';', 1)[0].trim().toLowerCase()
+  return mimeType.split(';', 1)[0]?.trim().toLowerCase() ?? ''
 }
 
 export function validateChatMedia(

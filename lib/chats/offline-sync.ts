@@ -1,5 +1,6 @@
 import { cloudRest, cloudStorageSignedUrl, cloudStorageUpload, readCloudSession } from '@/lib/chats/cloud-client'
 import { readPendingChatMessages, removePendingChatMessage } from '@/lib/chats/offline-store'
+import { normalizeMediaMimeType } from '@/lib/chats/validation'
 
 let syncing = false
 
@@ -35,7 +36,7 @@ export async function syncPendingChatOutbox(): Promise<void> {
             if (!alreadyUploaded) await cloudStorageUpload(storagePath, item.attachment.blob)
             await cloudRest<void>('message_attachments', {
               method: 'POST',
-              body: JSON.stringify({ message_id: item.id, conversation_id: item.conversation_id, storage_path: storagePath, file_name: item.attachment.file_name, mime_type: item.attachment.mime_type, file_size: item.attachment.file_size, duration_ms: item.attachment.duration_ms }),
+              body: JSON.stringify({ message_id: item.id, conversation_id: item.conversation_id, storage_path: storagePath, file_name: item.attachment.file_name, mime_type: normalizeMediaMimeType(item.attachment.mime_type) || 'application/octet-stream', file_size: item.attachment.file_size, duration_ms: item.attachment.duration_ms }),
             })
           }
         }

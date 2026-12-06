@@ -250,7 +250,7 @@ export async function cloudRest<T>(path: string, init: RequestInit = {}): Promis
 }
 
 function storageContentType(file: Blob): string {
-  return file.type.split(';', 1)[0].trim().toLowerCase() || 'application/octet-stream'
+  return file.type.split(';', 1)[0]?.trim().toLowerCase() || 'application/octet-stream'
 }
 
 export async function cloudStorageUpload(storagePath: string, file: Blob): Promise<void> {
