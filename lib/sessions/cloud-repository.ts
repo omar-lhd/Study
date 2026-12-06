@@ -72,7 +72,7 @@ export const cloudSessionsRepository: SessionsRepository = {
       const remoteById = new Map(remote.map(item => [item.id, item]))
       await Promise.all(merged
         .filter(item => !remoteById.has(item.id) || item.updatedAt > (remoteById.get(item.id)?.updatedAt ?? 0))
-        .map(item => saveRemoteSnapshot(item).catch(() => {})))
+        .map(item => saveRemoteSnapshot(item)))
       return merged
     } catch (error) {
       // Surface cloud failures to the UI; returning local data as if it were
