@@ -24,7 +24,7 @@ export function AppAuthGate({ children }: { children: ReactNode }) {
   const { locale } = usePreferences()
   const ar = locale === 'ar'
   const localeRef = useRef(locale)
-  localeRef.current = locale
+  useEffect(() => { localeRef.current = locale }, [locale])
   const hydrated = useSyncExternalStore(subscribeHydration, getClientHydrated, getServerHydrated)
   const [stage, setStage] = useState<Stage>('loading')
   const [mode, setMode] = useState<'login' | 'signup'>('login')
