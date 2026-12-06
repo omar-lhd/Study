@@ -19,6 +19,8 @@ describe('chat media validation', () => {
     assert.equal(validateChatMedia({ type: 'application/zip', size: 100 }), 'fileTypeInvalid')
     assert.equal(validateChatMedia({ type: 'audio/webm', size: 100 }), 'fileTypeInvalid')
     assert.equal(validateChatMedia({ type: 'audio/webm', size: 100 }, true), null)
+    assert.equal(validateChatMedia({ type: 'audio/webm;codecs=opus', size: 100 }, true), null)
+    assert.equal(validateChatMedia({ type: 'audio/x-m4a', size: 100 }, true), 'fileTypeInvalid')
     assert.equal(validateChatMedia({ type: 'image/png', size: 100 }, true), 'fileTypeInvalid')
   })
 
@@ -32,6 +34,7 @@ describe('Story image validation', () => {
   it('requires an image and enforces the Story upload limit', () => {
     assert.equal(validateStoryImage({ type: 'text/plain', size: 10 }), 'imageTypeInvalid')
     assert.equal(validateStoryImage({ type: 'image/webp', size: MAX_STORY_IMAGE_BYTES }), null)
+    assert.equal(validateStoryImage({ type: 'image/jpeg; charset=binary', size: 10 }), null)
     assert.equal(validateStoryImage({ type: 'image/svg+xml', size: 10 }), 'imageTypeInvalid')
     assert.equal(validateStoryImage({ type: 'image/png', size: MAX_STORY_IMAGE_BYTES + 1 }), 'imageTooLarge')
   })

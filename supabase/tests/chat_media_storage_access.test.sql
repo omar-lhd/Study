@@ -1,5 +1,5 @@
 begin;
-select plan(15);
+select plan(22);
 insert into auth.users(id,aud,role,email,encrypted_password,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
 values
 ('a0000000-0000-4000-8000-000000000001','authenticated','authenticated','media-owner@example.test','',now(),'{}','{}',now(),now()),
@@ -12,13 +12,13 @@ values
 ('a0000000-0000-4000-8000-000000000010','a0000000-0000-4000-8000-000000000001','owner'),
 ('a0000000-0000-4000-8000-000000000010','a0000000-0000-4000-8000-000000000002','member');
 
-create function pg_temp.insert_chat_media_object(p_name text)
+create function pg_temp.insert_chat_media_object(p_name text, p_mimetype text default 'image/png', p_size bigint default 128)
 returns void language plpgsql as $helper$
 declare
  v_owner uuid:=auth.uid();
  v_owner_type text;
  v_has_owner_id boolean;
- v_metadata jsonb:=jsonb_build_object('mimetype','image/png','size',128);
+ v_metadata jsonb:=jsonb_build_object('mimetype',p_mimetype,'size',p_size);
 begin
  select data_type into v_owner_type from information_schema.columns
  where table_schema='storage' and table_name='objects' and column_name='owner';
@@ -62,6 +62,31 @@ select lives_ok($q$select pg_temp.insert_chat_media_object(
 select lives_ok($q$select pg_temp.insert_chat_media_object(
  'stories/a0000000-0000-4000-8000-000000000001/a0000000-0000-4000-8000-000000000020/story.png')$q$,
  'a Story owner can upload media into their own private Story folder');
+select throws_ok($q$select pg_temp.insert_chat_media_object(
+ 'conversations/'||current_setting('test.conversation')||'/a0000000-0000-4000-8000-000000000001/invalid.bin',
+ 'application/octet-stream',1024)$q$,
+ '42501',null,'conversation uploads reject unsupported declared media types');
+select throws_ok($q$select pg_temp.insert_chat_media_object(
+ 'conversations/'||current_setting('test.conversation')||'/a0000000-0000-4000-8000-000000000001/oversized.png',
+ 'image/png',52428801)$q$,
+ '42501',null,'conversation uploads reject files above the 50 MiB limit');
+select throws_ok($q$select pg_temp.insert_chat_media_object(
+ 'stories/a0000000-0000-4000-8000-000000000001/a0000000-0000-4000-8000-000000000020/invalid.pdf',
+ 'application/pdf',1024)$q$,
+ '42501',null,'Story uploads reject non-image media');
+select throws_ok($q$select pg_temp.insert_chat_media_object(
+ 'stories/a0000000-0000-4000-8000-000000000001/a0000000-0000-4000-8000-000000000020/oversized.png',
+ 'image/png',10485761)$q$,
+ '42501',null,'Story uploads reject files above the 10 MiB limit');
+select lives_ok($q$select pg_temp.insert_chat_media_object(
+ 'avatars/a0000000-0000-4000-8000-000000000001/profile/avatar.png','image/png',1024)$q$,
+ 'a member can upload a valid avatar within the 10 MiB limit');
+select throws_ok($q$select pg_temp.insert_chat_media_object(
+ 'avatars/a0000000-0000-4000-8000-000000000001/profile/avatar.svg','image/svg+xml',1024)$q$,
+ '42501',null,'avatar uploads reject unsupported vector or active content types');
+select throws_ok($q$select pg_temp.insert_chat_media_object(
+ 'avatars/a0000000-0000-4000-8000-000000000001/profile/oversized.png','image/png',10485761)$q$,
+ '42501',null,'avatar uploads reject files above the 10 MiB limit');
 reset role;
 select is((select public from storage.buckets where id='chat-media'),false,'chat media is stored in a private bucket');
 

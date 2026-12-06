@@ -4,25 +4,32 @@ export const MAX_STORY_IMAGE_BYTES = 10 * 1024 * 1024
 export type ChatMediaValidationError = 'fileTypeInvalid' | 'fileTooLarge'
 export type StoryImageValidationError = 'imageTypeInvalid' | 'imageTooLarge'
 
+export function normalizeMediaMimeType(mimeType: string): string {
+  return mimeType.split(';', 1)[0].trim().toLowerCase()
+}
+
 export function validateChatMedia(
   media: Pick<Blob, 'type' | 'size'>,
   isVoiceMessage = false,
 ): ChatMediaValidationError | null {
+  const mimeType = normalizeMediaMimeType(media.type)
   const allowedImages = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif']
+  const allowedAudio = ['audio/webm', 'audio/ogg', 'audio/mp4']
   const allowed = isVoiceMessage
-    ? media.type.startsWith('audio/')
-    : allowedImages.includes(media.type) || media.type === 'application/pdf' || media.type === 'text/plain'
+    ? allowedAudio.includes(mimeType)
+    : allowedImages.includes(mimeType) || mimeType === 'application/pdf' || mimeType === 'text/plain'
 
   if (!allowed) return 'fileTypeInvalid'
-  if (media.size > MAX_CHAT_ATTACHMENT_BYTES) return 'fileTooLarge'
+  if (media.size <= 0 || media.size > MAX_CHAT_ATTACHMENT_BYTES) return 'fileTooLarge'
   return null
 }
 
 export function validateStoryImage(
   image: Pick<Blob, 'type' | 'size'>,
 ): StoryImageValidationError | null {
-  if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'].includes(image.type)) return 'imageTypeInvalid'
-  if (image.size > MAX_STORY_IMAGE_BYTES) return 'imageTooLarge'
+  const mimeType = normalizeMediaMimeType(image.type)
+  if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'].includes(mimeType)) return 'imageTypeInvalid'
+  if (image.size <= 0 || image.size > MAX_STORY_IMAGE_BYTES) return 'imageTooLarge'
   return null
 }
 

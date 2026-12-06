@@ -249,6 +249,10 @@ export async function cloudRest<T>(path: string, init: RequestInit = {}): Promis
   return parseCloudResponse<T>(response)
 }
 
+function storageContentType(file: Blob): string {
+  return file.type.split(';', 1)[0].trim().toLowerCase() || 'application/octet-stream'
+}
+
 export async function cloudStorageUpload(storagePath: string, file: Blob): Promise<void> {
   const { url, key } = config()
   const session = await getValidSession()
@@ -258,7 +262,7 @@ export async function cloudStorageUpload(storagePath: string, file: Blob): Promi
     headers: {
       apikey: key,
       Authorization: `Bearer ${session.access_token}`,
-      'Content-Type': file.type || 'application/octet-stream',
+      'Content-Type': storageContentType(file),
       'x-upsert': 'false',
     },
     body: file,
@@ -310,7 +314,7 @@ export async function cloudStorageUploadWithProgress(
     xhr.open('POST', `${url}/storage/v1/object/chat-media/${encodedPath}`)
     xhr.setRequestHeader('apikey', key)
     xhr.setRequestHeader('Authorization', `Bearer ${session.access_token}`)
-    xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream')
+    xhr.setRequestHeader('Content-Type', storageContentType(file))
     xhr.setRequestHeader('x-upsert', 'false')
     xhr.send(file)
   })
