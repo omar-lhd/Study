@@ -233,6 +233,20 @@ async function getValidSession(): Promise<CloudAuthSession> {
   }
 }
 
+export async function parseCloudResponse<T>(response: Response): Promise<T> {
+  if (response.status === 204 || response.status === 205) return undefined as T
+  const body = await response.text()
+  if (!body.trim()) return undefined as T
+  return JSON.parse(body) as T
+}
+
+export function resolveStorageSignedUrl(signedUrl: string, projectUrl: string): string {
+  if (/^https?:\/\//i.test(signedUrl)) return signedUrl
+  const path = signedUrl.replace(/^\/+/, '')
+  const base = path.startsWith('storage/v1/') ? `${projectUrl}/` : `${projectUrl}/storage/v1/`
+  return new URL(path, base).toString()
+}
+
 export async function cloudRest<T>(path: string, init: RequestInit = {}): Promise<T> {
   const { url, key } = config()
   const session = await getValidSession()
@@ -246,8 +260,7 @@ export async function cloudRest<T>(path: string, init: RequestInit = {}): Promis
     const message = data.message ?? data.details ?? data.hint
     throw new Error(typeof message === 'string' ? message : `Community request failed (${response.status})`)
   }
-  if (response.status === 204) return undefined as T
-  return response.json() as Promise<T>
+  return parseCloudResponse<T>(response)
 }
 
 export async function cloudStorageUpload(storagePath: string, file: Blob): Promise<void> {
@@ -337,13 +350,7 @@ export async function cloudStorageSignedUrls(storagePaths: string[], expiresIn =
   for (const item of data as Array<{ path?: string; signedURL?: string }>) {
     if (!item.path || !item.signedURL) continue
     const path = item.path.split('/').filter(Boolean).join('/')
-    let relativeUrl = item.signedURL
-    if (!relativeUrl.startsWith('http')) {
-      const segments = relativeUrl.split('/').filter(Boolean)
-      if (segments[0] === 'storage' && segments[1] === 'v1') segments.splice(0, 2)
-      relativeUrl = segments.join('/')
-    }
-    signed[path] = new URL(relativeUrl, `${url}/storage/v1/`).toString()
+    signed[path] = resolveStorageSignedUrl(item.signedURL, url)
   }
   return signed
 }
@@ -362,7 +369,7 @@ export async function cloudStorageSignedUrl(storagePath: string, expiresIn = 360
     const message = data.message ?? data.error
     throw new Error(typeof message === 'string' ? message : `Could not create attachment link (${response.status})`)
   }
-  return new URL(data.signedURL, `${url}/storage/v1/`).toString()
+  return resolveStorageSignedUrl(data.signedURL, url)
 }
 
 export async function cloudStorageRemove(storagePath: string): Promise<void> {
