@@ -11,8 +11,8 @@ select set_config('request.jwt.claims','{"sub":"50000000-0000-4000-8000-00000000
 
 select is(
  (select count(*)::integer from public.progression_rule_configs),
- 4,
- 'authenticated members can read the four progression rule states'
+ 10,
+ 'authenticated members can read all progression rule states'
 );
 select ok(
  has_table_privilege('authenticated','public.progression_rule_configs','SELECT'),

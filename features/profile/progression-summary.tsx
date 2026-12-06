@@ -24,6 +24,12 @@ type Summary = {
   next_deadline_at: string | null
   cycle_hours: 48
   achievements_count: number
+  level: number
+  rank: string
+  xp_into_level: number
+  xp_for_next_level: number
+  level_progress_percent: number
+  summit_stars: number
 }
 type AchievementDefinition = {
   id: string
@@ -78,7 +84,7 @@ export function ProgressionSummary() {
   const descriptionFor = (definition: AchievementDefinition) => definition.description[ar ? 'ar' : 'en'] || definition.description.en || ''
 
   return (
-    <Card variant="panel" className="space-y-4">
+    <Card id="progression" variant="panel" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold">{ar ? 'تقدم المذاكرة' : 'Study progress'}</h2>
@@ -89,12 +95,18 @@ export function ProgressionSummary() {
         </Button>
       </div>
       {loading ? <LoadingState label={ar ? 'جاري تحميل تقدمك…' : 'Loading your progress…'}/> : error ? <ErrorState title={error} action={<Button variant="outline" onClick={() => void refresh(true)}>{ar ? 'إعادة المحاولة' : 'Retry'}</Button>}/> : summary ? <>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
           <Metric icon={<Sparkles className="size-4"/>} label={ar ? 'إجمالي XP' : 'Total XP'} value={summary.xp_total.toLocaleString(ar ? 'ar-EG' : 'en-US')}/>
           <Metric icon={<Flame className="size-4"/>} label={ar ? 'التتابع الحالي' : 'Current streak'} value={summary.current_streak.toLocaleString(ar ? 'ar-EG' : 'en-US')}/>
           <Metric icon={<TrendingUp className="size-4"/>} label={ar ? 'أفضل تتابع' : 'Longest streak'} value={summary.longest_streak.toLocaleString(ar ? 'ar-EG' : 'en-US')}/>
           <Metric icon={<Award className="size-4"/>} label={ar ? 'الإنجازات' : 'Achievements'} value={summary.achievements_count.toLocaleString(ar ? 'ar-EG' : 'en-US')}/>
+          <Metric icon={<TrendingUp className="size-4"/>} label={ar ? 'المستوى' : 'Level'} value={summary.level.toLocaleString(ar ? 'ar-EG' : 'en-US')}/>
         </div>
+        <section className="rounded-xl border border-border bg-card/60 p-3 space-y-2">
+          <div className="flex items-center justify-between gap-3 text-sm"><span className="font-semibold">{ar ? 'رتبتك' : 'Your rank'}: {rankLabel(summary.rank, ar)}</span><span className="text-muted-foreground tabular-nums">{summary.summit_stars > 0 ? (ar ? `نجوم القمة ${summary.summit_stars}` : `Summit Stars ${summary.summit_stars}`) : `${summary.xp_into_level.toLocaleString(ar ? 'ar-EG' : 'en-US')} / ${summary.xp_for_next_level.toLocaleString(ar ? 'ar-EG' : 'en-US')} XP`}</span></div>
+          <div className="h-2.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={ar ? 'التقدم للمستوى التالي' : 'Progress to next level'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={summary.level_progress_percent}><div className="h-full rounded-full bg-primary transition-[width]" style={{width: `${Math.max(0, Math.min(100, summary.level_progress_percent))}%`}} /></div>
+          <p className="text-xs text-muted-foreground">{ar ? 'التقدم يعتمد على نقاط XP الدائمة، ولا تُخصم النقاط عند تفويت دورة مذاكرة.' : 'Progress uses lifetime XP. Missing a study cycle never removes earned points.'}</p>
+        </section>
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/15 bg-primary/5 p-3 text-sm">
           <span className="inline-flex items-center gap-2 font-medium"><Clock3 className="size-4 text-primary"/>{ar ? 'دورة التتابع 48 ساعة' : '48-hour streak cycle'}</span>
           <span className="text-xs text-muted-foreground">{summary.next_deadline_at ? (ar ? 'الموعد التالي: ' : 'Next deadline: ') + new Intl.DateTimeFormat(ar ? 'ar-EG' : 'en-US', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(summary.next_deadline_at)) : (ar ? 'لا يوجد موعد نشط حتى الآن' : 'No active streak deadline yet')}</span>
@@ -117,12 +129,41 @@ export function ProgressionSummary() {
         </div>
         <div className="space-y-2">
           <h3 className="text-sm font-semibold">{ar ? 'قواعد التقدم' : 'Progression rules'}</h3>
-          <div className="flex flex-wrap gap-2">{rules.map(rule => <span key={rule.rule_key} className="rounded-full border border-border px-3 py-1.5 text-xs">{rule.category.replaceAll('_', ' ')} · {rule.enabled ? (rule.points !== null && rule.points > 0 ? (ar ? rule.points + ' نقطة' : rule.points + ' points') : rule.eligibility?.track_streak === true ? (ar ? 'التتابع فقط' : 'Streak only') : (ar ? 'مفعّلة' : 'Enabled')) : (ar ? 'متوقفة' : 'Off')}</span>)}</div>
+          <div className="grid gap-2 sm:grid-cols-2">{rules.map(rule => {
+            const ruleLabels: Record<string, { ar: string; en: string }> = {
+              achievement_awarded: { ar: 'مكافأة الإنجاز', en: 'Achievement reward' },
+              focus_credit: { ar: 'وقت التركيز الموثق', en: 'Verified focus time' },
+              group_participation: { ar: 'المشاركة الجماعية', en: 'Group participation' },
+              helping: { ar: 'مساعدة الآخرين', en: 'Helping others' },
+              individual_study: { ar: 'المذاكرة الفردية', en: 'Individual study' },
+              quality_session: { ar: 'جلسة مذاكرة عالية الجودة', en: 'Quality study session' },
+              session_goal_met: { ar: 'تحقيق هدف الجلسة', en: 'Session goal reached' },
+              shared_study: { ar: 'المذاكرة المشتركة', en: 'Shared study' },
+              streak_cycle_completed: { ar: 'إكمال دورة الاستمرارية', en: 'Streak cycle completed' },
+              task_completed: { ar: 'إكمال مهمة', en: 'Task completed' },
+            }
+            const label = ruleLabels[rule.rule_key] ?? { ar: rule.rule_key, en: rule.rule_key }
+            const status = !rule.enabled
+              ? (ar ? 'متوقفة' : 'Disabled')
+              : rule.points !== null
+                ? (ar ? `${rule.points} نقطة` : `${rule.points} XP`)
+                : (ar ? 'مفعّلة · النقاط غير محددة هنا' : 'Enabled · points not set here')
+            return <div key={rule.rule_key} className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2 text-xs">
+              <span className="font-medium">{label[ar ? 'ar' : 'en']}</span>
+              <span className={rule.enabled ? 'text-emerald-600' : 'text-muted-foreground'}>{status}</span>
+            </div>
+          })}</div>
           <p className="text-xs text-muted-foreground">{ar ? 'المستويات والرتب والمكافآت لا تُعرض قبل اعتماد قواعدها؛ لن تُضاف قيم أو عتبات افتراضية.' : 'Levels, ranks and rewards stay hidden until their rules are approved; no default point values or thresholds are invented.'}</p>
         </div>
       </> : <EmptyState title={ar ? 'بيانات التقدم غير متاحة' : 'Progress summary unavailable'} action={<Button variant="outline" onClick={() => void refresh(true)}>{ar ? 'إعادة المحاولة' : 'Retry'}</Button>}/>}
     </Card>
   )
+}
+
+function rankLabel(rank: string, ar: boolean) {
+  if (!ar) return rank
+  const labels: Record<string,string> = { Spark: 'شرارة', Rhythm: 'إيقاع', Focus: 'تركيز', Flow: 'انسياب', Depth: 'عمق', Mastery: 'إتقان', Summit: 'قمة' }
+  return labels[rank] ?? rank
 }
 
 function Metric({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
