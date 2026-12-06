@@ -2,7 +2,7 @@ name: Android Local Runtime
 
 on:
   push:
-    branches: [feature/android-local-runtime]
+    branches: [feature/android-local-runtime, feature/nafas-premium-ui-polish]
   workflow_dispatch:
 
 permissions:
@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: feature/android-local-runtime
+          ref: ${{ github.ref }}
       - uses: pnpm/action-setup@v4
         with:
           version: 10.34.3
