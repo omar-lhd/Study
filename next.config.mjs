@@ -14,6 +14,9 @@ const nextConfig = {
         async headers() {
           return [{ source: '/:path*', headers: securityHeaders }]
         },
+        async rewrites() {
+          return [{ source: '/study/sessions/:id', destination: '/study/session?id=:id' }]
+        },
       }),
 }
 
