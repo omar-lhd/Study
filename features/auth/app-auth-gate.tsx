@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
 import { BookOpen, CheckCircle2, KeyRound, ShieldCheck, LogOut } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -22,6 +22,8 @@ export function AppAuthGate({ children }: { children: ReactNode }) {
   const session = useSyncExternalStore(subscribeCloudSession, readCloudSession, () => null)
   const { locale } = usePreferences()
   const ar = locale === 'ar'
+  const localeRef = useRef(locale)
+  localeRef.current = locale
   const hydrated = useSyncExternalStore(subscribeHydration, getClientHydrated, getServerHydrated)
   const [stage, setStage] = useState<Stage>('loading')
   const [mode, setMode] = useState<'login' | 'signup'>('login')
@@ -97,14 +99,14 @@ export function AppAuthGate({ children }: { children: ReactNode }) {
           signOutCloud()
           setStage('auth')
         } else {
-          setError(ar ? 'تعذر التحقق من حالة الحساب. تحقق من اتصال الإنترنت ثم أعد المحاولة.' : 'Could not verify account access. Check your connection and try again.')
+          setError(localeRef.current === 'ar' ? 'تعذر التحقق من حالة الحساب. تحقق من اتصال الإنترنت ثم أعد المحاولة.' : 'Could not verify account access. Check your connection and try again.')
           setStage('activation')
         }
       }
     }
     void loadAccess()
     return () => { active = false }
-  }, [hydrated, userId, ar, retryCount])
+  }, [hydrated, userId, retryCount])
   /* eslint-enable react-hooks/set-state-in-effect */
 
   /* Admin authorization is checked only on the admin route and never blocks normal navigation. */
