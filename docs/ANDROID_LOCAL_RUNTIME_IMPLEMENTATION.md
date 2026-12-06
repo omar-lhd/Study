@@ -31,7 +31,7 @@
 - Splash Screen, Status Bar and Keyboard plugin configuration is included; runtime behavior still depends on the Android build/emulator run.
 - Live Updates are not enabled. A candidate is Capawesome Live Update for Capacitor 8 with signed bundles, compatibility restrictions and rollback; production use still requires a protected signing key, provider/hosting decision, version policy and end-to-end device test. Native/plugin/permission changes still require a new APK.
 - A signed release APK cannot be produced without an externally managed Android signing key. The workflow intentionally produces a Debug APK only.
-- Supabase connectivity/authentication cannot be tested by this repository-only workflow unless the public `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are configured as GitHub Actions variables or secrets. These are public client values, not service-role credentials.
+- The Android workflow uses the existing Supabase project URL and its `sb_publishable_` public client key as build-time configuration. This key is intentionally public and is not a service-role/secret key. The workflow probes the Auth health endpoint; account sign-in, profile, database, Realtime and Storage flows still require an actual test account and are not claimed as tested.
 
 ## Verification status
 The workflow is designed to run typecheck, lint, existing unit tests, static Android build, Capacitor sync, Gradle Debug compilation, emulator launch and an offline-shell smoke test. Results must be read from the actual Actions run. The presence of this workflow is not evidence that those tests passed.
