@@ -18,7 +18,7 @@ export function DialogContent({
   const { t } = usePreferences()
   return (
     <DialogPrimitive.Portal>
-      <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-overlay backdrop-blur-sm" />
+      <DialogPrimitive.Overlay className="nafas-dialog-overlay fixed inset-0 z-50 bg-overlay/95 backdrop-blur-sm" />
       <DialogPrimitive.Content
         className={cn(
           'fixed inset-x-3 top-1/2 z-50 mx-auto max-h-[calc(100dvh-1.5rem)] max-w-md -translate-y-1/2 overflow-y-auto overscroll-contain rounded-2xl border border-border bg-elevated p-5 shadow-float sm:inset-x-4 sm:max-h-[calc(100dvh-2rem)] sm:p-6',

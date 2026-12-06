@@ -607,3 +607,17 @@ button:not(:disabled), [role="button"], a { cursor: pointer; }
 @media (prefers-reduced-transparency: reduce) {
   .nafas-glass-floating, .nafas-bottom-nav, .nafas-topbar { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
+
+
+/* Radix surfaces share one enter/exit curve without a motion-library dependency. */
+.nafas-dialog-overlay[data-state="open"] { animation: nafas-overlay-in 180ms ease-out both; }
+.nafas-dialog-overlay[data-state="closed"] { animation: nafas-overlay-out 140ms ease-in both; }
+.nafas-dialog-content[data-state="open"] { animation: nafas-dialog-in 240ms var(--ease-enter) both; }
+.nafas-dialog-content[data-state="closed"] { animation: nafas-dialog-out 150ms ease-in both; }
+@keyframes nafas-overlay-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes nafas-overlay-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes nafas-dialog-in { from { opacity: 0; transform: translate3d(0,calc(-50% + 10px),0) scale(.985); } to { opacity: 1; transform: translate3d(0,-50%,0) scale(1); } }
+@keyframes nafas-dialog-out { from { opacity: 1; transform: translate3d(0,-50%,0) scale(1); } to { opacity: 0; transform: translate3d(0,calc(-50% + 6px),0) scale(.99); } }
+@media (prefers-reduced-motion: reduce) {
+ .nafas-dialog-overlay[data-state], .nafas-dialog-content[data-state] { animation: none !important; }
+}
