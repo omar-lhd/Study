@@ -80,7 +80,11 @@ jobs:
 
       - name: Install pinned Capacitor Android toolchain
         run: |
-          npm install --no-save --package-lock=false \
+          # npm cannot safely reify over pnpm's symlinked node_modules tree.
+          # The static bundle and source checks are already complete, so install
+          # the full manifest plus pinned Capacitor tooling into a clean tree.
+          rm -rf node_modules
+          npm install --no-save --package-lock=false --legacy-peer-deps \
             @capacitor/cli@8.6.3 @capacitor/core@8.6.3 @capacitor/android@8.6.3 \
             @capacitor/splash-screen@8.0.2 @capacitor/status-bar@8.0.4 \
             @capacitor/keyboard@8.0.6 @capacitor/assets@4.0.0 sharp@0.35.5
