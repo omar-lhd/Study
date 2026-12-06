@@ -114,6 +114,14 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon assembleDebug
 
+      - name: Upload installable debug APK immediately after successful build
+        uses: actions/upload-artifact@v4
+        with:
+          name: nafas-android-local-debug-${{ github.run_number }}
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Install, launch, and verify local UI online and offline on Android Emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -139,12 +147,10 @@ jobs:
       - name: Archive generated Android project sources
         run: tar -czf android-project-source.tar.gz --exclude='build' --exclude='.gradle' android
 
-      - name: Upload installable debug APK and generated Android project
+      - name: Upload generated Android project sources
         uses: actions/upload-artifact@v4
         with:
-          name: nafas-android-local-debug-${{ github.run_number }}
-          path: |
-            android/app/build/outputs/apk/debug/app-debug.apk
-            android-project-source.tar.gz
+          name: nafas-android-project-source-${{ github.run_number }}
+          path: android-project-source.tar.gz
           if-no-files-found: error
           retention-days: 30
