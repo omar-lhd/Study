@@ -1,4 +1,4 @@
-import { cloudRest, getValidCloudSession } from '@/lib/chats/cloud-client'
+import { cloudRest, getValidCloudSession, readCloudSession } from '@/lib/chats/cloud-client'
 import { createLocalSessionsRepository, localSessionsRepository } from './local-repository'
 import { mergePersonalSessions } from './sync'
 import type { PersonalState, StudySession } from './types'
@@ -52,8 +52,9 @@ export const cloudSessionsRepository: SessionsRepository = {
     let session
     try {
       session = await getValidCloudSession()
-    } catch {
-      // Legacy local-only behavior is available only while signed out.
+    } catch (error) {
+      // Never silently downgrade an authenticated account to device-only data.
+      if (readCloudSession()) throw error
       return localSessionsRepository.list()
     }
 
@@ -73,10 +74,10 @@ export const cloudSessionsRepository: SessionsRepository = {
         .filter(item => !remoteById.has(item.id) || item.updatedAt > (remoteById.get(item.id)?.updatedAt ?? 0))
         .map(item => saveRemoteSnapshot(item).catch(() => {})))
       return merged
-    } catch {
-      // Migration not yet applied or network unavailable: keep account-scoped
-      // local persistence and retry server sync on the next save/refresh.
-      return local
+    } catch (error) {
+      // Surface cloud failures to the UI; returning local data as if it were
+      // synchronized makes cross-device persistence appear to work when it did not.
+      throw error
     }
   },
 
@@ -84,7 +85,8 @@ export const cloudSessionsRepository: SessionsRepository = {
     let auth
     try {
       auth = await getValidCloudSession()
-    } catch {
+    } catch (error) {
+      if (readCloudSession()) throw error
       await localSessionsRepository.saveSession(session)
       return
     }
@@ -92,8 +94,9 @@ export const cloudSessionsRepository: SessionsRepository = {
     await repository.saveSession(session)
     try {
       await saveRemoteSnapshot(session)
-    } catch {
-      // Local account-scoped persistence remains available offline.
+    } catch (error) {
+      // Keep the account-scoped local copy, but report that cloud sync failed.
+      throw error
     }
   },
 
@@ -101,7 +104,8 @@ export const cloudSessionsRepository: SessionsRepository = {
     try {
       const auth = await getValidCloudSession()
       return repositoryForUser(auth.user.id).loadPersonal()
-    } catch {
+    } catch (error) {
+      if (readCloudSession()) throw error
       return localSessionsRepository.loadPersonal()
     }
   },
@@ -110,7 +114,8 @@ export const cloudSessionsRepository: SessionsRepository = {
     try {
       const auth = await getValidCloudSession()
       await repositoryForUser(auth.user.id).savePersonal(sessionId, state)
-    } catch {
+    } catch (error) {
+      if (readCloudSession()) throw error
       await localSessionsRepository.savePersonal(sessionId, state)
     }
   },
