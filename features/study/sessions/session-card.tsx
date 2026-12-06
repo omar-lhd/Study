@@ -76,7 +76,7 @@ export function SessionCard({ session, now }: { session: StudySession; now: numb
       </ul>
 
       <Link
-        href={`/study/sessions/${session.id}`}
+        href={`/study/session?id=${encodeURIComponent(session.id)}`}
         className={cn(buttonVariants({ variant: live ? 'primary' : 'outline' }), 'w-full sm:w-auto sm:self-start')}
       >
         {actionLabel}

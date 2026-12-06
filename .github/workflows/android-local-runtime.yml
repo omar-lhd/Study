@@ -1,0 +1,131 @@
+name: Android Local Runtime
+
+on:
+  push:
+    branches: [feature/android-local-runtime]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nafas-android-local-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-emulator-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || vars.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY || vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/android-local-runtime
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.34.3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: android-actions/setup-android@v3
+
+      - name: Install locked web dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Validate public Supabase build configuration
+        shell: bash
+        run: |
+          test -n "$NEXT_PUBLIC_SUPABASE_URL" || { echo "::error::Set NEXT_PUBLIC_SUPABASE_URL as a repository variable or Actions secret."; exit 1; }
+          test -n "$NEXT_PUBLIC_SUPABASE_ANON_KEY" || { echo "::error::Set NEXT_PUBLIC_SUPABASE_ANON_KEY as a repository variable or Actions secret."; exit 1; }
+          node -e "const u=new URL(process.env.NEXT_PUBLIC_SUPABASE_URL); if(u.protocol!=='https:') process.exit(1)"
+
+      - name: Run source checks
+        run: |
+          pnpm typecheck
+          pnpm lint
+          pnpm test
+
+      - name: Build the static Android web runtime
+        run: pnpm build:android
+
+      - name: Verify exported local application
+        run: |
+          test -s out/index.html
+          test -s out/manifest.webmanifest
+          if grep -R --include='*.html' --include='*.js' -E 'vercel\.app|server\.url' out; then
+            echo "::error::The Android web bundle contains a hosted runtime reference."
+            exit 1
+          fi
+
+      - name: Install pinned Capacitor Android toolchain
+        run: |
+          npm install --no-save --package-lock=false \
+            @capacitor/cli@8.6.3 @capacitor/core@8.6.3 @capacitor/android@8.6.3 \
+            @capacitor/splash-screen@latest-8 @capacitor/status-bar@latest-8 \
+            @capacitor/keyboard@latest-8 @capacitor/assets@4.0.0
+
+      - name: Generate Nafas launcher and splash assets
+        run: |
+          mkdir -p assets
+          node - <<'NODE'
+          const sharp = require('sharp')
+          const input = 'app/icon.svg'
+          Promise.all([
+            sharp(input).resize(1024, 1024).png().toFile('assets/icon-only.png'),
+            sharp(input).resize(2732, 2732).png().toFile('assets/splash.png'),
+            sharp(input).resize(2732, 2732).png().toFile('assets/splash-dark.png')
+          ]).catch(error => { console.error(error); process.exit(1) })
+          NODE
+
+      - name: Generate Android project and native resources
+        run: |
+          npx cap add android
+          npx capacitor-assets generate --android
+          npx cap sync android
+
+      - name: Build debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+
+      - name: Install, launch, and verify local UI online and offline on Android Emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_2
+          script: |
+            adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+            adb shell monkey -p com.nafas.study 1
+            sleep 12
+            adb shell uiautomator dump /sdcard/nafas-ui.xml
+            adb shell cat /sdcard/nafas-ui.xml | grep -qi 'Nafas'
+            adb shell dumpsys activity activities | grep -q 'com.nafas.study'
+            adb shell svc wifi disable
+            adb shell svc data disable
+            adb shell am force-stop com.nafas.study
+            adb shell monkey -p com.nafas.study 1
+            sleep 12
+            adb shell uiautomator dump /sdcard/nafas-offline-ui.xml
+            adb shell cat /sdcard/nafas-offline-ui.xml | grep -qi 'Nafas'
+            adb shell dumpsys activity activities | grep -q 'com.nafas.study'
+
+      - name: Upload installable debug APK and generated Android project
+        uses: actions/upload-artifact@v4
+        with:
+          name: nafas-android-local-debug-${{ github.run_number }}
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/
+            !android/**/build/**
+            !android/.gradle/**
+          if-no-files-found: error
+          retention-days: 30

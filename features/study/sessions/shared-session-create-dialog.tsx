@@ -103,7 +103,7 @@ export function SharedSessionCreateDialog({trigger}:{trigger:React.ReactNode}) {
       const id=await createSharedStudySession(input)
       toast.success(kind==='open_room'?t('sessions.phase2.type.openRoom'):t('sessions.phase2.type.group'))
       setOpen(false)
-      router.push(`/study/sessions/${id}`)
+      router.push(`/study/session?id=${encodeURIComponent(id)}`)
     } catch(error) {
       toast.error(error instanceof Error&&error.message.includes('APPROVED_COMMUNITY_MEMBERSHIP_REQUIRED')?'عضويتك في المجتمع غير معتمدة لإنشاء الجلسات. اختَر مجتمعًا آخر أو اطلب اعتماد عضويتك.':error instanceof Error&&error.message.includes('INVITEE_NOT_IN_COMMUNITY')?'أحد الأعضاء المختارين لا ينتمي إلى المجتمع المحدد.':error instanceof Error?error.message:t('sessions.phase2.room.loadError'))
     } finally {setLoading(false)}

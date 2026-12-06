@@ -1,0 +1,27 @@
+{
+  "appId": "com.nafas.study",
+  "appName": "Nafas",
+  "webDir": "out",
+  "android": {
+    "allowMixedContent": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 700,
+      "launchAutoHide": true,
+      "backgroundColor": "#111629",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "backgroundColor": "#111629",
+      "style": "LIGHT",
+      "overlaysWebView": false
+    },
+    "Keyboard": {
+      "resize": "body",
+      "style": "DARK",
+      "resizeOnFullScreen": true
+    }
+  }
+}

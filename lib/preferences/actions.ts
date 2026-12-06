@@ -1,23 +1,22 @@
-'use server'
+'use client'
 
-import { cookies } from 'next/headers'
-import { LOCALE_COOKIE, isLocale } from '@/i18n/config'
-import { THEME_COOKIE, isTheme } from './config'
+import { LOCALE_COOKIE, isLocale, type Locale } from '@/i18n/config'
+import { THEME_COOKIE, isTheme, type Theme } from './config'
 
 const ONE_YEAR = 60 * 60 * 24 * 365
-
-const cookieOptions = {
-  path: '/',
-  maxAge: ONE_YEAR,
-  sameSite: 'lax' as const,
+function persistPreference(name: string, value: string) {
+  if (typeof document === 'undefined') return
+  document.cookie = `${name}=${encodeURIComponent(value)}; Path=/; Max-Age=${ONE_YEAR}; SameSite=Lax`
 }
 
-export async function setLocaleAction(value: string) {
+/** Client-side cookie persistence works in both the hosted web app and the packaged local runtime. */
+export async function setLocaleAction(value: Locale | string) {
   if (!isLocale(value)) return
-  ;(await cookies()).set(LOCALE_COOKIE, value, cookieOptions)
+  persistPreference(LOCALE_COOKIE, value)
+  if (typeof window !== 'undefined') window.localStorage.setItem(LOCALE_COOKIE, value)
 }
-
-export async function setThemeAction(value: string) {
+export async function setThemeAction(value: Theme | string) {
   if (!isTheme(value)) return
-  ;(await cookies()).set(THEME_COOKIE, value, cookieOptions)
+  persistPreference(THEME_COOKIE, value)
+  if (typeof window !== 'undefined') window.localStorage.setItem(THEME_COOKIE, value)
 }

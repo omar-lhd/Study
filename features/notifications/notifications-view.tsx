@@ -54,7 +54,7 @@ export function NotificationsView(){
       notification.onclick=()=>{
        window.focus()
        const sessionId=row.payload.session_id
-       if(typeof sessionId==='string')router.push('/study/sessions/'+sessionId)
+       if(typeof sessionId==='string')router.push('/study/session?id='+encodeURIComponent(sessionId))
        notification.close()
       }
      }

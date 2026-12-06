@@ -1,17 +1,13 @@
+'use client'
+
 import Link from 'next/link'
-import { getServerTranslator } from '@/lib/preferences/server'
+import { usePreferences } from '@/components/providers/preferences-provider'
 import { cn } from '@/lib/utils'
 
-/** Study's learning-circle mark: an open book joined by a small orbit of ideas. */
+/** Nafas learning-circle mark: an open book joined by a small orbit of ideas. */
 export function BrandMark({ className }: { className?: string }) {
   return (
-    <span
-      aria-hidden="true"
-      className={cn(
-        'flex size-10 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-panel',
-        className,
-      )}
-    >
+    <span aria-hidden="true" className={cn('flex size-10 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-panel', className)}>
       <svg viewBox="0 0 32 32" className="size-7" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
         <path d="M5.5 8.5c4.1-.9 7.2.2 10.5 2.4v14c-3.3-2.2-6.4-3.3-10.5-2.4V8.5Z" />
         <path d="M26.5 8.5c-4.1-.9-7.2.2-10.5 2.4v14c3.3-2.2 6.4-3.3 10.5-2.4V8.5Z" />
@@ -22,17 +18,10 @@ export function BrandMark({ className }: { className?: string }) {
   )
 }
 
-export async function Brand({ showName = true }: { showName?: boolean }) {
-  const { t } = await getServerTranslator()
-  return (
-    <Link href="/" className="flex min-w-0 items-center gap-3" aria-label={t('app.name')}>
-      <BrandMark />
-      {showName ? (
-        <span className="min-w-0 leading-tight">
-          <span className="block truncate text-sm font-bold">{t('app.name')}</span>
-          <span className="block text-[0.7rem] text-muted-foreground">{t('app.workingName')}</span>
-        </span>
-      ) : null}
-    </Link>
-  )
+export function Brand({ showName = true }: { showName?: boolean }) {
+  const { t } = usePreferences()
+  return <Link href="/" className="flex min-w-0 items-center gap-3" aria-label={t('app.name')}>
+    <BrandMark />
+    {showName ? <span className="min-w-0 leading-tight"><span className="block truncate text-sm font-bold">{t('app.name')}</span><span className="block text-[0.7rem] text-muted-foreground">{t('app.workingName')}</span></span> : null}
+  </Link>
 }
