@@ -34,7 +34,12 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - uses: android-actions/setup-android@v3
+
+      - name: Verify preinstalled Android SDK
+        run: |
+          test -n "$ANDROID_HOME"
+          command -v sdkmanager
+          sdkmanager --version
 
       - name: Install locked web dependencies
         run: pnpm install --frozen-lockfile
@@ -51,6 +56,13 @@ jobs:
           pnpm typecheck
           pnpm lint
           pnpm test
+
+      - name: Reject stale dynamic study-session URLs
+        run: |
+          if grep -R -n --exclude='*.md' '/study/sessions/' app components features lib; then
+            echo "::error::Found a link to the removed dynamic session route."
+            exit 1
+          fi
 
       - name: Build the static Android web runtime
         run: pnpm build:android
