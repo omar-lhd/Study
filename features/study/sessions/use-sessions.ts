@@ -281,7 +281,7 @@ export async function listSharedSpeakerSeats(sessionId:string) {
 export async function setMyFocusMode(sessionId:string,focus:boolean) {
  const session=await getValidCloudSession()
  return cloudRest('study_session_participants?session_id=eq.'+encodeURIComponent(sessionId)+'&user_id=eq.'+encodeURIComponent(session.user.id)+'&select=id', {
-   method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({focus_mode:focus,updated_at:new Date().toISOString()})
+   method:'PATCH',headers:{Prefer:'return=representation'},body:JSON.stringify({focus_mode:focus})
  })
 }
 
@@ -894,7 +894,7 @@ export async function setMyWhiteboardPresence(sessionId:string,open:boolean) {
   const session=await getValidCloudSession()
   return cloudRest('study_session_participants?session_id=eq.'+encodeURIComponent(sessionId)+'&user_id=eq.'+encodeURIComponent(session.user.id),{
     method:'PATCH',headers:{Prefer:'return=representation'},
-    body:JSON.stringify({whiteboard_open:open,updated_at:new Date().toISOString()})
+    body:JSON.stringify({whiteboard_open:open})
   })
 }
 
