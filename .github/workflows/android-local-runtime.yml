@@ -17,8 +17,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 50
     env:
-      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL || vars.NEXT_PUBLIC_SUPABASE_URL }}
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY || vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+      # Supabase publishable client key only (sb_publishable_); never put a secret/service_role key here.
+      NEXT_PUBLIC_SUPABASE_URL: https://qoujujwecszmwcabevmv.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_YNGPNPX7wGrSsaIRbweYIw_uxWaoLZy
     steps:
       - uses: actions/checkout@v4
         with:
@@ -49,9 +50,8 @@ jobs:
       - name: Validate public Supabase build configuration
         shell: bash
         run: |
-          test -n "$NEXT_PUBLIC_SUPABASE_URL" || { echo "::error::Set NEXT_PUBLIC_SUPABASE_URL as a repository variable or Actions secret."; exit 1; }
-          test -n "$NEXT_PUBLIC_SUPABASE_ANON_KEY" || { echo "::error::Set NEXT_PUBLIC_SUPABASE_ANON_KEY as a repository variable or Actions secret."; exit 1; }
-          node -e "const u=new URL(process.env.NEXT_PUBLIC_SUPABASE_URL); if(u.protocol!=='https:') process.exit(1)"
+          node -e "const u=new URL(process.env.NEXT_PUBLIC_SUPABASE_URL); if(u.protocol!=='https:' || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY.startsWith('sb_publishable_')) process.exit(1)"
+          curl --fail --silent --show-error -H "apikey: $NEXT_PUBLIC_SUPABASE_ANON_KEY" "$NEXT_PUBLIC_SUPABASE_URL/auth/v1/health" -o /dev/null
 
       - name: Run source checks
         run: |
