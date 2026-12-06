@@ -512,6 +512,104 @@ export function subscribeConversationRealtime(conversationId: string, callbacks:
 }
 
 
+/** Subscribe to community-scoped changes that must refresh outside the currently open conversation. */
+export function subscribeMyCommunityRealtime(onChange: () => void) {
+  let active = true
+  let socket: WebSocket | null = null
+  let reconnectDelay = 1000
+  let reconnectTimer: ReturnType<typeof setTimeout> | undefined
+  let heartbeatTimer: ReturnType<typeof setInterval> | undefined
+  let tokenTimer: ReturnType<typeof setInterval> | undefined
+  let ref = 1
+  let topic = ''
+
+  const clearTimers = () => {
+    if (heartbeatTimer !== undefined) clearInterval(heartbeatTimer)
+    if (tokenTimer !== undefined) clearInterval(tokenTimer)
+    heartbeatTimer = undefined
+    tokenTimer = undefined
+  }
+
+  const send = (channel: string, event: string, payload: Record<string, unknown>) => {
+    if (socket?.readyState !== WebSocket.OPEN) return
+    socket.send(JSON.stringify({ topic: channel, event, payload, ref: String(ref++) }))
+  }
+
+  const reconnect = () => {
+    if (!active) return
+    if (reconnectTimer !== undefined) clearTimeout(reconnectTimer)
+    reconnectTimer = setTimeout(() => void connect(), reconnectDelay)
+    reconnectDelay = Math.min(15000, reconnectDelay * 2)
+  }
+
+  const connect = async () => {
+    if (!active) return
+    try {
+      const session = await getValidSession()
+      if (!active) return
+      const { url, key } = config()
+      topic = `realtime:community-${session.user.id}`
+      const wsBase = url.replace(/^https:/, 'wss:').replace(/^http:/, 'ws:')
+      const wsUrl = new URL(`${wsBase}/realtime/v1/websocket`)
+      wsUrl.searchParams.set('apikey', key)
+      wsUrl.searchParams.set('vsn', '1.0.0')
+      socket = new WebSocket(wsUrl.toString())
+
+      socket.onopen = () => {
+        if (!active) return
+        reconnectDelay = 1000
+        send(topic, 'phx_join', {
+          config: {
+            broadcast: { ack: false, self: false },
+            postgres_changes: [
+              { event: '*', schema: 'public', table: 'conversations' },
+              { event: '*', schema: 'public', table: 'conversation_members' },
+              { event: '*', schema: 'public', table: 'messages' },
+              { event: '*', schema: 'public', table: 'stories' },
+              { event: '*', schema: 'public', table: 'story_views' },
+              { event: '*', schema: 'public', table: 'story_reactions' },
+            ],
+          },
+          access_token: session.access_token,
+        })
+        heartbeatTimer = setInterval(() => send('phoenix', 'heartbeat', {}), 25000)
+        tokenTimer = setInterval(() => {
+          void getValidSession().then(next => {
+            send(topic, 'access_token', { access_token: next.access_token })
+          }).catch(() => onChange())
+        }, 240000)
+      }
+
+      socket.onmessage = event => {
+        try {
+          const message = JSON.parse(String(event.data)) as { event?: string; payload?: { status?: string } }
+          if (message.event === 'postgres_changes') onChange()
+          if (message.event === 'phx_reply' && message.payload?.status === 'error') onChange()
+        } catch {
+          // A later database refresh remains the recovery path for malformed frames.
+        }
+      }
+
+      socket.onerror = () => onChange()
+      socket.onclose = () => {
+        clearTimers()
+        if (active) reconnect()
+      }
+    } catch {
+      if (active) reconnect()
+    }
+  }
+
+  void connect()
+  return () => {
+    active = false
+    clearTimers()
+    if (reconnectTimer !== undefined) clearTimeout(reconnectTimer)
+    socket?.close()
+    socket = null
+  }
+}
+
 /** Call an authenticated, JWT-verified Supabase Edge Function. */
 export async function invokeAdminFunction<T>(payload: Record<string, unknown>): Promise<T> {
   const { url, key } = config()
