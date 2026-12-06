@@ -260,14 +260,33 @@ export function CloudChatsExperience() {
     }
   }, [session, t, setActiveId, setStoryAudience])
 
+  const refreshStoryViewers = useCallback(async (storyId: string) => {
+    if (!session) return
+    const views = await cloudRest<{ viewer_id: string; viewed_at: string }[]>(`story_views?select=viewer_id,viewed_at&story_id=eq.${encodeURIComponent(storyId)}&order=viewed_at.desc`)
+    const viewerIds = [...new Set(views.map(view => view.viewer_id))]
+    const profiles = viewerIds.length
+      ? await cloudRest<Pick<Profile, 'id' | 'display_name'>[]>(`profiles?select=id,display_name&id=${apiFilter(viewerIds)}`)
+      : []
+    setStoryViewers(views.map(view => ({
+      id: view.viewer_id,
+      display_name: profiles.find(profile => profile.id === view.viewer_id)?.display_name ?? t('cloud.members.member'),
+      viewed_at: view.viewed_at,
+    })))
+  }, [session, t])
+
   // Async data loading is the external-system synchronization this effect exists for.
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { void loadData() }, [loadData])
 
   useEffect(() => {
     if (!session) return
-    return subscribeMyCommunityRealtime(() => { void loadData() })
-  }, [session, loadData])
+    return subscribeMyCommunityRealtime(table => {
+      void loadData()
+      if (table === 'story_views' && activeStory?.owner_id === session.user.id) {
+        void refreshStoryViewers(activeStory.id).catch(() => {})
+      }
+    })
+  }, [session, loadData, activeStory?.id, activeStory?.owner_id, refreshStoryViewers])
 
   const loadMessages = useCallback(async () => {
     if (!activeId || !session) { setMessages([]); setMessageAttachments({}); return }
@@ -796,10 +815,7 @@ export function CloudChatsExperience() {
     setStoryViewers([])
     if (story.owner_id !== session?.user.id) { void markStorySeen(story.id); return }
     try {
-      const views = await cloudRest<{ viewer_id: string; viewed_at: string }[]>(`story_views?select=viewer_id,viewed_at&story_id=eq.${story.id}&order=viewed_at.desc`)
-      const viewerIds = [...new Set(views.map(view => view.viewer_id))]
-      const profiles = viewerIds.length ? await cloudRest<Pick<Profile, 'id' | 'display_name'>[]>(`profiles?select=id,display_name&id=${apiFilter(viewerIds)}`) : []
-      setStoryViewers(views.map(view => ({ id: view.viewer_id, display_name: profiles.find(profile => profile.id === view.viewer_id)?.display_name ?? t('cloud.members.member'), viewed_at: view.viewed_at })))
+      await refreshStoryViewers(story.id)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : t('cloud.error.loadStoryViews'))
     }
