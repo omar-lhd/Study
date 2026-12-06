@@ -13,7 +13,7 @@
 - Request-time preference reads and Server Actions were removed from the shared preference boundary. Locale/theme are persisted in first-party cookies and local storage on the client, so the same frontend works in the hosted app and the packaged app. Server-generated metadata falls back to Arabic until hydration.
 - The App Shell and brand now consume the client preference context so Arabic/English labels and direction update without a server refresh.
 - The runtime-dependent `/study/sessions/[id]` route was replaced by the exportable `/study/session?id=<id>` route. Existing personal/shared session cards, creation flows and notification links are updated to use it.
-- Retired profile subroutes explicitly generate no static paths.
+- The retired dynamic profile subroute page was removed; unknown nested profile paths naturally 404 in both web and static builds.
 - The Android build uses Capacitor's local `out` web directory. `capacitor.config.json` contains no `server.url`.
 - The workflow installs Capacitor 8.6.3, generates the Android project, Nafas launcher/splash resources, configures splash/status-bar/keyboard plugins, builds a Debug APK, runs an Android Emulator launch/offline UI smoke check, and uploads the APK plus generated Android project source.
 
