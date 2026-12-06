@@ -9,7 +9,7 @@ import { Input, Label, Textarea } from '@/components/ui/field'
 import { EmptyState } from '@/components/ui/states'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { usePreferences } from '@/components/providers/preferences-provider'
-import { cloudRest, cloudStorageRemove, cloudStorageSignedUrl, cloudStorageSignedUrls, cloudStorageUploadWithProgress, readCloudSession, subscribeCloudSession, subscribeConversationRealtime } from '@/lib/chats/cloud-client'
+import { cloudRest, cloudStorageRemove, cloudStorageSignedUrl, cloudStorageSignedUrls, cloudStorageUploadWithProgress, readCloudSession, subscribeCloudSession, subscribeConversationRealtime, subscribeMyCommunityRealtime } from '@/lib/chats/cloud-client'
 import { formatMediaDuration, validateChatMedia, validateStoryImage } from '@/lib/chats/validation'
 import { cacheConversationMessages, enqueuePendingChatMessage, readCachedConversationMessages, readPendingChatMessages, readOfflineSnapshot, writeOfflineSnapshot, type PendingChatMessage } from '@/lib/chats/offline-store'
 
@@ -263,6 +263,11 @@ export function CloudChatsExperience() {
   // Async data loading is the external-system synchronization this effect exists for.
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { void loadData() }, [loadData])
+
+  useEffect(() => {
+    if (!session) return
+    return subscribeMyCommunityRealtime(() => { void loadData() })
+  }, [session, loadData])
 
   const loadMessages = useCallback(async () => {
     if (!activeId || !session) { setMessages([]); setMessageAttachments({}); return }
