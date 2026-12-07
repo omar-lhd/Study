@@ -621,3 +621,36 @@ button:not(:disabled), [role="button"], a { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
  .nafas-dialog-overlay[data-state], .nafas-dialog-content[data-state] { animation: none !important; }
 }
+
+/* Mobile account actions: compact anchored liquid-glass popover. */
+.nafas-menu-trigger { -webkit-backdrop-filter: blur(24px) saturate(165%); backdrop-filter: blur(24px) saturate(165%); }
+.nafas-menu-glyph { position: relative; display: flex; width: 19px; height: 16px; flex-direction: column; justify-content: space-between; transition: transform 420ms cubic-bezier(.2,.8,.2,1); }
+.nafas-menu-glyph i { display:block; width:19px; height:2px; border-radius:999px; background:currentColor; transition: transform 420ms cubic-bezier(.2,.8,.2,1), opacity 180ms ease; transform-origin:center; }
+.nafas-menu-trigger-open .nafas-menu-glyph { transform: rotate(90deg); }
+.nafas-menu-trigger-open .nafas-menu-glyph i:nth-child(2) { opacity:.72; }
+.nafas-account-popover {
+  width: 3.65rem;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--elevated) 78%, white 7%), color-mix(in srgb, var(--surface) 88%, transparent));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .18), inset 0 -1px 0 rgb(255 255 255 / .035), 0 22px 58px -22px rgb(0 0 0 / .62), 0 5px 18px rgb(0 0 0 / .2);
+  -webkit-backdrop-filter: blur(32px) saturate(175%);
+  backdrop-filter: blur(32px) saturate(175%);
+  transform-origin: top right;
+  animation: nafas-menu-in 460ms cubic-bezier(.16,1,.3,1) both;
+}
+[dir="rtl"] .nafas-account-popover { transform-origin: top left; }
+.nafas-menu-glint { background: linear-gradient(90deg, transparent, rgb(255 255 255 / .55), transparent); }
+.nafas-menu-scrim { background: transparent; }
+.nafas-account-item { width: 2.65rem; overflow: hidden; animation: nafas-menu-item-in 420ms cubic-bezier(.16,1,.3,1) both; transition: width 260ms cubic-bezier(.2,.75,.25,1), background 220ms ease, color 220ms ease; }
+.nafas-account-item:hover, .nafas-account-item:focus-visible, .nafas-account-item.is-revealed { width: max-content; min-width: 2.65rem; padding-inline-end: .85rem; }
+.nafas-account-label { max-width: 0; opacity: 0; transform: translateX(5px); transition: max-width 300ms cubic-bezier(.2,.75,.25,1), opacity 180ms ease, transform 300ms cubic-bezier(.2,.75,.25,1); }
+.nafas-account-item:hover .nafas-account-label, .nafas-account-item:focus-visible .nafas-account-label, .nafas-account-item.is-revealed .nafas-account-label, .nafas-account-label.is-visible { max-width: 10rem; opacity: 1; transform: translateX(0); }
+.nafas-account-icon { box-shadow: inset 0 1px 0 rgb(255 255 255 / .12), 0 3px 10px rgb(0 0 0 / .12); }
+@keyframes nafas-menu-in { from { opacity:0; transform:translateY(-9px) scale(.91); filter:blur(7px); } 65% { opacity:1; filter:blur(0); } to { opacity:1; transform:translateY(0) scale(1); filter:blur(0); } }
+@keyframes nafas-menu-item-in { from { opacity:0; transform:translateY(-7px) scale(.94); } to { opacity:1; transform:translateY(0) scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .nafas-account-popover, .nafas-account-item { animation:none !important; }
+  .nafas-menu-glyph, .nafas-menu-glyph i, .nafas-account-item, .nafas-account-label { transition:none !important; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .nafas-account-popover, .nafas-menu-trigger { -webkit-backdrop-filter:none; backdrop-filter:none; background:var(--elevated); }
+}
