@@ -83,7 +83,7 @@ export function TodayDashboard() {
   if (loading || sessions.status === 'loading') return <LoadingState label={ar ? 'جاري تجهيز يومك الدراسي' : 'Preparing your study day'} />
 
   return <div className="space-y-6">
-    <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-label={ar ? 'ملخص يومك' : 'Your study overview'}>
+    <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4" aria-label={ar ? 'ملخص يومك' : 'Your study overview'}>
       <Metric icon={GraduationCap} label={ar ? 'المواد' : 'Subjects'} value={subjects.length} href="/planner/subjects" />
       <Metric icon={ListChecks} label={ar ? 'مهام مفتوحة' : 'Open tasks'} value={openTasks.length} href="/planner/tasks" />
       <Metric icon={CalendarDays} label={ar ? 'امتحانات قادمة' : 'Upcoming exams'} value={upcomingExams.length} href="/planner/exams" />
@@ -141,23 +141,23 @@ function IconTile({ icon: Icon, size = 'md' }: { icon: LucideIcon; size?: 'sm' |
   return (
     <span className={cn(
       'relative grid shrink-0 place-items-center rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/15 via-primary/5 to-brand-secondary/10 text-primary shadow-sm',
-      size === 'sm' ? 'size-8 rounded-xl' : 'size-11',
+      size === 'sm' ? 'size-9 rounded-xl' : 'size-10',
     )}>
-      <Icon className={size === 'sm' ? 'size-4' : 'size-5'} strokeWidth={1.9} aria-hidden="true" />
+      <Icon className={size === 'sm' ? 'size-4' : 'size-[1.15rem]'} strokeWidth={1.9} aria-hidden="true" />
     </span>
   )
 }
 
 function Metric({ icon: Icon, label, value, href }: { icon: LucideIcon; label: string; value: string | number; href: string }) {
   return (
-    <Card variant="panel" className="transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-panel">
-      <Link href={href} className="group flex items-center gap-3">
-        <IconTile icon={Icon} />
+    <Card variant="panel" className="min-w-0 p-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-panel sm:p-4">
+      <Link href={href} className="group flex min-w-0 items-center gap-2 sm:gap-3">
+        <IconTile icon={Icon} size="sm" />
         <span className="min-w-0 flex-1">
-          <span className="block text-xs text-muted-foreground">{label}</span>
-          <span className="block text-2xl font-semibold tabular-nums">{value}</span>
+          <span className="block break-words text-[.7rem] leading-snug text-muted-foreground sm:text-xs">{label}</span>
+          <span className="mt-1 block break-words text-xl font-semibold leading-tight tabular-nums sm:text-2xl">{value}</span>
         </span>
-        <ArrowUpRight className="size-4 text-muted-foreground transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+        <ArrowUpRight className="size-3.5 shrink-0 text-muted-foreground transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 sm:size-4" />
       </Link>
     </Card>
   )

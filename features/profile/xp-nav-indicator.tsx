@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Sparkles } from 'lucide-react'
 import { usePreferences } from '@/components/providers/preferences-provider'
@@ -13,6 +13,10 @@ export function XpNavIndicator({ compact = false }: { compact?: boolean }) {
   const ar = locale === 'ar'
   const [summary, setSummary] = useState<Summary | null>(null)
   const [unavailable, setUnavailable] = useState(false)
+  const [showLevel, setShowLevel] = useState(false)
+  const pressTimer = useRef<number | null>(null)
+  const hideTimer = useRef<number | null>(null)
+  const longPressed = useRef(false)
 
   useEffect(() => {
     let active = true
@@ -36,37 +40,72 @@ export function XpNavIndicator({ compact = false }: { compact?: boolean }) {
     }
     void refresh()
     const interval = window.setInterval(() => void refresh(), 60_000)
-    return () => { active = false; window.clearInterval(interval) }
+    return () => {
+      active = false
+      window.clearInterval(interval)
+      if (pressTimer.current !== null) window.clearTimeout(pressTimer.current)
+      if (hideTimer.current !== null) window.clearTimeout(hideTimer.current)
+    }
   }, [])
 
-  if (unavailable) {
-    return (
-      <Link
-        href="/profile#progression"
-        aria-label={ar ? 'بيانات XP غير متاحة حاليًا' : 'XP data is currently unavailable'}
-        role="status"
-        className={compact
-          ? 'inline-flex min-h-9 items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/5 px-2.5 text-xs font-semibold text-foreground'
-          : 'flex min-h-10 items-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/5 px-3 text-sm font-semibold text-foreground'}
-      >
-        <Sparkles className="size-4 shrink-0 text-amber-600" />
-        <span>{ar ? 'XP غير متاح' : 'XP unavailable'}</span>
-      </Link>
-    )
+  const clearPress = () => {
+    if (pressTimer.current !== null) window.clearTimeout(pressTimer.current)
+    pressTimer.current = null
   }
 
-  if (!summary) return null
+  const startPress = () => {
+    longPressed.current = false
+    clearPress()
+    if (hideTimer.current !== null) window.clearTimeout(hideTimer.current)
+    pressTimer.current = window.setTimeout(() => {
+      longPressed.current = true
+      setShowLevel(true)
+      hideTimer.current = window.setTimeout(() => setShowLevel(false), 1800)
+    }, 480)
+  }
+
+  const activate = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    clearPress()
+    if (longPressed.current) {
+      event.preventDefault()
+      longPressed.current = false
+      return
+    }
+    setShowLevel(false)
+  }
+
+  const value = summary
+    ? summary.xp_total.toLocaleString(ar ? 'ar-EG' : 'en-US')
+    : unavailable ? (ar ? 'غير متاح' : 'Unavailable') : '…'
+  const label = summary
+    ? (ar ? `إجمالي ${value} نقطة خبرة، المستوى ${summary.level}. اضغط مطولًا لعرض المستوى.` : `Total ${value} XP, level ${summary.level}. Press and hold to view your level.`)
+    : (ar ? 'نقاط الخبرة' : 'Experience points')
+
   return (
-    <Link
-      href="/profile#progression"
-      aria-label={ar ? `المستوى ${summary.level}، ${summary.xp_total} نقطة خبرة` : `Level ${summary.level}, ${summary.xp_total} XP`}
-      className={compact
-        ? 'inline-flex min-h-9 items-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-2.5 text-xs font-semibold text-foreground'
-        : 'flex min-h-10 items-center gap-2 rounded-xl border border-primary/20 bg-primary/5 px-3 text-sm font-semibold text-foreground transition-colors hover:bg-primary/10'}
-    >
-      <Sparkles className="size-4 shrink-0 text-primary" />
-      <span className="tabular-nums">{ar ? `مستوى ${summary.level}` : `Lv. ${summary.level}`}</span>
-      {!compact ? <span className="ms-auto text-xs font-medium text-muted-foreground tabular-nums">{summary.xp_total.toLocaleString(ar ? 'ar-EG' : 'en-US')} XP</span> : null}
-    </Link>
+    <span className="relative inline-flex shrink-0">
+      <Link
+        href="/xp"
+        aria-label={label}
+        title={ar ? 'اضغط مطولًا لعرض المستوى' : 'Press and hold to view your level'}
+        onPointerDown={startPress}
+        onPointerUp={clearPress}
+        onPointerLeave={clearPress}
+        onPointerCancel={clearPress}
+        onContextMenu={event => event.preventDefault()}
+        onClick={activate}
+        className={compact
+          ? 'inline-flex min-h-9 items-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-2.5 text-xs font-semibold text-foreground transition-colors hover:bg-primary/10'
+          : 'inline-flex min-h-10 items-center gap-2 rounded-xl border border-primary/20 bg-primary/5 px-3 text-sm font-semibold text-foreground transition-colors hover:bg-primary/10'}
+      >
+        <Sparkles className="size-4 shrink-0 text-primary" />
+        <span className="tabular-nums" dir="ltr">{value}</span>
+        <span className="text-[.68rem] font-semibold text-muted-foreground">XP</span>
+      </Link>
+      {showLevel && summary ? (
+        <span role="status" className="pointer-events-none absolute inset-x-0 -bottom-9 z-50 mx-auto w-max rounded-full border border-white/15 bg-[var(--elevated)] px-3 py-1 text-xs font-semibold text-foreground shadow-lg backdrop-blur-xl">
+          {ar ? `المستوى ${summary.level}` : `Level ${summary.level}`}
+        </span>
+      ) : null}
+    </span>
   )
 }
