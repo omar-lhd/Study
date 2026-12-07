@@ -156,6 +156,7 @@ export function SessionRoom({id}:{id:string}){
  const [showGoalDetails,setShowGoalDetails]=useState(false)
  const [showLeaveConfirm,setShowLeaveConfirm]=useState(false)
  const [chatBubblePosition,setChatBubblePosition]=useState<{x:number;y:number}|null>(null)
+ const [chatBubbleDragging,setChatBubbleDragging]=useState(false)
  const chatPressTimerRef=useRef<ReturnType<typeof setTimeout>|null>(null)
  const chatDragRef=useRef<{pointerId:number;startX:number;startY:number;left:number;top:number}|null>(null)
  const chatDraggingRef=useRef(false)
@@ -261,7 +262,7 @@ export function SessionRoom({id}:{id:string}){
   if(!ss.some(seat=>seat.participant.user_id===u))setMicEnabled(false)
   void signChatImages(c)
   setConnected(true);setError(null)
- },[id,signChatImages])
+ },[id,signChatImages,setShowPauseVote,setShowTimerAdjust])
  useEffect(()=>{
   let alive=true
   joinSharedStudySession(id).then(()=>refresh()).catch(e=>{if(alive)setError(e instanceof Error?e.message:'SESSION_LOAD_FAILED')}).finally(()=>{if(alive)setLoading(false)})
@@ -414,7 +415,7 @@ export function SessionRoom({id}:{id:string}){
   const rect=event.currentTarget.getBoundingClientRect()
   chatDragRef.current={pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,left:rect.left,top:rect.top}
   event.currentTarget.setPointerCapture(event.pointerId)
-  chatPressTimerRef.current=setTimeout(()=>{chatDraggingRef.current=true;suppressChatClickRef.current=true;setChatBubblePosition({x:rect.left,y:rect.top})},600)
+  chatPressTimerRef.current=setTimeout(()=>{chatDraggingRef.current=true;setChatBubbleDragging(true);suppressChatClickRef.current=true;setChatBubblePosition({x:rect.left,y:rect.top})},600)
  }
  function moveChatBubble(event:React.PointerEvent<HTMLButtonElement>){
   const drag=chatDragRef.current
@@ -436,7 +437,7 @@ export function SessionRoom({id}:{id:string}){
   if(chatPressTimerRef.current)clearTimeout(chatPressTimerRef.current)
   chatPressTimerRef.current=null
   if(chatDragRef.current?.pointerId===event.pointerId)chatDragRef.current=null
-  if(chatDraggingRef.current){chatDraggingRef.current=false;suppressChatClickRef.current=true}
+  if(chatDraggingRef.current){chatDraggingRef.current=false;setChatBubbleDragging(false);suppressChatClickRef.current=true}
  }
  const unreadRequests=incomingSeatRequests.filter(req=>req.status==='pending')
   if(loading)return <div className="mx-auto max-w-5xl p-4"><Card className="p-8 text-center text-sm text-muted-foreground">{t('sessions.phase2.room.loading')}</Card></div>
@@ -528,7 +529,7 @@ export function SessionRoom({id}:{id:string}){
   </div>
   {panelOpen&&panel==='board'?<SessionWhiteboard sessionId={id} userId={userId} onClose={()=>setPanelOpen(false)}/>:null}
   {unreadRequests.map(req=><Card key={req.id} className="fixed bottom-24 end-3 z-50 max-h-28 w-[min(90vw,24rem)] overflow-y-auto border-cyan-400/30 bg-[#111333] p-3"><p className="text-sm font-semibold">{t('sessions.phase2.room.seatRequestPending')}</p><div className="mt-2 flex gap-2"><Button onClick={()=>respondSeat(req,true)}>{t('sessions.phase2.room.accept')}</Button><Button variant="outline" onClick={()=>respondSeat(req,false)}>{t('sessions.phase2.room.reject')}</Button></div></Card>)}
-  {!panelOpen?<button type="button" onPointerDown={startChatBubbleDrag} onPointerMove={moveChatBubble} onPointerUp={endChatBubbleDrag} onPointerCancel={endChatBubbleDrag} onClick={()=>{if(suppressChatClickRef.current){suppressChatClickRef.current=false;return}setPanel('chat');setPanelOpen(true)}} style={chatBubblePosition?{position:'fixed',left:chatBubblePosition.x,top:chatBubblePosition.y,right:'auto',bottom:'auto'}:undefined} className={cn("fixed bottom-28 end-4 z-[68] grid size-12 touch-none place-items-center rounded-full border border-cyan-300/40 bg-gradient-to-br from-blue-600 to-violet-600 text-white shadow-[0_0_28px_rgba(75,113,255,.5)] transition-transform duration-200",chatDraggingRef.current&&"scale-110")} aria-label="فتح محادثة الجلسة" title="اضغط لفتح المحادثة أو اضغط مطولاً لتحريك الزر"><MessageCircle className="size-5"/></button>:null}
+  {!panelOpen?<button type="button" onPointerDown={startChatBubbleDrag} onPointerMove={moveChatBubble} onPointerUp={endChatBubbleDrag} onPointerCancel={endChatBubbleDrag} onClick={()=>{if(suppressChatClickRef.current){suppressChatClickRef.current=false;return}setPanel('chat');setPanelOpen(true)}} style={chatBubblePosition?{position:'fixed',left:chatBubblePosition.x,top:chatBubblePosition.y,right:'auto',bottom:'auto'}:undefined} className={cn("fixed bottom-28 end-4 z-[68] grid size-12 touch-none place-items-center rounded-full border border-cyan-300/40 bg-gradient-to-br from-blue-600 to-violet-600 text-white shadow-[0_0_28px_rgba(75,113,255,.5)] transition-transform duration-200",chatBubbleDragging&&"scale-110")} aria-label="فتح محادثة الجلسة" title="اضغط لفتح المحادثة أو اضغط مطولاً لتحريك الزر"><MessageCircle className="size-5"/></button>:null}
   <div className="fixed inset-x-3 bottom-24 top-24 z-[69] hidden" aria-hidden="true" />
   <div className="study-room-controls sticky bottom-0 z-40 grid shrink-0 grid-cols-[minmax(0,1fr)_3.25rem_3.25rem] items-center gap-2 rounded-[2rem] border border-violet-400/20 bg-[#0b0d27]/95 p-2 shadow-[0_-8px_32px_rgba(12,9,45,.35)] backdrop-blur-2xl" style={{paddingBottom:'max(.5rem,env(safe-area-inset-bottom))'}}>
     <button type="button" onClick={()=>setShowLeaveConfirm(true)} className="flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-rose-600 via-rose-600 to-pink-600 px-3 text-sm font-semibold text-white shadow-[0_8px_28px_rgba(244,63,94,.25)]"><LogOut className="size-5 shrink-0"/><span className="truncate">{t('sessions.phase2.room.leave')}</span></button>
