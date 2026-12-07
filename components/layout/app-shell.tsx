@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { PRIMARY_NAV } from '@/config/navigation'
+import { ACCOUNT_NAV, PRIMARY_NAV } from '@/config/navigation'
 import { usePreferences } from '@/components/providers/preferences-provider'
 import { Brand, BrandMark } from './brand'
 import { SignOutButton } from './sign-out-button'
@@ -20,7 +20,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="hidden lg:block"><Brand /></div><div className="flex justify-center lg:hidden"><BrandMark /></div>
         <div className="px-1"><div className="lg:hidden"><XpNavIndicator compact /></div><div className="hidden lg:block"><XpNavIndicator /></div></div>
         <nav aria-label={t('nav.primary')} className="flex flex-1 flex-col gap-1">{PRIMARY_NAV.map(item => <NavLink key={item.href} href={item.href} variant="sidebar" />)}</nav>
-        <nav aria-label={t('nav.account')} className="flex flex-col gap-1 border-t border-border pt-4">{/* Account destinations are grouped in the mobile glass menu. */}</nav>
+        <nav aria-label={t('nav.account')} className="flex flex-col gap-1 border-t border-border pt-4">{ACCOUNT_NAV.map(item => <NavLink key={item.href} href={item.href} variant="sidebar" />)}</nav>
         <div className="border-t border-border pt-3"><SignOutButton /></div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
