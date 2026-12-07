@@ -6,7 +6,9 @@
 .nafas-menu-trigger-open .nafas-menu-glyph { transform: rotate(90deg); }
 .nafas-menu-trigger-open .nafas-menu-glyph i:nth-child(2) { opacity:.72; }
 .nafas-account-popover {
-  width: 3.65rem;
+  width: max-content;
+  min-width: 3.65rem;
+  max-width: calc(100vw - 1.5rem);
   background: linear-gradient(145deg, color-mix(in srgb, var(--elevated) 78%, white 7%), color-mix(in srgb, var(--surface) 88%, transparent));
   box-shadow: inset 0 1px 0 rgb(255 255 255 / .18), inset 0 -1px 0 rgb(255 255 255 / .035), 0 22px 58px -22px rgb(0 0 0 / .62), 0 5px 18px rgb(0 0 0 / .2);
   -webkit-backdrop-filter: blur(32px) saturate(175%);
@@ -17,7 +19,7 @@
 [dir="rtl"] .nafas-account-popover { transform-origin: top right; }
 .nafas-menu-glint { background: linear-gradient(90deg, transparent, rgb(255 255 255 / .55), transparent); }
 .nafas-menu-scrim { background: transparent; }
-.nafas-account-item { width: 2.65rem; overflow: hidden; animation: nafas-menu-item-in 420ms cubic-bezier(.16,1,.3,1) both; transition: width 260ms cubic-bezier(.2,.75,.25,1), background 220ms ease, color 220ms ease; }
+.nafas-account-item { width: 2.65rem; max-width: calc(100vw - 2.5rem); overflow: hidden; animation: nafas-menu-item-in 420ms cubic-bezier(.16,1,.3,1) both; transition: width 260ms cubic-bezier(.2,.75,.25,1), background 220ms ease, color 220ms ease; }
 .nafas-account-item:hover, .nafas-account-item:focus-visible, .nafas-account-item.is-revealed { width: max-content; min-width: 2.65rem; padding-inline-end: .85rem; }
 .nafas-account-label { max-width: 0; opacity: 0; transform: translateX(5px); transition: max-width 300ms cubic-bezier(.2,.75,.25,1), opacity 180ms ease, transform 300ms cubic-bezier(.2,.75,.25,1); }
 .nafas-account-item:hover .nafas-account-label, .nafas-account-item:focus-visible .nafas-account-label, .nafas-account-item.is-revealed .nafas-account-label, .nafas-account-label.is-visible { max-width: 10rem; opacity: 1; transform: translateX(0); }
@@ -30,4 +32,33 @@
 }
 @media (prefers-reduced-transparency: reduce) {
   .nafas-account-popover, .nafas-menu-trigger { -webkit-backdrop-filter:none; backdrop-filter:none; background:var(--elevated); }
+}
+
+/* Sign-out confirmation: glass surface, explicit consent, and accessible feedback. */
+.nafas-account-popover { box-sizing: border-box; }
+.nafas-account-item.is-revealed, .nafas-account-item:hover, .nafas-account-item:focus-visible { max-width: calc(100vw - 2.5rem); }
+.nafas-signout-dialog {
+  background: linear-gradient(155deg, color-mix(in srgb, var(--elevated) 94%, white 3%), color-mix(in srgb, var(--surface) 96%, transparent));
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  backdrop-filter: blur(28px) saturate(160%);
+}
+.nafas-signout-consent { background: rgb(255 255 255 / .035); transition: background 180ms ease, border-color 180ms ease; }
+.nafas-signout-consent:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.nafas-signout-check { border-color: rgb(255 255 255 / .35); background: rgb(255 255 255 / .04); color: white; transition: background 180ms ease, border-color 180ms ease, transform 180ms ease; }
+.nafas-signout-check.is-checked { border-color: var(--primary); background: var(--primary); transform: scale(1.04); }
+.nafas-signout-warning { transition: color 180ms ease; }
+.nafas-signout-warning.is-warning { color: var(--danger); animation: nafas-signout-shake 360ms ease both; }
+.nafas-signout-confirm { background: var(--danger); transition: opacity 180ms ease, filter 180ms ease, transform 180ms ease; }
+.nafas-signout-confirm.is-disabled { opacity: .38; filter: saturate(.55); cursor: not-allowed; }
+.nafas-signout-confirm:not(.is-disabled):active { transform: scale(.97); }
+.nafas-signout-cancel { background: rgb(255 255 255 / .055); transition: background 180ms ease; }
+.nafas-signout-cancel:hover { background: rgb(255 255 255 / .1); }
+@keyframes nafas-signout-shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-3px); }
+  40%, 80% { transform: translateX(3px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nafas-signout-warning.is-warning { animation: none; }
+  .nafas-signout-consent, .nafas-signout-check, .nafas-signout-confirm, .nafas-signout-cancel { transition: none; }
 }
