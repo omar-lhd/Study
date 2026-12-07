@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { Activity, ArrowUpRight, BookOpen, CalendarDays, CheckCircle2, Clock3, GraduationCap, ListChecks, Target, Timer, Users } from 'lucide-react'
+import { Activity, ArrowUpRight, BookOpen, CalendarDays, CheckCircle2, Clock3, GraduationCap, ListChecks, Target, Timer, Users, type LucideIcon } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { EmptyState, LoadingState } from '@/components/ui/states'
@@ -106,12 +106,12 @@ export function TodayDashboard() {
 
       <div className="space-y-4">
         <Card variant="panel" className="space-y-3">
-          <div className="flex items-center gap-2"><Target className="size-4 text-primary" /><h2 className="font-semibold">{ar ? 'أهدافك الدراسية' : 'Study goals'}</h2></div>
+          <div className="flex items-center gap-2"><IconTile icon={Target} size="sm" /><h2 className="font-semibold">{ar ? 'أهدافك الدراسية' : 'Study goals'}</h2></div>
           {goalsUnavailable ? <p className="text-sm text-muted-foreground">{ar ? 'تعذر تحميل الأهداف.' : 'Goals could not be loaded.'}</p> : <><p className="text-3xl font-semibold tabular-nums">{activeGoals.length}</p><p className="text-xs text-muted-foreground">{ar ? 'أهداف قيد التنفيذ' : 'Goals in progress'}</p></>}
           <Link href="/planner/goals" className={cn(buttonVariants({ size: "sm", variant: "outline" }), "w-full")}>{ar ? 'عرض الأهداف' : 'View goals'}</Link>
         </Card>
         <Card variant="panel" className="space-y-3">
-          <div className="flex items-center gap-2"><Users className="size-4 text-primary" /><h2 className="font-semibold">{ar ? 'جلسات المذاكرة' : 'Study sessions'}</h2></div>
+          <div className="flex items-center gap-2"><IconTile icon={Users} size="sm" /><h2 className="font-semibold">{ar ? 'جلسات المذاكرة' : 'Study sessions'}</h2></div>
           <div className="flex items-end justify-between"><div><p className="text-3xl font-semibold tabular-nums">{activeLocal.length + activeShared.length}</p><p className="text-xs text-muted-foreground">{ar ? 'جلسات نشطة الآن' : 'Active now'}</p></div><div className="text-end"><p className="text-xl font-semibold tabular-nums">{weeklyCompleted}</p><p className="text-xs text-muted-foreground">{ar ? 'مكتملة هذا الأسبوع' : 'Completed this week'}</p></div></div>
           <Link href="/study" className={cn(buttonVariants({ size: "sm", variant: "outline" }), "w-full")}>{ar ? 'فتح الجلسات' : 'Open sessions'}</Link>
         </Card>
@@ -137,10 +137,37 @@ function itemTypeLabel(type: PlannerItem['item_type'], ar: boolean) {
   return ({ lesson: 'درس', task: 'مهمة', homework: 'واجب', exam: 'امتحان' })[type]
 }
 
-function Metric({ icon: Icon, label, value, href }: { icon: typeof GraduationCap; label: string; value: string | number; href: string }) {
-  return <Card variant="panel"><Link href={href} className="flex items-center gap-3"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"><Icon className="size-5" /></span><span className="min-w-0 flex-1"><span className="block text-xs text-muted-foreground">{label}</span><span className="block text-2xl font-semibold tabular-nums">{value}</span></span><ArrowUpRight className="size-4 text-muted-foreground" /></Link></Card>
+function IconTile({ icon: Icon, size = 'md' }: { icon: LucideIcon; size?: 'sm' | 'md' }) {
+  return (
+    <span className={cn(
+      'relative grid shrink-0 place-items-center rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/15 via-primary/5 to-brand-secondary/10 text-primary shadow-sm',
+      size === 'sm' ? 'size-8 rounded-xl' : 'size-11',
+    )}>
+      <Icon className={size === 'sm' ? 'size-4' : 'size-5'} strokeWidth={1.9} aria-hidden="true" />
+    </span>
+  )
 }
 
-function MiniMetric({ icon: Icon, label, value }: { icon: typeof Activity; label: string; value: number }) {
-  return <Card variant="panel" className="flex items-center gap-3"><Icon className="size-5 text-primary" /><div><p className="text-xl font-semibold tabular-nums">{value}</p><p className="text-xs text-muted-foreground">{label}</p></div></Card>
+function Metric({ icon: Icon, label, value, href }: { icon: LucideIcon; label: string; value: string | number; href: string }) {
+  return (
+    <Card variant="panel" className="transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-panel">
+      <Link href={href} className="group flex items-center gap-3">
+        <IconTile icon={Icon} />
+        <span className="min-w-0 flex-1">
+          <span className="block text-xs text-muted-foreground">{label}</span>
+          <span className="block text-2xl font-semibold tabular-nums">{value}</span>
+        </span>
+        <ArrowUpRight className="size-4 text-muted-foreground transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+      </Link>
+    </Card>
+  )
+}
+
+function MiniMetric({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: number }) {
+  return (
+    <Card variant="panel" className="flex items-center gap-3 transition-colors duration-200 hover:border-primary/25">
+      <IconTile icon={Icon} size="sm" />
+      <div><p className="text-xl font-semibold tabular-nums">{value}</p><p className="text-xs text-muted-foreground">{label}</p></div>
+    </Card>
+  )
 }

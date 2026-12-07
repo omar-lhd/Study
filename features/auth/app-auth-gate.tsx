@@ -1,8 +1,9 @@
 'use client'
 
-import { useEffect, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
-import { BookOpen, CheckCircle2, KeyRound, ShieldCheck, LogOut } from 'lucide-react'
+import { CheckCircle2, KeyRound, ShieldCheck, LogOut } from 'lucide-react'
+import { BrandMark } from '@/components/layout/brand'
 import { Button } from '@/components/ui/button'
 import { Input, Label } from '@/components/ui/field'
 import { usePreferences } from '@/components/providers/preferences-provider'
@@ -22,6 +23,8 @@ export function AppAuthGate({ children }: { children: ReactNode }) {
   const session = useSyncExternalStore(subscribeCloudSession, readCloudSession, () => null)
   const { locale } = usePreferences()
   const ar = locale === 'ar'
+  const localeRef = useRef(locale)
+  useEffect(() => { localeRef.current = locale }, [locale])
   const hydrated = useSyncExternalStore(subscribeHydration, getClientHydrated, getServerHydrated)
   const [stage, setStage] = useState<Stage>('loading')
   const [mode, setMode] = useState<'login' | 'signup'>('login')
@@ -72,13 +75,6 @@ export function AppAuthGate({ children }: { children: ReactNode }) {
         if (!active) return
         const approved = memberships.length > 0
         if (!approved) {
-          // Only an explicit visit to the isolated admin route performs the server-side check.
-          if (pathname.startsWith('/admin/codes')) {
-            try {
-              await invokeAdminFunction({ action: 'check_access' })
-              if (active) { setStage('ready'); return }
-            } catch { /* non-admin stays on the activation gate */ }
-          }
           void writeOfflineSnapshot('auth-access:' + userId, { approved: false, profileReady: false, checkedAt: Date.now() }).catch(() => {})
           setStage('activation')
           return
@@ -104,15 +100,26 @@ export function AppAuthGate({ children }: { children: ReactNode }) {
           signOutCloud()
           setStage('auth')
         } else {
-          setError(ar ? 'تعذر التحقق من حالة الحساب. تحقق من اتصال الإنترنت ثم أعد المحاولة.' : 'Could not verify account access. Check your connection and try again.')
+          setError(localeRef.current === 'ar' ? 'تعذر التحقق من حالة الحساب. تحقق من اتصال الإنترنت ثم أعد المحاولة.' : 'Could not verify account access. Check your connection and try again.')
           setStage('activation')
         }
       }
     }
     void loadAccess()
     return () => { active = false }
-  }, [hydrated, userId, ar, retryCount, pathname])
+  }, [hydrated, userId, retryCount])
   /* eslint-enable react-hooks/set-state-in-effect */
+
+  /* Admin authorization is checked only on the admin route and never blocks normal navigation. */
+  useEffect(() => {
+    if (!hydrated || !userId || !pathname.startsWith('/admin/codes') || stage !== 'activation') return
+    let active = true
+    void invokeAdminFunction({ action: 'check_access' })
+      .then(() => { if (active) setStage('ready') })
+      .catch(() => { /* non-admin remains on the activation gate */ })
+    return () => { active = false }
+  }, [hydrated, userId, pathname, stage])
+
 
   async function submitAuth(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -269,7 +276,7 @@ export function AppAuthGate({ children }: { children: ReactNode }) {
   const signOut = () => { signOutCloud(); setOtpSent(false); setOtpCode(''); setStage('auth') }
 
   if (!hydrated || stage === 'loading' || stage === 'checking') {
-    return <div className="flex min-h-dvh items-center justify-center bg-background p-6"><div className="flex items-center gap-3 text-muted-foreground"><BookOpen className="size-7 animate-pulse text-primary"/><span>{ar ? 'بنجهز Study…' : 'Preparing Study…'}</span></div></div>
+    return <div className="flex min-h-dvh items-center justify-center bg-background p-6"><div className="flex items-center gap-3 text-muted-foreground"><BrandMark className="animate-pulse" /><span>{ar ? 'بنجهز Nafas…' : 'Preparing Nafas…'}</span></div></div>
   }
 
   if (stage === 'ready') return <><OfflineOutboxSync />{children}</>
@@ -278,7 +285,7 @@ export function AppAuthGate({ children }: { children: ReactNode }) {
     <main className="flex min-h-dvh items-center justify-center bg-background px-4 py-8">
       <section className="w-full max-w-md rounded-[2rem] border border-border bg-card p-6 shadow-panel sm:p-8">
         <div className="mb-6 flex items-center gap-3">
-          <span className="flex size-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground"><BookOpen className="size-8"/></span>
+          <BrandMark className="size-14 rounded-2xl" />
           <div><p className="text-xs font-semibold tracking-[0.18em] text-primary" >NAFAS</p><h1 className="text-2xl font-bold">{ar ? 'نَفَس' : 'Nafas'}</h1></div>
         </div>
 
@@ -315,7 +322,7 @@ export function AppAuthGate({ children }: { children: ReactNode }) {
 
         {stage === 'activation' ? <>
           <div className="mb-4 flex size-12 items-center justify-center rounded-2xl bg-primary/12 text-primary"><ShieldCheck className="size-6"/></div>
-          <h2 className="text-xl font-bold">{ar ? 'أهلًا بيك في Study' : 'Welcome to Study'}</h2>
+          <h2 className="text-xl font-bold">{ar ? 'أهلًا بيك في Nafas' : 'Welcome to Nafas'}</h2>
           <p className="mt-2 text-sm leading-6 text-muted-foreground">{ar ? 'حسابك جاهز. أدخل كود التفعيل اللي اتولد من تطبيق Code Generator عشان تنضم للمجموعة وتفتح المجتمع والمحادثات.' : 'Your account is ready. Enter the activation code generated by Code Generator to join your study group and unlock the community and chats.'}</p>
           <form onSubmit={redeemActivationCode} className="mt-5 grid gap-3 rounded-2xl border border-primary/25 bg-primary/5 p-4">
             <div className="grid gap-1.5">

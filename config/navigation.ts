@@ -1,5 +1,5 @@
 import {
-  Bell, BookOpenCheck, CalendarDays, House, MessageCircle, Settings, UserRound, Users,
+  Bell, CalendarCheck2, GraduationCap, House, MessagesSquare, Settings, UserRound, UsersRound,
   type LucideIcon,
 } from 'lucide-react'
 import type { MessageKey } from '@/i18n/config'
@@ -13,10 +13,10 @@ export interface NavItem {
 /** Main product areas. Shown in the bottom bar (mobile), rail (tablet) and sidebar (desktop). */
 export const PRIMARY_NAV: NavItem[] = [
   { href: '/', labelKey: 'nav.home', icon: House },
-  { href: '/chats', labelKey: 'nav.chats', icon: MessageCircle },
-  { href: '/study', labelKey: 'nav.study', icon: BookOpenCheck },
-  { href: '/planner', labelKey: 'nav.planner', icon: CalendarDays },
-  { href: '/community', labelKey: 'nav.community', icon: Users },
+  { href: '/chats', labelKey: 'nav.chats', icon: MessagesSquare },
+  { href: '/study', labelKey: 'nav.study', icon: GraduationCap },
+  { href: '/planner', labelKey: 'nav.planner', icon: CalendarCheck2 },
+  { href: '/community', labelKey: 'nav.community', icon: UsersRound },
 ]
 
 /** Account-level areas. Shown in the mobile top bar and at the foot of the sidebar. */
