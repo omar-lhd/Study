@@ -59,7 +59,7 @@ export function SignOutConfirmationDialog({ open, onOpenChange }: Props) {
           </span>
         </button>
 
-        <p aria-live="polite" className={cn('nafas-signout-warning mt-3 text-xs leading-6 text-muted-foreground', warning && 'is-warning')}>
+        <p id="nafas-signout-consequence" aria-live="polite" className={cn('nafas-signout-warning mt-3 text-xs leading-6 text-muted-foreground', warning && 'is-warning')}>
           {locale === 'ar'
             ? 'لن تتمكن من استخدام الحساب حتى تسجل الدخول مجددًا ببريدك الإلكتروني ورمز التحقق.'
             : 'You will not be able to use this account until you sign in again with your email and verification code.'}
@@ -74,6 +74,8 @@ export function SignOutConfirmationDialog({ open, onOpenChange }: Props) {
           <button
             type="button"
             aria-disabled={!confirmed}
+            data-disabled={!confirmed}
+            aria-describedby="nafas-signout-consequence"
             onClick={requestSignOut}
             className={cn('nafas-signout-confirm flex-1 rounded-xl px-4 py-3 text-sm font-semibold text-white', !confirmed && 'is-disabled')}
           >
