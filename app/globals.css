@@ -621,3 +621,35 @@ button:not(:disabled), [role="button"], a { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
  .nafas-dialog-overlay[data-state], .nafas-dialog-content[data-state] { animation: none !important; }
 }
+
+.goal-liquid-progress {
+  display:block;
+  position:relative;
+  overflow:hidden;
+  background:linear-gradient(100deg,#8b5cf6 0%,#3978ff 38%,#06d6e8 72%,#8b5cf6 100%);
+  background-size:220% 100%;
+  box-shadow:0 0 12px rgba(34,211,238,.28);
+  animation:goalLiquidFlow 4.8s ease-in-out infinite;
+}
+.goal-liquid-progress::after {
+  content:"";
+  position:absolute;
+  inset:-60% auto -60% -35%;
+  width:28%;
+  transform:skewX(-24deg);
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.52),transparent);
+  filter:blur(2px);
+  animation:goalLiquidShine 3.6s ease-in-out infinite;
+}
+@keyframes goalLiquidFlow {
+  0%,100% { background-position:0% 50%; filter:saturate(1); }
+  50% { background-position:100% 50%; filter:saturate(1.28); }
+}
+@keyframes goalLiquidShine {
+  0% { left:-35%; opacity:0; }
+  18% { opacity:.85; }
+  62%,100% { left:115%; opacity:0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .goal-liquid-progress,.goal-liquid-progress::after { animation:none !important; }
+}
