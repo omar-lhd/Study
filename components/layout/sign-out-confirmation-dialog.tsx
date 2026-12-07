@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Check, LogOut } from 'lucide-react'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { usePreferences } from '@/components/providers/preferences-provider'
@@ -14,9 +14,11 @@ export function SignOutConfirmationDialog({ open, onOpenChange }: Props) {
   const [confirmed, setConfirmed] = useState(false)
   const [warning, setWarning] = useState(false)
 
-  useEffect(() => {
-    if (open) { setConfirmed(false); setWarning(false) }
-  }, [open])
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (nextOpen) { setConfirmed(false); setWarning(false) }
+    onOpenChange(nextOpen)
+  }
 
   const requestSignOut = () => {
     if (!confirmed) {
@@ -29,7 +31,7 @@ export function SignOutConfirmationDialog({ open, onOpenChange }: Props) {
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="nafas-signout-dialog">
         <div className="mb-4 flex size-12 items-center justify-center rounded-2xl border border-danger/20 bg-danger/10 text-danger">
           <LogOut className="size-5" />
