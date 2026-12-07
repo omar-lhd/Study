@@ -9,7 +9,7 @@
   width: max-content;
   min-width: 3.65rem;
   max-width: calc(100vw - 1.5rem);
-  background: linear-gradient(145deg, color-mix(in srgb, var(--elevated) 78%, white 7%), color-mix(in srgb, var(--surface) 88%, transparent));
+  background: linear-gradient(145deg, color-mix(in srgb, var(--elevated) 90%, white 3%), color-mix(in srgb, var(--surface) 96%, transparent));
   box-shadow: inset 0 1px 0 rgb(255 255 255 / .18), inset 0 -1px 0 rgb(255 255 255 / .035), 0 22px 58px -22px rgb(0 0 0 / .62), 0 5px 18px rgb(0 0 0 / .2);
   -webkit-backdrop-filter: blur(32px) saturate(175%);
   backdrop-filter: blur(32px) saturate(175%);
@@ -38,18 +38,18 @@
 .nafas-account-popover { box-sizing: border-box; }
 .nafas-account-item.is-revealed, .nafas-account-item:hover, .nafas-account-item:focus-visible { max-width: calc(100vw - 2.5rem); }
 .nafas-signout-dialog {
-  background: linear-gradient(155deg, color-mix(in srgb, var(--elevated) 94%, white 3%), color-mix(in srgb, var(--surface) 96%, transparent));
+  background: linear-gradient(155deg, color-mix(in srgb, var(--elevated) 96%, white 2%), color-mix(in srgb, var(--surface) 98%, transparent));
   -webkit-backdrop-filter: blur(28px) saturate(160%);
   backdrop-filter: blur(28px) saturate(160%);
 }
 .nafas-signout-consent { background: rgb(255 255 255 / .035); transition: background 180ms ease, border-color 180ms ease; }
 .nafas-signout-consent:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .nafas-signout-check { border-color: rgb(255 255 255 / .35); background: rgb(255 255 255 / .04); color: white; transition: background 180ms ease, border-color 180ms ease, transform 180ms ease; }
-.nafas-signout-check.is-checked { border-color: var(--primary); background: var(--primary); transform: scale(1.04); }
+.nafas-signout-check.is-checked { border-color: var(--success); background: var(--success); color: var(--on-status); transform: scale(1.06); }
 .nafas-signout-warning { transition: color 180ms ease; }
-.nafas-signout-warning.is-warning { color: var(--danger); animation: nafas-signout-shake 360ms ease both; }
-.nafas-signout-confirm { background: var(--danger); transition: opacity 180ms ease, filter 180ms ease, transform 180ms ease; }
-.nafas-signout-confirm.is-disabled { opacity: .38; filter: saturate(.55); cursor: not-allowed; }
+.nafas-signout-warning.is-warning { color: var(--danger) !important; animation: nafas-signout-shake 520ms cubic-bezier(.36,.07,.19,.97) both; }
+.nafas-signout-confirm { background: var(--danger) !important; color: #fff !important; border: 1px solid color-mix(in srgb, var(--danger) 75%, white 25%); box-shadow: 0 6px 18px color-mix(in srgb, var(--danger) 24%, transparent); transition: opacity 180ms ease, filter 180ms ease, transform 180ms ease, box-shadow 180ms ease; }
+.nafas-signout-confirm.is-disabled, .nafas-signout-confirm[aria-disabled='true'] { opacity: .38; filter: saturate(.45); cursor: not-allowed; box-shadow: none; }
 .nafas-signout-confirm:not(.is-disabled):active { transform: scale(.97); }
 .nafas-signout-cancel { background: rgb(255 255 255 / .055); transition: background 180ms ease; }
 .nafas-signout-cancel:hover { background: rgb(255 255 255 / .1); }
@@ -62,3 +62,10 @@
   .nafas-signout-warning.is-warning { animation: none; }
   .nafas-signout-consent, .nafas-signout-check, .nafas-signout-confirm, .nafas-signout-cancel { transition: none; }
 }
+
+/* Keep each action fully inside the glass capsule; labels expand the capsule, never overflow it. */
+.nafas-account-popover { width: max-content; min-width: 3.65rem; max-width: min(18rem, calc(100vw - 1.5rem)); }
+.nafas-account-item { box-sizing: border-box; width: 100%; min-width: 2.65rem; max-width: 100%; }
+.nafas-account-item:hover, .nafas-account-item:focus-visible, .nafas-account-item.is-revealed { width: max-content; max-width: min(18rem, calc(100vw - 2.5rem)); }
+.nafas-account-item .nafas-account-label { flex: 0 1 auto; min-width: 0; }
+.nafas-account-popover { background: linear-gradient(145deg, color-mix(in srgb, var(--elevated) 90%, white 3%), color-mix(in srgb, var(--surface) 96%, transparent)); }
