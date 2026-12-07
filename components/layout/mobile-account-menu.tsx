@@ -94,7 +94,7 @@ export function MobileAccountMenu() {
 
       {open ? (
         <>
-          <button type="button" tabIndex={-1} aria-hidden="true" className="nafas-menu-scrim fixed inset-0 z-40 cursor-default" />
+          <button type="button" tabIndex={-1} aria-hidden="true" className="nafas-menu-scrim fixed inset-0 z-40 cursor-default" onClick={() => { setOpen(false); setRevealed(null) }} />
           <div id="nafas-account-popover" role="menu" aria-label={locale === 'ar' ? 'إجراءات الحساب' : 'Account actions'}
             className="nafas-account-popover absolute end-0 top-[3.35rem] z-50 flex min-w-14 flex-col items-stretch gap-1 rounded-[1.35rem] border border-white/15 p-2">
             <span className="nafas-menu-glint pointer-events-none absolute inset-x-4 top-0 h-px" />
