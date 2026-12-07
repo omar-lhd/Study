@@ -63,9 +63,32 @@
   .nafas-signout-consent, .nafas-signout-check, .nafas-signout-confirm, .nafas-signout-cancel { transition: none; }
 }
 
-/* Keep each action fully inside the glass capsule; labels expand the capsule, never overflow it. */
-.nafas-account-popover { width: max-content; min-width: 3.65rem; max-width: min(18rem, calc(100vw - 1.5rem)); }
-.nafas-account-item { box-sizing: border-box; width: auto; min-width: 2.65rem; max-width: 100%; }
-.nafas-account-item:hover, .nafas-account-item:focus-visible, .nafas-account-item.is-revealed { width: max-content; max-width: min(18rem, calc(100vw - 2.5rem)); }
+/* Closed state: a compact glass capsule with a deliberate ~8px breathing gap around each 40px icon.
+   Revealed state: only the selected action and capsule grow to fit its label. */
+.nafas-account-popover {
+  box-sizing: border-box;
+  width: fit-content;
+  min-width: 0;
+  max-width: min(18rem, calc(100vw - 1.5rem));
+  align-items: center;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--elevated) 90%, white 3%), color-mix(in srgb, var(--surface) 96%, transparent));
+}
+.nafas-account-item {
+  box-sizing: border-box;
+  width: 3.5rem;
+  min-width: 3.5rem;
+  max-width: 100%;
+  padding-inline: 0 !important;
+  justify-content: center;
+}
+.nafas-account-item:hover,
+.nafas-account-item:focus-visible,
+.nafas-account-item.is-revealed {
+  width: max-content;
+  min-width: 3.5rem;
+  max-width: min(18rem, calc(100vw - 2.5rem));
+  padding-inline-start: .375rem !important;
+  padding-inline-end: .85rem !important;
+  justify-content: flex-start;
+}
 .nafas-account-item .nafas-account-label { flex: 0 1 auto; min-width: 0; }
-.nafas-account-popover { background: linear-gradient(145deg, color-mix(in srgb, var(--elevated) 90%, white 3%), color-mix(in srgb, var(--surface) 96%, transparent)); }
