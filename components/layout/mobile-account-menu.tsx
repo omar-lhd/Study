@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { LogOut, type LucideIcon } from 'lucide-react'
 import { ACCOUNT_NAV } from '@/config/navigation'
 import { usePreferences } from '@/components/providers/preferences-provider'
-import { signOutCloud } from '@/lib/chats/cloud-client'
+import { SignOutConfirmationDialog } from '@/components/layout/sign-out-confirmation-dialog'
 import { cn } from '@/lib/utils'
 
 type MenuItem = { href?: string; label: string; icon: LucideIcon; signOut?: boolean }
@@ -17,6 +17,7 @@ export function MobileAccountMenu() {
   const longPressed = useRef(false)
   const [open, setOpen] = useState(false)
   const [revealed, setRevealed] = useState<string | null>(null)
+  const [showSignOut, setShowSignOut] = useState(false)
 
   const items: MenuItem[] = [
     ...ACCOUNT_NAV.map(item => ({ href: item.href, label: t(item.labelKey), icon: item.icon })),
@@ -71,7 +72,7 @@ export function MobileAccountMenu() {
       return
     }
     setOpen(false)
-    if (item.signOut) { event.preventDefault(); void signOutCloud() }
+    if (item.signOut) { event.preventDefault(); setShowSignOut(true) }
   }
 
   return (
@@ -124,13 +125,14 @@ export function MobileAccountMenu() {
                 <button key={key} type="button" {...common} onClick={() => {
                   if (longPressed.current) { longPressed.current = false; return }
                   if (revealed !== key) setRevealed(key)
-                  else { setOpen(false); void signOutCloud() }
+                  else { setOpen(false); setShowSignOut(true) }
                 }}>{content}</button>
               )
             })}
           </div>
         </>
       ) : null}
+      <SignOutConfirmationDialog open={showSignOut} onOpenChange={setShowSignOut} />
     </div>
   )
 }
