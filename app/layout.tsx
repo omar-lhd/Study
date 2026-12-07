@@ -5,6 +5,7 @@ import { Toaster } from '@/components/ui/toaster'
 import { DEFAULT_LOCALE, LOCALE_META, createTranslator } from '@/i18n/config'
 import { DEFAULT_THEME } from '@/lib/preferences/config'
 import './globals.css'
+import '@/components/layout/mobile-account-menu.css'
 
 const latin = Manrope({ subsets: ['latin'], weight: ['400', '500', '600', '700', '800'], variable: '--font-latin', display: 'swap' })
 const arabic = IBM_Plex_Sans_Arabic({ subsets: ['arabic'], weight: ['400', '500', '600', '700'], variable: '--font-arabic', display: 'swap' })
