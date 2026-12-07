@@ -63,36 +63,46 @@
   .nafas-signout-consent, .nafas-signout-check, .nafas-signout-confirm, .nafas-signout-cancel { transition: none; }
 }
 
-/* Compact closed capsule: 40px icon tiles + 8px inset on each side.
-   The popover grows only when a label is revealed; sibling tiles never stretch. */
+/* Final menu geometry: 40px icon tile + 8px glass inset on both sides.
+   Keep the hidden label out of the flex calculation; reveal expands only its own row. */
 .nafas-account-popover {
   box-sizing: border-box;
-  width: fit-content;
+  width: max-content;
   min-width: 0;
   max-width: min(18rem, calc(100vw - 1.5rem));
   align-items: center;
-  background: linear-gradient(145deg, color-mix(in srgb, var(--elevated) 90%, white 3%), color-mix(in srgb, var(--surface) 96%, transparent));
 }
 .nafas-account-popover > .nafas-account-item {
   box-sizing: border-box;
+  display: flex;
   flex: 0 0 auto;
   width: 2.5rem;
   min-width: 2.5rem;
   max-width: min(18rem, calc(100vw - 2.5rem));
   min-height: 2.75rem;
-  padding-inline: 0 !important;
+  padding: 0 !important;
+  gap: 0 !important;
   justify-content: center;
+  overflow: hidden;
+}
+.nafas-account-popover > .nafas-account-item > .nafas-account-icon {
+  box-sizing: border-box;
+  flex: 0 0 2.5rem;
+  width: 2.5rem;
+  height: 2.5rem;
 }
 .nafas-account-popover > .nafas-account-item:hover,
 .nafas-account-popover > .nafas-account-item:focus-visible,
 .nafas-account-popover > .nafas-account-item.is-revealed {
   width: max-content;
   min-width: 2.5rem;
-  padding-inline-start: .375rem !important;
-  padding-inline-end: .85rem !important;
+  padding-inline-start: .5rem !important;
+  padding-inline-end: .75rem !important;
+  gap: .5rem !important;
   justify-content: flex-start;
 }
 .nafas-account-popover > .nafas-account-item .nafas-account-label {
   flex: 0 1 auto;
   min-width: 0;
+  overflow: hidden;
 }
