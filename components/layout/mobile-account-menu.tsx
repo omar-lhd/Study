@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
 import { LogOut, type LucideIcon } from 'lucide-react'
 import { ACCOUNT_NAV } from '@/config/navigation'
 import { usePreferences } from '@/components/providers/preferences-provider'
@@ -13,7 +12,6 @@ type MenuItem = { href?: string; label: string; icon: LucideIcon; signOut?: bool
 
 export function MobileAccountMenu() {
   const { t, locale } = usePreferences()
-  const pathname = usePathname()
   const rootRef = useRef<HTMLDivElement>(null)
   const pressTimer = useRef<number | null>(null)
   const longPressed = useRef(false)
@@ -24,8 +22,6 @@ export function MobileAccountMenu() {
     ...ACCOUNT_NAV.map(item => ({ href: item.href, label: t(item.labelKey), icon: item.icon })),
     { label: locale === 'ar' ? 'تسجيل الخروج' : 'Sign out', icon: LogOut, signOut: true },
   ]
-
-  useEffect(() => { setOpen(false); setRevealed(null) }, [pathname])
 
   useEffect(() => {
     if (!open) return
