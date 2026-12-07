@@ -106,3 +106,75 @@
   min-width: 0;
   overflow: hidden;
 }
+
+
+/* Labels float beside fixed icon tiles; revealing a label never resizes or shifts a menu row. */
+.nafas-account-popover {
+  box-sizing: border-box;
+  width: 3.5rem;
+  min-width: 3.5rem;
+  max-width: 3.5rem;
+  align-items: center;
+  overflow: visible;
+}
+.nafas-account-popover > .nafas-account-item,
+.nafas-account-popover > .nafas-account-item:hover,
+.nafas-account-popover > .nafas-account-item:focus-visible,
+.nafas-account-popover > .nafas-account-item.is-revealed {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex: 0 0 2.5rem;
+  width: 2.5rem;
+  min-width: 2.5rem;
+  max-width: 2.5rem;
+  height: 2.75rem;
+  min-height: 2.75rem;
+  max-height: 2.75rem;
+  padding: 0 !important;
+  gap: 0 !important;
+  justify-content: center;
+  overflow: visible;
+  transition: background 220ms ease, color 220ms ease;
+}
+.nafas-account-popover > .nafas-account-item > .nafas-account-icon {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 2.5rem;
+  width: 2.5rem;
+  height: 2.5rem;
+}
+.nafas-account-popover > .nafas-account-item > .nafas-account-label {
+  position: absolute;
+  inset-inline-end: calc(100% + .5rem);
+  top: 50%;
+  z-index: 3;
+  display: block;
+  width: max-content;
+  max-width: min(12rem, calc(100vw - 6rem));
+  overflow: visible;
+  padding: .42rem .68rem;
+  border: 1px solid rgb(255 255 255 / .14);
+  border-radius: .8rem;
+  background: color-mix(in srgb, var(--elevated) 88%, transparent);
+  color: var(--foreground);
+  text-align: end;
+  white-space: nowrap;
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  backdrop-filter: blur(22px) saturate(165%);
+  box-shadow: 0 8px 24px rgb(0 0 0 / .2), inset 0 1px 0 rgb(255 255 255 / .12);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(7px, -50%);
+  transition: opacity 190ms ease, transform 280ms cubic-bezier(.2,.8,.2,1);
+}
+.nafas-account-popover > .nafas-account-item.is-revealed > .nafas-account-label,
+.nafas-account-popover > .nafas-account-item:hover > .nafas-account-label,
+.nafas-account-popover > .nafas-account-item:focus-visible > .nafas-account-label {
+  max-width: min(12rem, calc(100vw - 6rem));
+  opacity: 1;
+  transform: translate(0, -50%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .nafas-account-popover > .nafas-account-item > .nafas-account-label { transition: none; }
+}
