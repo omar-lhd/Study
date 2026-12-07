@@ -26,8 +26,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="nafas-topbar pt-safe sticky top-0 z-30 border-b md:hidden" data-app-topbar>
           <div className="flex h-14 items-center justify-between gap-2 px-4">
-            <Brand showName={false} />
-            <div className="flex items-center gap-3"><XpNavIndicator compact /><MobileAccountMenu /></div>
+            <MobileAccountMenu />
+            <div className="flex items-center gap-3"><XpNavIndicator compact /><BrandMark /></div>
           </div>
         </header>
         <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 pb-28 md:px-8 md:py-8 md:pb-10" data-app-main>{children}</main>
