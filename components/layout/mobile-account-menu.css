@@ -146,7 +146,7 @@
 }
 .nafas-account-popover > .nafas-account-item > .nafas-account-label {
   position: absolute;
-  inset-inline-end: calc(100% + .5rem);
+  right: calc(100% + .5rem); /* physical right: place Arabic label inward, left of the fixed icon */
   top: 50%;
   z-index: 3;
   display: block;
