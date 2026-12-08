@@ -11,7 +11,7 @@ const themes = [
 const key='nafas:app-icon:v1'
 const valid=(v:string)=>/^(0?[1-9]|[12][0-9]|3[0-3])$/.test(v)
 function Art({id}:{id:string}) {
- const t=themes[Number(id)-1]
+ const t=themes[Number(id)-1]!
  const bg=t[1],a=t[2],b=t[3],glow=t[4],g='nafas-'+id
  return <svg viewBox="0 0 128 128" className="h-full w-full" aria-hidden="true"><defs><linearGradient id={g+'b'} x1="0" y1="0" x2="1" y2="1"><stop stopColor={bg}/><stop offset="1" stopColor={b}/></linearGradient><linearGradient id={g+'m'} x1="0" y1="0" x2="1" y2="1"><stop stopColor={a}/><stop offset=".55" stopColor={b}/><stop offset="1" stopColor={glow}/></linearGradient></defs><rect width="128" height="128" rx="28" fill={'url(#'+g+'b)'}/><path d="M24 90V48c0-19 22-27 35-12l20 23c9 10 25 5 25-9V38" fill="none" stroke="#000" strokeOpacity=".35" strokeWidth="21" strokeLinecap="round" strokeLinejoin="round" transform="translate(0 4)"/><path d="M24 90V48c0-19 22-27 35-12l20 23c9 10 25 5 25-9V38" fill="none" stroke={'url(#'+g+'m)'} strokeWidth="17" strokeLinecap="round" strokeLinejoin="round"/><circle cx="105" cy="25" r="8" fill={glow}/><path d="M111 12q12 7 12 18M116 5q16 9 16 25" fill="none" stroke={glow} strokeWidth="3" strokeLinecap="round"/><rect x="4" y="4" width="120" height="120" rx="26" fill="none" stroke="#fff" strokeOpacity=".38"/></svg>
 }
