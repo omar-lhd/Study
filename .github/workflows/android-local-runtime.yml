@@ -44,6 +44,9 @@ jobs:
       - name: Install locked web dependencies
         run: pnpm install --frozen-lockfile
 
+      - name: Generate 33 Nafas app icon variants
+        run: node scripts/generate-app-icons.mjs
+
       - name: Validate public Supabase build configuration
         shell: bash
         run: |
@@ -70,6 +73,8 @@ jobs:
         run: |
           test -s out/index.html
           test -s out/manifest.webmanifest
+          test -s out/app-icons/01.svg
+          test -s out/app-icons/33.svg
           if grep -R --include='*.html' --include='*.js' -E 'vercel\.app|server\.url' out; then
             echo "::error::The Android web bundle contains a hosted runtime reference."
             exit 1
@@ -119,6 +124,7 @@ jobs:
         run: |
           npx cap add android
           npx capacitor-assets generate --android
+          node scripts/configure-android-icons.mjs
           npx cap sync android
 
       - name: Build debug APK
