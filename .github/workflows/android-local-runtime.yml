@@ -138,6 +138,18 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon assembleDebug
 
+      - name: Verify APK signature and Android install metadata
+        run: |
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
+          test -n "$APKSIGNER"
+          test -n "$AAPT"
+          "$APKSIGNER" verify --verbose --print-certs "$APK"
+          "$AAPT" dump badging "$APK" | head -n 8
+          "$AAPT" dump permissions "$APK"
+          test "$(unzip -l "$APK" | grep -c 'assets/public/app-icons/.*\.png')" -ge 33
+
       - name: Upload installable debug APK immediately after successful build
         uses: actions/upload-artifact@v4
         with:
