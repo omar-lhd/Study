@@ -133,7 +133,7 @@ export const en: Record<MessageKey, string> = {
   'chats.notes.open': 'Open private notes',
   'chats.notes.saved': 'Note saved on this device.',
   'chats.local.title': 'On this device',
-  'chats.localNotice': 'Private notes are stored in this browser only. They are not synced or delivered to anyone.',
+  'chats.localNotice': 'Private notes are stored in the app only. They are not synced or delivered to anyone.',
   'chats.message.reply': 'Reply',
   'chats.message.replying': 'Replying to',
   'chats.images.unavailable': 'Image sharing is not supported yet',
@@ -386,7 +386,7 @@ export const en: Record<MessageKey, string> = {
   'notifications.type.achievements': 'Achievements',
   'notifications.type.prayer': 'Prayer notifications',
   'notifications.preferences.note':
-    'Your in-app inbox refreshes while Study is open. Browser alerts require permission and are not background push notifications.',
+    'Your in-app inbox refreshes while Study is open. App notifications require permission and are not background push notifications.',
 
   'settings.title': 'Settings',
   'settings.description': 'Make the app yours.',
@@ -515,7 +515,7 @@ export const en: Record<MessageKey, string> = {
   'cloud.messages.stopVoice': 'Stop voice recording',
   'cloud.messages.voiceReady': 'Voice note ready',
   'cloud.messages.removeAttachment': 'Remove attachment',
-  'cloud.messages.voiceUnsupported': 'Voice recording is not supported in this browser',
+  'cloud.messages.voiceUnsupported': 'Voice recording is not supported in the app',
   'cloud.messages.uploadFailed': 'Attachment upload failed',
   'cloud.status.profileSaved': 'Profile saved.',
   'cloud.status.reactionSaved': 'Reaction saved.',
