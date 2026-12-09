@@ -3,6 +3,8 @@ import {createRequire} from 'node:module'
 import {join} from 'node:path'
 const require=createRequire(join(process.cwd(),'.capacitor-toolchain','package.json'))
 const sharp=require('sharp'),root=process.cwd()
+const iconAssets=['49684','49697','49698','49699','49707','49708','49709','49710','49711','49712','49713','49717','49718','49720','49721','49722','49723','49724','49725','49726','49727','49728','49731','49957','49960','49961','49962','49963','49964','49965','49966','49967','49968']
+
 const manifestPath=join(root,'android/app/src/main/AndroidManifest.xml')
 const javaPath=join(root,'android/app/src/main/java/com/nafas/study/MainActivity.java')
 let manifest=await readFile(manifestPath,'utf8')
@@ -16,7 +18,7 @@ for(let i=1;i<=33;i++){
  aliases.push('    <activity-alias android:name=".MainActivityIcon'+id+'" android:targetActivity=".MainActivity" android:enabled="'+(i===2?'true':'false')+'" android:exported="true" android:icon="@mipmap/nafas_icon_'+id+'" android:label="Nafas"><intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter></activity-alias>')
  for(const pair of [['mdpi',48],['hdpi',72],['xhdpi',96],['xxhdpi',144],['xxxhdpi',192]]){
   const dir=join(root,'android/app/src/main/res/mipmap-'+pair[0]);await mkdir(dir,{recursive:true})
-  await sharp(join(root,'public/app-icons/'+id+'.png')).resize(pair[1],pair[1]).png().toFile(join(dir,'nafas_icon_'+id+'.png'))
+  await sharp(join(root,'public/app-icons/'+iconAssets[i-1]+'.png')).resize(pair[1],pair[1]).png().toFile(join(dir,'nafas_icon_'+id+'.png'))
  }
 }
 manifest=manifest.replace('</application>',aliases.join('\n')+'\n    </application>')
