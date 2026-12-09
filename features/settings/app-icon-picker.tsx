@@ -1,6 +1,6 @@
 'use client'
 import { useSyncExternalStore, useState } from 'react'
-import { Check, RotateCcw, Sparkles } from 'lucide-react'
+import { Check, ChevronDown, RotateCcw, Sparkles } from 'lucide-react'
 import { usePreferences } from '@/components/providers/preferences-provider'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -11,13 +11,13 @@ const themes = [
 const key = 'nafas:app-icon:v1'
 const valid = (value: string) => /^(0?[1-9]|[12][0-9]|3[0-3])$/.test(value)
 const normalize = (value: string | null) => {
-  const id = value && valid(value) ? String(Number(value)).padStart(2, '0') : '01'
+  const id = value && valid(value) ? String(Number(value)).padStart(2, '0') : '02'
   return id
 }
 const getSelectedIcon = () => {
   try { return normalize(window.localStorage.getItem(key)) } catch { return '01' }
 }
-const getServerSelectedIcon = () => '01'
+const getServerSelectedIcon = () => '02'
 const subscribeSelectedIcon = (callback: () => void) => {
   window.addEventListener('storage', callback)
   window.addEventListener('nafas:app-icon-change', callback)
@@ -45,5 +45,5 @@ export function AppIconPicker(){
   const result=window.NafasAndroid?.setIcon?.(id)
   setSaved(result!==false)
  }
- return <div className="space-y-4"><Card className="space-y-4"><div className="flex items-center gap-3"><div className="rounded-xl bg-primary/10 p-2 text-primary"><Sparkles className="size-5"/></div><div className="min-w-0 flex-1"><h2 className="font-semibold">{ar?'تخصيص أيقونة Nafas':'Customize Nafas icon'}</h2><p className="mt-1 text-sm text-muted-foreground">{ar?'33 معالجة لونية وخامات مختلفة مع الحفاظ على علامة Nafas.':'33 color and material treatments while preserving the Nafas mark.'}</p></div><div className="size-16 shrink-0 overflow-hidden rounded-2xl"><Art id={selected}/></div></div><div className="flex items-center justify-between border-t border-border pt-3"><span className="text-xs text-muted-foreground">{ar?'التصميم '+Number(selected)+' من 33':'Design '+Number(selected)+' of 33'}</span><Button type="button" variant="outline" size="sm" onClick={()=>choose('01')} disabled={selected==='01'}><RotateCcw className="size-4"/>{ar?'استعادة الافتراضية':'Restore default'}</Button></div></Card><div className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-5">{themes.map((t,i)=>{const id=String(i+1).padStart(2,'0'),active=id===selected;return <button key={id} type="button" onClick={()=>choose(id)} aria-label={(ar?'اختيار ':'Select ')+t[0]} aria-pressed={active} className={'overflow-hidden rounded-2xl border bg-card p-1.5 text-start transition '+(active?'border-primary ring-2 ring-primary/30':'border-border hover:border-primary/50')}><span className="block aspect-square overflow-hidden rounded-xl"><Art id={id}/></span><span className="flex items-center justify-between gap-1 px-1 pt-1.5 text-[11px] text-muted-foreground"><span className="truncate">{t[0]}</span>{active?<Check className="size-4 text-primary"/>:null}</span></button>})}</div><p role="status" aria-live="polite" className="text-xs text-muted-foreground">{saved?(ar?'تم حفظ الاختيار.':'Your selection has been saved.'):(ar?'سيُحفظ اختيارك على الجهاز.':'Your selection is saved on this device.')}</p></div>
+ return <div className="space-y-4"><Card className="space-y-4"><div className="flex items-center gap-3"><div className="rounded-xl bg-primary/10 p-2 text-primary"><Sparkles className="size-5"/></div><div className="min-w-0 flex-1"><h2 className="font-semibold">{ar?'تخصيص أيقونة Nafas':'Customize Nafas icon'}</h2><p className="mt-1 text-sm text-muted-foreground">{ar?'33 معالجة لونية وخامات مختلفة مع الحفاظ على علامة Nafas.':'33 color and material treatments while preserving the Nafas mark.'}</p></div><div className="size-10 shrink-0 overflow-hidden rounded-xl"><Art id={selected}/></div></div><div className="flex items-center justify-between border-t border-border pt-3"><span className="text-xs text-muted-foreground">{ar?'التصميم '+Number(selected)+' من 33':'Design '+Number(selected)+' of 33'}</span><Button type="button" variant="outline" size="sm" onClick={()=>choose('02')} disabled={selected==='02'}><RotateCcw className="size-4"/>{ar?'استعادة الافتراضية':'Restore default'}</Button></div></Card><details className="group rounded-2xl border border-border bg-card/50 px-3 py-2"><summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-1 text-sm font-semibold"><span>{ar?"عرض الأيقونات (33)":"Browse icons (33)"}</span><ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"/></summary><div className="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-5 md:grid-cols-6">{themes.map((t,i)=>{const id=String(i+1).padStart(2,'0'),active=id===selected;return <button key={id} type="button" onClick={()=>choose(id)} aria-label={(ar?'اختيار ':'Select ')+t[0]} aria-pressed={active} className={'overflow-hidden rounded-xl border bg-card p-1 text-start transition '+(active?'border-primary ring-2 ring-primary/30':'border-border hover:border-primary/50')}><span className="block aspect-square overflow-hidden rounded-lg"><Art id={id}/></span><span className="flex items-center justify-between gap-1 px-1 pt-1.5 text-[11px] text-muted-foreground"><span className="truncate">{t[0]}</span>{active?<Check className="size-4 text-primary"/>:null}</span></button>})}</div></details><p role="status" aria-live="polite" className="text-xs text-muted-foreground">{saved?(ar?'تم حفظ الاختيار.':'Your selection has been saved.'):(ar?'سيُحفظ اختيارك على الجهاز.':'Your selection is saved on this device.')}</p></div>
 }
