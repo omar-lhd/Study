@@ -36,7 +36,7 @@ function shiftDateKey(key: string, amount: number) {
 function startOfWeekKey(date: Date) {
   const key = zonedDateKey(date)
   const weekday = dateFromKey(key).getUTCDay()
-  return shiftDateKey(key, -weekday)
+  return shiftDateKey(key, -((weekday + 1) % 7))
 }
 
 export function WeeklyScheduleWorkspace() {

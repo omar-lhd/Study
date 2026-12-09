@@ -41,7 +41,7 @@ export function CalendarWorkspace() {
   useEffect(() => { const id = window.setTimeout(() => void refresh(), 0); return () => window.clearTimeout(id) }, [])
 
   const days = useMemo(() => {
-    const firstWeekday = new Date(month.getFullYear(), month.getMonth(), 1).getDay()
+    const firstWeekday = (new Date(month.getFullYear(), month.getMonth(), 1).getDay() + 1) % 7
     return Array.from({ length: 42 }, (_, index) => new Date(month.getFullYear(), month.getMonth(), index - firstWeekday + 1))
   }, [month])
   const itemsByDay = useMemo(() => {
@@ -55,7 +55,7 @@ export function CalendarWorkspace() {
   }, [items])
   const selectedItems = itemsByDay.get(selectedDay) ?? []
   const monthLabel = new Intl.DateTimeFormat(ar ? 'ar-EG' : 'en-US', { month: 'long', year: 'numeric', timeZone: APP_TIME_ZONE }).format(month)
-  const weekdayLabels = Array.from({ length: 7 }, (_, index) => new Intl.DateTimeFormat(ar ? 'ar-EG' : 'en-US', { weekday: 'short', timeZone: APP_TIME_ZONE }).format(new Date(2026, 10, 1 + index)))
+  const weekdayLabels = Array.from({ length: 7 }, (_, index) => new Intl.DateTimeFormat(ar ? 'ar-EG' : 'en-US', { weekday: 'short', timeZone: APP_TIME_ZONE }).format(new Date(2026, 9, 31 + index)))
   const today = dateKey(new Date())
 
   if (state === 'loading') return <LoadingState label={ar ? 'جاري تحميل التقويم' : 'Loading calendar'} />
