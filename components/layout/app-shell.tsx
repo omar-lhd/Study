@@ -11,11 +11,13 @@ import { PlannerReminderWatcher } from '@/features/planner/planner-reminder-watc
 import { XpNavIndicator } from '@/features/profile/xp-nav-indicator'
 import { DevicePresenceWatcher } from '@/features/settings/device-presence-watcher'
 import { AppUsageTracker } from '@/features/profile/progress-analytics'
+import { AppMotion } from './app-motion'
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { t } = usePreferences()
   return (
     <div className="nafas-pattern min-h-dvh flex">
+      <AppMotion />
       <PlannerReminderWatcher />
       <DevicePresenceWatcher />
       <AppUsageTracker />
