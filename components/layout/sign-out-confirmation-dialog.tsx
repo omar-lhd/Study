@@ -5,6 +5,7 @@ import { Check, LogOut } from 'lucide-react'
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { usePreferences } from '@/components/providers/preferences-provider'
 import { signOutCloud } from '@/lib/chats/cloud-client'
+import { markCurrentDeviceSignedOut } from '@/lib/devices/connected-devices'
 import { cn } from '@/lib/utils'
 
 type Props = { open: boolean; onOpenChange: (open: boolean) => void }
@@ -20,13 +21,14 @@ export function SignOutConfirmationDialog({ open, onOpenChange }: Props) {
     onOpenChange(nextOpen)
   }
 
-  const requestSignOut = () => {
+  const requestSignOut = async () => {
     if (!confirmed) {
       setWarning(false)
       window.setTimeout(() => setWarning(true), 20)
       return
     }
     onOpenChange(false)
+    await markCurrentDeviceSignedOut()
     signOutCloud()
   }
 
