@@ -88,7 +88,7 @@ export function PersistedSettingsPanel({ panel }: { panel: Panel }) {
     }
   }
   async function enableDesktopNotifications() {
-    const nativeNotifications = window.Capacitor?.Plugins?.LocalNotifications
+    const nativeNotifications = (window as Window & { Capacitor?: NotificationBridge }).Capacitor?.Plugins?.LocalNotifications
     const result = nativeNotifications?.requestPermissions
       ? (await nativeNotifications.requestPermissions()).display === 'granted' ? 'granted' : 'denied'
       : typeof Notification !== 'undefined' ? await Notification.requestPermission() : 'denied'
