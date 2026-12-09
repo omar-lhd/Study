@@ -11,7 +11,8 @@ import { usePreferences } from '@/components/providers/preferences-provider'
 import { cloudRest, getValidCloudSession } from '@/lib/chats/cloud-client'
 import { listMyStudyCommunities, listCommunityMemberProfiles, listMyStudyBonds, inviteStudyBondPartner, acceptStudyBond, leaveStudyBond, subscribeMyStudyBondsRealtime } from '@/features/study/sessions/use-sessions'
 
-type Profile = { id: string; display_name: string; username: string | null; bio: string | null; profile_metadata?: Record<string, unknown> | null; created_at?: string | null }
+type Profile = { id: string; display_name: string; username: string | null; bio: string | null; created_at?: string | null }
+type PublicDetails = { user_id: string; avatar_data: string | null; banner_data: string | null; social_links: SocialLink[] }
 type SocialLink = { platform: string; url: string }
 type BondRow = { id: string; member_low: string; member_high: string; status: 'pending'|'active'|'paused'|'ended'; level: number; xp_total: number; cycle_hours: 48; next_deadline_at: string|null; created_by: string; ended_at: string|null }
 type BondPeer = { id: string; display_name: string; username: string|null; avatar_url: string|null }
@@ -100,7 +101,7 @@ export function ProfileView() {
       try {
         const session = await getValidCloudSession()
         const rows = await cloudRest<Profile[]>(
-          `profiles?select=id,display_name,username,bio,profile_metadata,created_at&id=eq.${encodeURIComponent(session.user.id)}&limit=1`
+          `profiles?select=id,display_name,username,bio,created_at&id=eq.${encodeURIComponent(session.user.id)}&limit=1`
         )
         if (!active) return
         setEmail(session.user.email ?? '')
@@ -109,10 +110,11 @@ export function ProfileView() {
           setDisplayName(profile.display_name ?? '')
           setUsername(profile.username ?? '')
           setBio(profile.bio ?? '')
-          const metadata = profile.profile_metadata ?? {}
-          setAvatarUrl(typeof metadata.avatar_data === 'string' ? metadata.avatar_data : '')
-          setBannerUrl(typeof metadata.banner_data === 'string' ? metadata.banner_data : '')
-          setSocialLinks(Array.isArray(metadata.social_links) ? metadata.social_links.filter((item): item is SocialLink => !!item && typeof item === 'object' && typeof (item as SocialLink).platform === 'string' && typeof (item as SocialLink).url === 'string') : [])
+          const details = await cloudRest<PublicDetails[]>('profile_public_details?select=user_id,avatar_data,banner_data,social_links&user_id=eq.' + encodeURIComponent(session.user.id) + '&limit=1')
+          const publicDetails = details[0]
+          setAvatarUrl(publicDetails?.avatar_data ?? '')
+          setBannerUrl(publicDetails?.banner_data ?? '')
+          setSocialLinks(Array.isArray(publicDetails?.social_links) ? publicDetails.social_links : [])
           setJoinedAt(profile.created_at ?? '')
         }
       } catch {
@@ -203,8 +205,13 @@ export function ProfileView() {
           display_name: cleanName,
           username: cleanUsername,
           bio: cleanBio || null,
-          profile_metadata: { avatar_data: avatarUrl, banner_data: bannerUrl, social_links: socialLinks },
+
         }),
+      })
+      await cloudRest<PublicDetails[]>('profile_public_details?on_conflict=user_id', {
+        method: 'POST',
+        headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+        body: JSON.stringify({ user_id: session.user.id, avatar_data: avatarUrl || null, banner_data: bannerUrl || null, social_links: socialLinks, updated_at: new Date().toISOString() }),
       })
       setDisplayName(cleanName)
       setUsername(cleanUsername)
