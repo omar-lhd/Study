@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: nafas-android-local-${{ github.ref }}
+  group: nafas-android-local-${{ github.ref }}-${{ github.run_id }}
   cancel-in-progress: true
 
 jobs:
