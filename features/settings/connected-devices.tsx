@@ -24,9 +24,9 @@ function relativeTime(value: string, ar: boolean): string {
   return new Intl.RelativeTimeFormat(ar ? 'ar' : 'en', { numeric: 'auto' }).format(-amount, unit)
 }
 
-function statusOf(device: ConnectedDevice): DeviceStatus {
+function statusOf(device: ConnectedDevice, now: number): DeviceStatus {
   if (device.signed_out_at) return 'signed-out'
-  return Date.now() - new Date(device.last_seen_at).getTime() < 90_000 ? 'online' : 'idle'
+  return now - new Date(device.last_seen_at).getTime() < 90_000 ? 'online' : 'idle'
 }
 
 export function ConnectedDevicesPanel() {
@@ -40,7 +40,7 @@ export function ConnectedDevicesPanel() {
   const [refreshing, setRefreshing] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-  const [clock, setClock] = useState(Date.now())
+  const [clock, setClock] = useState(0)
 
   const refresh = useCallback(async (showSpinner = false) => {
     if (showSpinner) setRefreshing(true)
@@ -52,7 +52,6 @@ export function ConnectedDevicesPanel() {
       await registerOrHeartbeatDevice()
       const query = 'nafas_devices?select=id,device_key,device_type,device_name,user_agent,last_seen_at,signed_out_at,created_at&user_id=eq.' +
         encodeURIComponent(session.user.id) + '&order=last_seen_at.desc'
-      const existing = await cloudRest<ConnectedDevice[]>(query)
       const rows = await cloudRest<ConnectedDevice[]>(query)
       setDevices(rows.sort((a, b) => Number(b.device_key === key) - Number(a.device_key === key) || new Date(b.last_seen_at).getTime() - new Date(a.last_seen_at).getTime()))
     } catch {
@@ -70,6 +69,7 @@ export function ConnectedDevicesPanel() {
     }, 30_000)
     const onVisible = () => { if (document.visibilityState === 'visible') void refresh() }
     document.addEventListener('visibilitychange', onVisible)
+    setClock(Date.now())
     const tick = window.setInterval(() => setClock(Date.now()), 15_000)
     return () => {
       window.clearTimeout(timer)
@@ -99,7 +99,7 @@ export function ConnectedDevicesPanel() {
     } finally { setSaving(false) }
   }
 
-  const onlineCount = useMemo(() => devices.filter(device => statusOf(device) === 'online').length, [devices, clock])
+  const onlineCount = useMemo(() => devices.filter(device => statusOf(device, clock) === 'online').length, [devices, clock])
   const statusLabel = (status: DeviceStatus) => status === 'online'
     ? (ar ? 'متصل الآن' : 'Online now')
     : status === 'idle' ? (ar ? 'غير نشط' : 'Inactive') : (ar ? 'تم تسجيل الخروج' : 'Signed out')
@@ -138,7 +138,7 @@ export function ConnectedDevicesPanel() {
       </div>
       {loading ? <div className="flex items-center gap-2 py-8 text-sm text-muted-foreground"><LoaderCircle className="size-4 animate-spin"/>{ar ? 'جارٍ تحميل الأجهزة…' : 'Loading devices…'}</div> : devices.length === 0 ? <div className="rounded-2xl border border-dashed border-border px-4 py-8 text-center"><Smartphone className="mx-auto size-8 text-muted-foreground"/><p className="mt-3 font-medium">{ar ? 'لم يتم تسجيل أي أجهزة بعد' : 'No devices registered yet'}</p></div> : <div className="space-y-3">
         {devices.map(device => {
-          const status = statusOf(device)
+          const status = statusOf(device, clock)
           const isCurrent = device.device_key === currentKey
           const dot = status === 'online' ? 'bg-emerald-500' : status === 'idle' ? 'bg-amber-500' : 'bg-red-500'
           const stamp = status === 'signed-out' ? device.signed_out_at || device.last_seen_at : device.last_seen_at
