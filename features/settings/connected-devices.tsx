@@ -64,15 +64,16 @@ export function ConnectedDevicesPanel() {
 
   useEffect(() => {
     const timer = window.setTimeout(() => void refresh(), 0)
+    const clockTimer = window.setTimeout(() => setClock(Date.now()), 0)
     const poll = window.setInterval(() => {
       if (document.visibilityState === 'visible') void refresh()
     }, 30_000)
     const onVisible = () => { if (document.visibilityState === 'visible') void refresh() }
     document.addEventListener('visibilitychange', onVisible)
-    setClock(Date.now())
     const tick = window.setInterval(() => setClock(Date.now()), 15_000)
     return () => {
       window.clearTimeout(timer)
+      window.clearTimeout(clockTimer)
       window.clearInterval(poll)
       window.clearInterval(tick)
       document.removeEventListener('visibilitychange', onVisible)
