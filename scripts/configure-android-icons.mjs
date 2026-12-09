@@ -56,7 +56,7 @@ let styles=await readFile(stylesPath,'utf8')
 const styleStart=styles.indexOf('<style name="AppTheme.NoActionBarLaunch"')
 const styleEnd=styles.indexOf('</style>',styleStart)
 if(styleStart<0 || styleEnd<0) throw new Error('Android launch splash theme was not found; refusing to leave the old splash icon active')
-styles=styles.slice(0,styleEnd)+'        <item name="android:windowSplashScreenBackground">#111629</item>\\n        <item name="android:windowSplashScreenAnimatedIcon">@drawable/nafas_splash_icon</item>\\n      '+styles.slice(styleEnd)
+styles=styles.slice(0,styleEnd)+'        <item name="android:windowSplashScreenBackground">#111629</item>\n        <item name="android:windowSplashScreenAnimatedIcon">@drawable/nafas_splash_icon</item>\n      '+styles.slice(styleEnd)
 await writeFile(stylesPath,styles)
 
 console.log('Configured 33 native Android launcher aliases and the approved Nafas splash mark.')
