@@ -138,12 +138,12 @@ jobs:
             'android.permission.ACCESS_COARSE_LOCATION',
             'android.permission.ACCESS_FINE_LOCATION'
           ]
-          const declarations = permissions.map(name => '    <uses-permission android:name="' + name + '" />').join('\\n')
+          const declarations = permissions.map(name => '    <uses-permission android:name="' + name + '" />').join('\n')
           if (!xml.includes('android.permission.POST_NOTIFICATIONS')) {
-            xml = xml.replace(/(<manifest[^>]*>)/, '$1\\n' + declarations + '\\n')
+            xml = xml.replace(/(<manifest[^>]*>)/, '$1\n' + declarations + '\n')
           }
           if (!xml.includes('android.hardware.camera')) {
-            xml = xml.replace(/(<application)/, '    <uses-feature android:name="android.hardware.camera" android:required="false" />\\n    $1')
+            xml = xml.replace(/(<application)/, '    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    $1')
           }
           fs.writeFileSync(path, xml)
           NODE
