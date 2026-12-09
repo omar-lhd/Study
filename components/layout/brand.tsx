@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
 
 /** The approved sixth uploaded artwork, kept intact as the Nafas navigation mark. */
 export function BrandMark({ className }: { className?: string }) {
-  return <span aria-hidden="true" className={cn('flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl', className)}><Image src="/brand/nafas-mark.png" alt="" width={40} height={40} priority className="h-full w-full object-contain" /></span>
+  return <span aria-hidden="true" className={cn('flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl', className)}><Image src="/brand/nafas-mark.webp" alt="" width={40} height={40} priority className="h-full w-full object-contain" /></span>
 }
 
 export function Brand({ showName = true }: { showName?: boolean }) {
