@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { usePreferences } from '@/components/providers/preferences-provider'
 
-type NativePlugin={checkPermissions?:()=>Promise<Record<string,string>>;requestPermissions?:()=>Promise<Record<string,string>>;getPhoto?:(options:Record<string,unknown>)=>Promise<unknown>}
+type NativePlugin={checkPermissions?:()=>Promise<Record<string,string>>;requestPermissions?:()=>Promise<Record<string,string>>;getPhoto?:(options:Record<string,unknown>)=>Promise<unknown>;getCurrentPosition?:(options:Record<string,unknown>)=>Promise<unknown>}
 type NativeBridge={isNativePlatform?:()=>boolean;Plugins?:Record<string,NativePlugin>}
 declare global{interface Window{Capacitor?:NativeBridge}}
 export function NativePermissionsPanel(){
@@ -22,7 +22,7 @@ export function NativePermissionsPanel(){
  ]
  async function request(key:string){
   if(key==='microphone'){const stream=await navigator.mediaDevices.getUserMedia({audio:true});stream.getTracks().forEach(t=>t.stop());return ar?'تم منح إذن الميكروفون':'Microphone permission granted'}
-  if(key==='location'){await new Promise<void>((resolve,reject)=>navigator.geolocation.getCurrentPosition(()=>resolve(),e=>reject(new Error(e.message)),{enableHighAccuracy:false,timeout:12000}));return ar?'تم منح إذن الموقع':'Location permission granted'}
+  if(key==='location'){const plugin=window.Capacitor?.Plugins?.Geolocation;if(plugin?.getCurrentPosition){await plugin.getCurrentPosition({enableHighAccuracy:false,timeout:12000});return ar?'تم منح إذن الموقع':'Location permission granted'}await new Promise<void>((resolve,reject)=>navigator.geolocation.getCurrentPosition(()=>resolve(),e=>reject(new Error(e.message)),{enableHighAccuracy:false,timeout:12000}));return ar?'تم منح إذن الموقع':'Location permission granted'}
   if(key==='notifications'){
    const plugin=window.Capacitor?.Plugins?.LocalNotifications
    if(plugin?.requestPermissions){const status=await plugin.requestPermissions();return JSON.stringify(status)}
