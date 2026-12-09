@@ -213,6 +213,11 @@ export function ProfileView() {
         headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
         body: JSON.stringify({ user_id: session.user.id, avatar_data: avatarUrl || null, banner_data: bannerUrl || null, social_links: socialLinks, updated_at: new Date().toISOString() }),
       })
+      await cloudRest<PublicDetails[]>('profile_public_details?on_conflict=user_id', {
+        method: 'POST',
+        headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+        body: JSON.stringify({ user_id: session.user.id, avatar_data: avatarUrl || null, banner_data: bannerUrl || null, social_links: socialLinks, updated_at: new Date().toISOString() }),
+      })
       setDisplayName(cleanName)
       setUsername(cleanUsername)
       setBio(cleanBio)
