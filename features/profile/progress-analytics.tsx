@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { Activity, ArrowLeftRight, Clock3, Flame, Sparkles } from 'lucide-react'
+import { Activity } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { usePreferences } from '@/components/providers/preferences-provider'
 import { useSessions, listMyXpLedger } from '@/features/study/sessions/use-sessions'
