@@ -100,9 +100,9 @@ jobs:
               "@capacitor/splash-screen": "8.0.2",
               "@capacitor/status-bar": "8.0.4",
               "@capacitor/keyboard": "8.0.6",
-      "@capacitor/camera": "8.2.6",
-      "@capacitor/geolocation": "8.2.6",
-      "@capacitor/local-notifications": "8.3.1",
+              "@capacitor/camera": "8.2.6",
+              "@capacitor/geolocation": "8.2.6",
+              "@capacitor/local-notifications": "8.3.1",
               "@capacitor/assets": "4.0.0",
               "sharp": "0.35.5"
             }
