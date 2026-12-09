@@ -68,6 +68,7 @@ export function ProfileView() {
   const [joinedAt, setJoinedAt] = useState('')
   const [previewOpen, setPreviewOpen] = useState(false)
   const [previewExpanded, setPreviewExpanded] = useState(false)
+  const [previewTouchStartY, setPreviewTouchStartY] = useState(0)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -298,7 +299,7 @@ export function ProfileView() {
       </Card>
       {previewOpen ? <div className="profile-preview-backdrop fixed inset-0 z-[90] flex items-end justify-center bg-slate-950/65 p-0 backdrop-blur-sm" onClick={() => setPreviewOpen(false)}>
         <section role="dialog" aria-modal="true" aria-label={ar ? 'الملف العام' : 'Public profile'} className={"profile-preview-sheet w-full max-w-2xl overflow-hidden rounded-t-[2rem] border border-white/15 bg-card shadow-2xl " + (previewExpanded ? 'profile-preview-expanded' : '')} onClick={event => event.stopPropagation()}>
-          <button type="button" className="flex w-full flex-col items-center gap-2 py-3" onClick={() => setPreviewExpanded(value => !value)} aria-label={ar ? 'توسيع أو تصغير الملف' : 'Expand or collapse profile'}><span className="h-1.5 w-12 rounded-full bg-muted-foreground/45" /><span className="text-[11px] text-muted-foreground">{previewExpanded ? (ar ? 'اضغط للتصغير' : 'Tap to collapse') : (ar ? 'اسحب لأعلى أو اضغط للتوسيع' : 'Swipe up or tap to expand')}</span></button>
+          <button type="button" className="flex w-full flex-col items-center gap-2 py-3" onClick={() => setPreviewExpanded(value => !value)} onTouchStart={event => setPreviewTouchStartY(event.touches[0]?.clientY ?? 0)} onTouchEnd={event => { const end = event.changedTouches[0]?.clientY ?? previewTouchStartY; if (previewTouchStartY - end > 36) setPreviewExpanded(true); else if (end - previewTouchStartY > 36) setPreviewExpanded(false) }} aria-label={ar ? 'توسيع أو تصغير الملف' : 'Expand or collapse profile'}><span className="h-1.5 w-12 rounded-full bg-muted-foreground/45" /><span className="text-[11px] text-muted-foreground">{previewExpanded ? (ar ? 'اضغط للتصغير' : 'Tap to collapse') : (ar ? 'اسحب لأعلى أو اضغط للتوسيع' : 'Swipe up or tap to expand')}</span></button>
           <div className="max-h-[78dvh] overflow-y-auto">
             <div className="h-36 bg-cover bg-center" style={bannerUrl ? {backgroundImage:'linear-gradient(90deg,rgba(10,13,28,.2),rgba(10,13,28,.4)),url(' + bannerUrl + ')'} : undefined} />
             <div className="-mt-12 flex flex-col items-center px-6 pb-8 text-center">
@@ -347,8 +348,3 @@ export function ProfileView() {
         </form>
         {bondError ? <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-danger/30 bg-danger/5 p-3 text-sm text-danger"><span>{bondError}</span><Button type="button" size="sm" variant="outline" disabled={bondBusy} onClick={() => { setBondLoading(true); void refreshBonds().catch(() => setBondError(ar ? 'تعذر تحميل روابط المذاكرة.' : 'Could not refresh Study Bonds.')).finally(() => setBondLoading(false)) }}>{ar ? 'إعادة المحاولة' : 'Retry'}</Button></div> : null}
         {bondSuccess ? <p role="status" className="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-3 text-sm text-emerald-600">{bondSuccess}</p> : null}
-        <p className="text-xs text-muted-foreground">{ar ? 'ملاحظة: نقاط XP والمهام المشتركة لا تزال غير مفعّلة لحين اعتماد قواعد التقدم.' : 'XP rewards and shared missions remain disabled until progression rules are approved.'}</p>
-      </Card>
-    </div>
-  )
-}
