@@ -12,5 +12,5 @@ export function BrandMark({ className }: { className?: string }) {
 
 export function Brand({ showName = true }: { showName?: boolean }) {
   const { locale } = usePreferences()
-  return <Link href="/" className="flex min-w-0 items-center gap-2.5" aria-label="Nafas"><BrandMark />{showName ? <span dir="ltr" className="truncate text-[22px] font-semibold leading-none tracking-[0.01em]" style={{fontFamily:'var(--font-brand)'}}>Nafas</span> : null}</Link>
+  return <Link href="/" dir="ltr" className="flex min-w-0 items-center gap-2.5" aria-label="Nafas"><BrandMark />{showName ? <span dir="ltr" className="truncate text-[22px] font-semibold leading-none tracking-[0.01em]" style={{fontFamily:'var(--font-brand)'}}>Nafas</span> : null}</Link>
 }
