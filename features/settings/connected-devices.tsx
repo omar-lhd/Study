@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/field'
 import { usePreferences } from '@/components/providers/preferences-provider'
 import { cloudRest, getValidCloudSession } from '@/lib/chats/cloud-client'
-import { getDeviceKey, saveDeviceDisplayName, type ConnectedDevice } from '@/lib/devices/connected-devices'
+import { getDeviceKey, registerOrHeartbeatDevice, saveDeviceDisplayName, type ConnectedDevice } from '@/lib/devices/connected-devices'
 
 type DeviceStatus = 'online' | 'idle' | 'signed-out'
 
@@ -49,6 +49,7 @@ export function ConnectedDevicesPanel() {
       const session = await getValidCloudSession()
       const key = getDeviceKey()
       setCurrentKey(key)
+      await registerOrHeartbeatDevice()
       const query = 'nafas_devices?select=id,device_key,device_type,device_name,user_agent,last_seen_at,signed_out_at,created_at&user_id=eq.' +
         encodeURIComponent(session.user.id) + '&order=last_seen_at.desc'
       const existing = await cloudRest<ConnectedDevice[]>(query)
