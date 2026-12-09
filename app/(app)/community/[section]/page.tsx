@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { SectionPage } from '@/components/shared/section-page'
 import { CommunityChallengesView } from '@/features/community/challenges-view'
+import { CommunitySocialView } from '@/features/community/social-hub-view'
 import { COMMUNITY_SECTIONS } from '@/config/sections'
 import { getServerTranslator } from '@/lib/preferences/server'
 
@@ -24,6 +25,7 @@ export default async function CommunitySectionPage({ params }: Props) {
   if (!def) notFound()
 
   if (section === 'challenges') return <CommunityChallengesView />
+  if (section === 'friends' || section === 'stories' || section === 'activity' || section === 'help') return <CommunitySocialView section={section} />
 
   return (
     <SectionPage
