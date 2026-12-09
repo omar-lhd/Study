@@ -1,7 +1,7 @@
 'use client'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import Link from 'next/link'
-import { ArrowLeft, Camera, Heart, ImagePlus, MessageCircle, Plus, RefreshCw, Send, ShieldCheck, Sparkles, Users, Eye, LoaderCircle } from 'lucide-react'
+import { ArrowLeft, Camera, Heart, ImagePlus, MessageCircle, Plus, RefreshCw, Send, ShieldCheck, Sparkles, Users, Eye, LoaderCircle, Link2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input, Label, Textarea } from '@/components/ui/field'

@@ -781,7 +781,29 @@ button:not(:disabled), [role="button"], a { cursor: pointer; }
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
 }
-[data-app-main] { animation-duration: 420ms; }
+[data-app-main] { animation: nafas-page-enter 420ms cubic-bezier(.2,.75,.25,1) both; }
+@keyframes nafas-page-enter {
+  from { opacity: 0; transform: translate3d(0,9px,0); filter: blur(2px); }
+  to { opacity: 1; transform: translate3d(0,0,0); filter: blur(0); }
+}
+.nafas-icon-tile {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-color: rgb(150 137 255 / 34%);
+  background: linear-gradient(145deg,rgb(132 106 255 / 25%),rgb(105 114 222 / 12%) 52%,rgb(55 194 195 / 17%));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 16%),0 7px 18px -14px rgb(105 89 235 / 90%);
+}
+.nafas-icon-tile::after {
+  content: "";
+  position: absolute;
+  inset: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(circle at 24% 16%,rgb(255 255 255 / 18%),transparent 48%);
+  opacity: .85;
+}
+.nafas-icon-tile svg { filter: drop-shadow(0 1px 4px rgb(123 103 247 / 36%)); }
 .profile-banner {
   background-color: #202847;
   background-image:
@@ -798,6 +820,6 @@ button:not(:disabled), [role="button"], a { cursor: pointer; }
 @keyframes profile-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes profile-sheet-in { from { transform: translate3d(0,28px,0); opacity: .75; } to { transform: translate3d(0,0,0); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
-  .nafas-pattern::before, .nafas-pattern::after { animation: none !important; }
+  .nafas-pattern::before, .nafas-pattern::after, [data-app-main] { animation: none !important; }
   .profile-preview-backdrop, .profile-preview-sheet { animation: none !important; }
 }

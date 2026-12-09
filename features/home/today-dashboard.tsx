@@ -142,7 +142,7 @@ function itemTypeLabel(type: PlannerItem['item_type'], ar: boolean) {
 function IconTile({ icon: Icon, size = 'md' }: { icon: LucideIcon; size?: 'sm' | 'md' }) {
   return (
     <span className={cn(
-      'relative grid shrink-0 place-items-center rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/15 via-primary/5 to-brand-secondary/10 text-primary shadow-sm',
+      'nafas-icon-tile relative grid shrink-0 place-items-center rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/15 via-primary/5 to-brand-secondary/10 text-primary shadow-sm',
       size === 'sm' ? 'size-9 rounded-xl' : 'size-10',
     )}>
       <Icon className={size === 'sm' ? 'size-4' : 'size-[1.15rem]'} strokeWidth={1.9} aria-hidden="true" />
