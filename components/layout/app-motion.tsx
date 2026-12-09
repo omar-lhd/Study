@@ -25,10 +25,22 @@ const motionStyles = `
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
+.profile-preview-sheet a[aria-label],
+button[aria-label="Choose platform icon"] {
+  border-radius: 0 !important;
+  clip-path: polygon(13% 0,87% 0,100% 13%,100% 87%,87% 100%,13% 100%,0 87%,0 13%);
+}
 a[aria-current="page"] > span {
   transform: scale(1.14);
   transition: transform 150ms cubic-bezier(.2,.75,.25,1);
 }
+[role="group"] button[aria-label="instagram"], .profile-preview-sheet a[aria-label="instagram"] { color: #E4405F !important; }
+[role="group"] button[aria-label="tiktok"], .profile-preview-sheet a[aria-label="tiktok"] { color: #F4F4F4 !important; }
+[role="group"] button[aria-label="facebook"], .profile-preview-sheet a[aria-label="facebook"] { color: #1877F2 !important; }
+[role="group"] button[aria-label="whatsapp"], .profile-preview-sheet a[aria-label="whatsapp"] { color: #25D366 !important; }
+[role="group"] button[aria-label="telegram"], .profile-preview-sheet a[aria-label="telegram"] { color: #26A5E4 !important; }
+[role="group"] button[aria-label="snapchat"], .profile-preview-sheet a[aria-label="snapchat"] { color: #FFFC00 !important; }
+[role="group"] button[aria-label="x"], .profile-preview-sheet a[aria-label="x"] { color: #F4F4F4 !important; }
 @media (max-width: 767px) {
   .nafas-glass-floating, .nafas-bottom-nav, .nafas-topbar,
   .nafas-glass, .profile-preview-backdrop, .profile-preview-sheet {
