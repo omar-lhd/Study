@@ -1,6 +1,8 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { Bell, BellOff, Check, Play } from 'lucide-react'
+type NotificationPlugin = { checkPermissions?: () => Promise<{ display?: string }>; requestPermissions?: () => Promise<{ display?: string }> }
+declare global { interface Window { Capacitor?: { Plugins?: { LocalNotifications?: NotificationPlugin } } } }
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input, Label, Select } from '@/components/ui/field'
@@ -21,7 +23,9 @@ export function PersistedSettingsPanel({ panel }: { panel: Panel }) {
     const timer = window.setTimeout(() => {
       const local = readLocalAppSettings()
       setSettings(local)
-      if (typeof Notification !== 'undefined') setPermission(Notification.permission)
+      const nativeNotifications = window.Capacitor?.Plugins?.LocalNotifications
+      if (nativeNotifications?.checkPermissions) void nativeNotifications.checkPermissions().then(status => { if (active) setPermission(status.display === 'granted' ? 'granted' : status.display === 'denied' ? 'denied' : 'default') })
+      else if (typeof Notification !== 'undefined') setPermission(Notification.permission)
       void (async () => {
         try {
           const session = await getValidCloudSession()
@@ -84,8 +88,10 @@ export function PersistedSettingsPanel({ panel }: { panel: Panel }) {
     }
   }
   async function enableDesktopNotifications() {
-    if (typeof Notification === 'undefined') return
-    const result = await Notification.requestPermission()
+    const nativeNotifications = window.Capacitor?.Plugins?.LocalNotifications
+    const result = nativeNotifications?.requestPermissions
+      ? (await nativeNotifications.requestPermissions()).display === 'granted' ? 'granted' : 'denied'
+      : typeof Notification !== 'undefined' ? await Notification.requestPermission() : 'denied'
     setPermission(result)
     update('device', { ...settings.device, desktopNotifications: result === 'granted' })
   }
@@ -105,7 +111,7 @@ export function PersistedSettingsPanel({ panel }: { panel: Panel }) {
     {panel === 'devices' ? <>
       <div><h2 className="font-semibold">{ar ? 'هذا الجهاز والتطبيق' : 'This device and app'}</h2><p className="mt-1 text-sm text-muted-foreground">{ar ? 'إعدادات الجهاز محلية ولا تمنح أجهزة أخرى صلاحية الوصول إلى حسابك.' : 'Device controls are stored locally and do not grant another device access to your account.'}</p></div>
       <div className="grid gap-2"><Label htmlFor="device-label">{ar ? 'اسم الجهاز' : 'Device name'}</Label><Input id="device-label" maxLength={40} value={settings.device.label} placeholder={ar ? 'مثال: هاتفي' : 'e.g. My phone'} onChange={e => update('device', { ...settings.device, label: e.target.value })}/></div>
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-3"><div className="flex items-center gap-2 text-sm">{permission === 'granted' ? <Bell className="size-4 text-primary"/> : <BellOff className="size-4 text-muted-foreground"/>}<span>{permission === 'granted' ? (ar ? 'إذن إشعارات التطبيق مفعّل' : 'App notification permission granted') : permission === 'denied' ? (ar ? 'الإذن محظور من المتصفح' : 'Blocked by browser') : (ar ? 'إشعارات التطبيق غير مفعّلة' : 'App notifications not enabled')}</span></div><Button size="sm" variant="outline" onClick={() => void enableDesktopNotifications()} disabled={permission === 'denied'}>{ar ? 'تفعيل' : 'Enable'}</Button></div>
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-3"><div className="flex items-center gap-2 text-sm">{permission === 'granted' ? <Bell className="size-4 text-primary"/> : <BellOff className="size-4 text-muted-foreground"/>}<span>{permission === 'granted' ? (ar ? 'إذن إشعارات التطبيق مفعّل' : 'App notification permission granted') : permission === 'denied' ? (ar ? 'الإذن محظور من إعدادات التطبيق' : 'Blocked in app settings') : (ar ? 'إشعارات التطبيق غير مفعّلة' : 'App notifications not enabled')}</span></div><Button size="sm" variant="outline" onClick={() => void enableDesktopNotifications()} disabled={permission === 'denied'}>{ar ? 'تفعيل' : 'Enable'}</Button></div>
       <label className="flex items-center justify-between gap-3 rounded-xl border border-border p-3"><span className="text-sm font-medium">{ar ? 'عرض الإشعارات على هذا الجهاز' : 'Show notifications on this device'}</span><input type="checkbox" checked={settings.device.desktopNotifications} onChange={e => update('device', { ...settings.device, desktopNotifications: e.target.checked && permission === 'granted' })} className="size-5 accent-primary"/></label>
     </> : null}
     {panel === 'focus' ? <>
