@@ -127,7 +127,7 @@ export function ConnectedDevicesPanel() {
               </div>
             </div>
           </details>
-          <Button type="button" variant="ghost" size="icon" aria-label={ar ? 'تحديث الأجهزة' : 'Refresh devices'} title={ar ? 'تحديث' : 'Refresh'} onClick={() => void refresh(true)} disabled={refreshing || loading}>
+          <Button type="button" variant="ghost" size="sm" aria-label={ar ? 'تحديث الأجهزة' : 'Refresh devices'} title={ar ? 'تحديث' : 'Refresh'} onClick={() => void refresh(true)} disabled={refreshing || loading}>
             {refreshing ? <LoaderCircle className="size-4 animate-spin"/> : <RefreshCw className="size-4"/>}
           </Button>
         </div>
@@ -147,11 +147,11 @@ export function ConnectedDevicesPanel() {
             <div className="min-w-0 flex-1">
               {editKey === device.id ? <div className="flex items-center gap-2">
                 <Input autoFocus maxLength={40} value={editName} onChange={event => setEditName(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') void saveName(device); if (event.key === 'Escape') setEditKey(null) }} aria-label={ar ? 'اسم الجهاز' : 'Device name'} className="h-9 min-w-0"/>
-                <Button type="button" size="icon" className="size-9 shrink-0" onClick={() => void saveName(device)} disabled={saving || !editName.trim()} aria-label={ar ? 'حفظ الاسم' : 'Save name'}><Check className="size-4"/></Button>
-                <Button type="button" size="icon" variant="ghost" className="size-9 shrink-0" onClick={() => setEditKey(null)} aria-label={ar ? 'إلغاء' : 'Cancel'}><X className="size-4"/></Button>
+                <Button type="button" size="sm" className="size-9 shrink-0" onClick={() => void saveName(device)} disabled={saving || !editName.trim()} aria-label={ar ? 'حفظ الاسم' : 'Save name'}><Check className="size-4"/></Button>
+                <Button type="button" size="sm" variant="ghost" className="size-9 shrink-0" onClick={() => setEditKey(null)} aria-label={ar ? 'إلغاء' : 'Cancel'}><X className="size-4"/></Button>
               </div> : <div className="flex min-w-0 items-center gap-2">
                 <p className="truncate text-sm font-semibold">{device.device_name}</p>
-                <Button type="button" variant="ghost" size="icon" className="size-7 shrink-0 text-muted-foreground" aria-label={ar ? 'تعديل اسم الجهاز' : 'Edit device name'} title={ar ? 'تعديل الاسم' : 'Edit name'} onClick={() => { setEditKey(device.id); setEditName(device.device_name) }}><Pencil className="size-3.5"/></Button>
+                <Button type="button" variant="ghost" size="sm" className="size-7 shrink-0 text-muted-foreground" aria-label={ar ? 'تعديل اسم الجهاز' : 'Edit device name'} title={ar ? 'تعديل الاسم' : 'Edit name'} onClick={() => { setEditKey(device.id); setEditName(device.device_name) }}><Pencil className="size-3.5"/></Button>
               </div>}
               <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                 <span className="inline-flex items-center gap-1.5"><i className={'size-2 rounded-full ' + dot}/>{statusLabel(status)}</span>
