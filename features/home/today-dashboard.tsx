@@ -193,7 +193,7 @@ function WeeklyStudyChart({ sessions, now, ar }: { sessions: import('@/lib/sessi
   const total = days.reduce((sum, day) => sum + day.seconds, 0)
   const format = (seconds: number) => formatMinutes(seconds * 1000, ar)
   return (
-    <Link href="/profile#progress-analytics" className="group block">
+    <Link href="/xp#progress-analytics" className="group block">
       <Card variant="panel" className="space-y-4 overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-panel">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div><div className="flex items-center gap-2"><IconTile icon={Activity} size="sm"/><h2 className="font-semibold">{ar ? 'نشاط المذاكرة الأسبوعي' : 'Weekly study activity'}</h2></div><p className="mt-1 text-xs text-muted-foreground">{ar ? 'مدة جلساتك يومًا بيوم' : 'Your study-session time, day by day'}</p></div>
