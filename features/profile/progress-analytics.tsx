@@ -100,9 +100,9 @@ export function ProgressAnalytics() {
     return result
   }, [now, sessions.sessions, metric, usage, xp, ar])
 
-  useEffect(() => { if (!selected || !days.some(day=>day.key===selected)) setSelected(days[days.length-1]?.key || '') }, [days, selected])
+  const activeKey = selected || days[days.length-1]?.key || ''
   const max = Math.max(1, ...days.map(day=>day.value))
-  const chosen = days.find(day=>day.key===selected) || days[days.length-1]
+  const chosen = days.find(day=>day.key===activeKey) || days[days.length-1]
   const total = days.reduce((sum,day)=>sum+day.value,0)
   const average = total/7
   const todayValue = days[days.length-1]?.value || 0
@@ -125,11 +125,11 @@ export function ProgressAnalytics() {
         <div className="rounded-xl border border-border/70 bg-background/45 px-3 py-2 text-end"><p className="text-xs text-muted-foreground">{change===null?(ar?'بداية التتبع':'Tracking started'):change>=0?(ar?'زيادة عن أمس':'Up from yesterday'):(ar?'أقل من أمس':'Down from yesterday')}</p><p className={`mt-0.5 text-lg font-bold tabular-nums ${change===null?'text-muted-foreground':change>=0?'text-emerald-400':'text-amber-400'}`}>{change===null?'—':`${change>0?'+':''}${change}%`}</p></div>
       </div>
       <div className="mt-5 grid grid-cols-7 items-end gap-2" role="group" aria-label={title}>
-        {days.map(day=><button key={day.key} type="button" onClick={()=>setSelected(day.key)} aria-pressed={selected===day.key} aria-label={`${day.label}: ${valueLabel(day.value)}`} className="group flex min-w-0 flex-col items-center gap-2">
+        {days.map(day=><button key={day.key} type="button" onClick={()=>setSelected(day.key)} aria-pressed={activeKey===day.key} aria-label={`${day.label}: ${valueLabel(day.value)}`} className="group flex min-w-0 flex-col items-center gap-2">
           <span className="flex h-32 w-full items-end justify-center rounded-xl bg-background/35 p-1.5">
-            <span className={`w-full rounded-lg bg-gradient-to-t from-indigo-500/50 via-violet-400 to-cyan-300 shadow-[0_0_18px_rgba(139,92,246,.16)] transition-all duration-500 group-hover:brightness-110 ${selected===day.key?'ring-2 ring-primary ring-offset-2 ring-offset-card':''}`} style={{height:`${Math.max(day.value>0?7:2,day.value/max*100)}%`}}/>
+            <span className={`w-full rounded-lg bg-gradient-to-t from-indigo-500/50 via-violet-400 to-cyan-300 shadow-[0_0_18px_rgba(139,92,246,.16)] transition-all duration-500 group-hover:brightness-110 ${activeKey===day.key?'ring-2 ring-primary ring-offset-2 ring-offset-card':''}`} style={{height:`${Math.max(day.value>0?7:2,day.value/max*100)}%`}}/>
           </span>
-          <span className={`text-[10px] ${selected===day.key?'font-bold text-primary':'text-muted-foreground'}`}>{day.label}</span>
+          <span className={`text-[10px] ${activeKey===day.key?'font-bold text-primary':'text-muted-foreground'}`}>{day.label}</span>
         </button>)}
       </div>
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3 text-xs"><span className="text-muted-foreground">{ar?'متوسط اليوم':'Daily average'}</span><span className="font-semibold tabular-nums">{valueLabel(Math.round(average))}</span></div>
