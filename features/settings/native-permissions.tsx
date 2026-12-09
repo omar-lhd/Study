@@ -7,11 +7,11 @@ import { usePreferences } from '@/components/providers/preferences-provider'
 
 type NativePlugin={checkPermissions?:()=>Promise<Record<string,string>>;requestPermissions?:()=>Promise<Record<string,string>>;getPhoto?:(options:Record<string,unknown>)=>Promise<unknown>;getCurrentPosition?:(options:Record<string,unknown>)=>Promise<unknown>}
 type NativeBridge={isNativePlatform?:()=>boolean;Plugins?:Record<string,NativePlugin>}
-declare global{interface Window{Capacitor?:NativeBridge}}
+
 export function NativePermissionsPanel(){
  const {locale}=usePreferences();const ar=locale==='ar'
  const [busy,setBusy]=useState('');const [result,setResult]=useState<Record<string,string>>({});const [native,setNative]=useState(false)
- useEffect(()=>{const timer=window.setTimeout(()=>setNative(Boolean(window.Capacitor?.isNativePlatform?.())),0);return()=>window.clearTimeout(timer)},[])
+ useEffect(()=>{const timer=window.setTimeout(()=>setNative(Boolean((window as Window & { Capacitor?: NativeBridge }).Capacitor?.isNativePlatform?.())),0);return()=>window.clearTimeout(timer)},[])
  async function run(key:string,action:()=>Promise<string>){setBusy(key);try{const value=await action();setResult(s=>({...s,[key]:value}))}catch(e){setResult(s=>({...s,[key]:e instanceof Error?e.message:(ar?'تعذر طلب الإذن':'Permission request failed')}))}finally{setBusy('')}}
  const labels=[
   {key:'notifications',title:ar?'الإشعارات':'Notifications',description:ar?'السماح للتطبيق بإرسال تنبيهات ومواعيد المذاكرة.':'Allow Nafas to deliver study reminders and alerts.',icon:Bell},
