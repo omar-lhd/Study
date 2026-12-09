@@ -73,8 +73,9 @@ jobs:
         run: |
           test -s out/index.html
           test -s out/manifest.webmanifest
-          test -s out/app-icons/01.svg
-          test -s out/app-icons/33.svg
+          test -s out/app-icons/49684.png
+          test -s out/app-icons/49968.png
+          test -s out/brand/nafas-mark.png
           if grep -R --include='*.html' --include='*.js' -E 'vercel\.app|server\.url' out; then
             echo "::error::The Android web bundle contains a hosted runtime reference."
             exit 1
