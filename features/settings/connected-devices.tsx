@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/field'
 import { usePreferences } from '@/components/providers/preferences-provider'
 import { cloudRest, getValidCloudSession } from '@/lib/chats/cloud-client'
-import { detectDevice, getDeviceKey, registerOrHeartbeatDevice, type ConnectedDevice } from '@/lib/devices/connected-devices'
+import { getDeviceKey, saveDeviceDisplayName, type ConnectedDevice } from '@/lib/devices/connected-devices'
 
 type DeviceStatus = 'online' | 'idle' | 'signed-out'
 
@@ -34,7 +34,6 @@ export function ConnectedDevicesPanel() {
   const ar = locale === 'ar'
   const [devices, setDevices] = useState<ConnectedDevice[]>([])
   const [currentKey, setCurrentKey] = useState('')
-  const [currentName, setCurrentName] = useState('')
   const [editKey, setEditKey] = useState<string | null>(null)
   const [editName, setEditName] = useState('')
   const [loading, setLoading] = useState(true)
@@ -53,11 +52,6 @@ export function ConnectedDevicesPanel() {
       const query = 'nafas_devices?select=id,device_key,device_type,device_name,user_agent,last_seen_at,signed_out_at,created_at&user_id=eq.' +
         encodeURIComponent(session.user.id) + '&order=last_seen_at.desc'
       const existing = await cloudRest<ConnectedDevice[]>(query)
-      const current = existing.find(device => device.device_key === key)
-      const detected = detectDevice()
-      const name = current?.device_name || detected.name
-      setCurrentName(name)
-      await registerOrHeartbeatDevice(name)
       const rows = await cloudRest<ConnectedDevice[]>(query)
       setDevices(rows.sort((a, b) => Number(b.device_key === key) - Number(a.device_key === key) || new Date(b.last_seen_at).getTime() - new Date(a.last_seen_at).getTime()))
     } catch {
@@ -97,7 +91,7 @@ export function ConnectedDevicesPanel() {
         body: JSON.stringify({ device_name: value, updated_at: new Date().toISOString() }),
       })
       setDevices(current => current.map(item => item.id === device.id ? { ...item, device_name: value } : item))
-      if (device.device_key === currentKey) setCurrentName(value)
+      if (device.device_key === currentKey) saveDeviceDisplayName(value)
       setEditKey(null)
     } catch {
       setError(ar ? 'لم نتمكن من حفظ اسم الجهاز. حاول مرة أخرى.' : 'Could not save this device name. Please try again.')
