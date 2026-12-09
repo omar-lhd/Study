@@ -97,7 +97,6 @@
   * {
     border-color: var(--border);
   }
-
   html {
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
@@ -722,7 +721,6 @@ button:not(:disabled), [role="button"], a { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   .goal-liquid-progress,.goal-liquid-progress::after { animation:none !important; }
 }
-
 
 /* Nafas motion refinement: slow, low-contrast liquid ribbons and softer depth. */
 .nafas-pattern { overflow: clip; background-color: var(--background); }
