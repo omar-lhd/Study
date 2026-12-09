@@ -10,6 +10,7 @@ import { MobileAccountMenu } from './mobile-account-menu'
 import { PlannerReminderWatcher } from '@/features/planner/planner-reminder-watcher'
 import { XpNavIndicator } from '@/features/profile/xp-nav-indicator'
 import { DevicePresenceWatcher } from '@/features/settings/device-presence-watcher'
+import { AppUsageTracker } from '@/features/profile/progress-analytics'
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { t } = usePreferences()
@@ -17,6 +18,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="nafas-pattern min-h-dvh flex">
       <PlannerReminderWatcher />
       <DevicePresenceWatcher />
+      <AppUsageTracker />
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-[60] focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground">{t('app.skipToContent')}</a>
       <aside className="nafas-glass-floating sticky top-0 hidden h-dvh w-[4.75rem] shrink-0 flex-col gap-6 border-e px-3 py-5 md:flex lg:w-64 lg:px-4">
         <div className="hidden lg:block"><Brand /></div><div className="flex justify-center lg:hidden"><BrandMark /></div>
