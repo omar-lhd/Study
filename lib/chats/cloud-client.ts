@@ -636,3 +636,33 @@ export async function invokeAdminFunction<T>(payload: Record<string, unknown>): 
   }
   return data as T
 }
+
+export async function cloudStorageUploadToBucket(bucket: string, storagePath: string, file: Blob): Promise<void> {
+  const { url, key } = config()
+  const session = await getValidSession()
+  const encodedPath = storagePath.split('/').map(encodeURIComponent).join('/')
+  const response = await fetch(`${url}/storage/v1/object/${encodeURIComponent(bucket)}/${encodedPath}`, {
+    method: 'POST',
+    headers: { apikey: key, Authorization: `Bearer ${session.access_token}`, 'Content-Type': storageContentType(file), 'x-upsert': 'false' },
+    body: file,
+  })
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}))
+    throw new Error(typeof data.message === 'string' ? data.message : `Upload failed (${response.status})`)
+  }
+}
+
+export async function cloudStorageSignedUrlsFromBucket(bucket: string, storagePaths: string[], expiresIn = 3600): Promise<Record<string, string>> {
+  const paths = [...new Set(storagePaths.filter(Boolean))]
+  if (!paths.length) return {}
+  const { url, key } = config()
+  const session = await getValidSession()
+  const response = await fetch(`${url}/storage/v1/object/sign/${encodeURIComponent(bucket)}`, {
+    method: 'POST',
+    headers: { apikey: key, Authorization: `Bearer ${session.access_token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ expiresIn, paths }),
+  })
+  if (!response.ok) throw new Error('Could not prepare private image links')
+  const rows = await response.json() as Array<{ path: string; signedURL?: string; signedUrl?: string }>
+  return Object.fromEntries(rows.map(row => [row.path, resolveStorageSignedUrl(row.signedURL ?? row.signedUrl ?? '', url)]))
+}
