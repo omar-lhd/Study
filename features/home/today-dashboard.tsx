@@ -90,6 +90,8 @@ export function TodayDashboard() {
       <Metric icon={Clock3} label={ar ? 'وقت المذاكرة هذا الأسبوع' : 'Study time this week'} value={formatMinutes(weeklyStudyMs, ar)} href="/study" />
     </section>
 
+    <WeeklyStudyChart sessions={weeklySessions} now={now} ar={ar} />
+
     <section className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(16rem,0.8fr)]">
       <Card className="space-y-4">
         <div className="flex items-center justify-between gap-3">
@@ -169,5 +171,46 @@ function MiniMetric({ icon: Icon, label, value }: { icon: LucideIcon; label: str
       <IconTile icon={Icon} size="sm" />
       <div><p className="text-xl font-semibold tabular-nums">{value}</p><p className="text-xs text-muted-foreground">{label}</p></div>
     </Card>
+  )
+}
+
+
+function WeeklyStudyChart({ sessions, now, ar }: { sessions: import('@/lib/sessions/types').StudySession[]; now: number; ar: boolean }) {
+  const days = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(now)
+    date.setHours(12, 0, 0, 0)
+    date.setDate(date.getDate() - date.getDay() + index)
+    const key = dayKey(date)
+    const rows = sessions.filter(session => session.startedAt && dayKey(new Date(session.startedAt)) === key)
+    const seconds = rows.reduce((sum, session) => sum + elapsedMs(session, now) / 1000, 0)
+    return { key, label: new Intl.DateTimeFormat(ar ? 'ar-EG' : 'en-US', { weekday: 'short', timeZone: APP_TIME_ZONE }).format(date), seconds }
+  })
+  const max = Math.max(1, ...days.map(day => day.seconds))
+  const todayIndex = new Date(now).getDay()
+  const today = days[todayIndex]?.seconds ?? 0
+  const yesterday = days[(todayIndex + 6) % 7]?.seconds ?? 0
+  const delta = yesterday > 0 ? Math.round((today - yesterday) / yesterday * 100) : null
+  const total = days.reduce((sum, day) => sum + day.seconds, 0)
+  const format = (seconds: number) => formatMinutes(seconds * 1000, ar)
+  return (
+    <Link href="/profile#progress-analytics" className="group block">
+      <Card variant="panel" className="space-y-4 overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-panel">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div><div className="flex items-center gap-2"><IconTile icon={Activity} size="sm"/><h2 className="font-semibold">{ar ? 'نشاط المذاكرة الأسبوعي' : 'Weekly study activity'}</h2></div><p className="mt-1 text-xs text-muted-foreground">{ar ? 'مدة جلساتك يومًا بيوم' : 'Your study-session time, day by day'}</p></div>
+          <div className="text-end"><p className="text-xs text-muted-foreground">{ar ? 'هذا الأسبوع' : 'This week'}</p><p className="text-lg font-bold tabular-nums">{format(total)}</p></div>
+        </div>
+        <div className="grid grid-cols-7 items-end gap-2">
+          {days.map((day, index) => <div key={day.key} className="flex min-w-0 flex-col items-center gap-2">
+            <span className="flex h-24 w-full items-end rounded-xl bg-background/40 p-1.5"><span className="w-full rounded-lg bg-gradient-to-t from-indigo-500/50 via-violet-400 to-cyan-300 shadow-[0_0_18px_rgba(139,92,246,.18)] transition-all duration-500 group-hover:brightness-110" style={{ height: `${Math.max(day.seconds > 0 ? 7 : 2, day.seconds / max * 100)}%` }} /></span>
+            <span className={`text-[10px] ${index === todayIndex ? 'font-bold text-primary' : 'text-muted-foreground'}`}>{day.label}</span>
+          </div>)}
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3 text-xs">
+          <span className="text-muted-foreground">{ar ? 'اليوم مقارنة بالأمس' : 'Today vs yesterday'}</span>
+          <span className={`font-semibold tabular-nums ${delta === null ? 'text-muted-foreground' : delta >= 0 ? 'text-emerald-400' : 'text-amber-400'}`}>{delta === null ? (ar ? 'لا توجد بيانات سابقة' : 'No previous data') : `${delta > 0 ? '+' : ''}${delta}%`}</span>
+          <span className="ms-auto inline-flex items-center gap-1 text-primary">{ar ? 'عرض التقدم' : 'View progress'} <ArrowUpRight className="size-3.5"/></span>
+        </div>
+      </Card>
+    </Link>
   )
 }
