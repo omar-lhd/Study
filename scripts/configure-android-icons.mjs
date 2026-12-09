@@ -47,4 +47,18 @@ if(!java.includes('NafasIconBridge')){
  const updated=java.replace(/}\s*$/,'  @Override public void onCreate(android.os.Bundle savedInstanceState) { super.onCreate(savedInstanceState); getBridge().getWebView().addJavascriptInterface(new NafasIconBridge(this), "NafasAndroid"); }\n}\n'+bridge)
  await writeFile(javaPath,updated)
 }
-console.log('Configured 33 native Android launcher aliases.')
+
+const splashDrawableDir=join(root,'android/app/src/main/res/drawable')
+await mkdir(splashDrawableDir,{recursive:true})
+await sharp(join(root,'public/brand/nafas-mark.webp')).resize(288,288,{fit:'contain'}).png().toFile(join(splashDrawableDir,'nafas_splash_icon.png'))
+const stylesPath=join(root,'android/app/src/main/res/values/styles.xml')
+let styles=await readFile(stylesPath,'utf8')
+const launchStyle=/<style name="AppTheme\.NoActionBarLaunch"([^>]*)>([\\s\\S]*?)<\\/style>/
+if(launchStyle.test(styles)){
+  styles=styles.replace(launchStyle,(_match,attrs,body)=>'<style name="AppTheme.NoActionBarLaunch"'+attrs+'>'+body.replace(/\\s*<item name="android:windowSplashScreenBackground">[\\s\\S]*?<\\/item>/g,'').replace(/\\s*<item name="android:windowSplashScreenAnimatedIcon">[\\s\\S]*?<\\/item>/g,'')+'\\n        <item name="android:windowSplashScreenBackground">#111629</item>\\n        <item name="android:windowSplashScreenAnimatedIcon">@drawable/nafas_splash_icon</item>\\n      </style>')
+  await writeFile(stylesPath,styles)
+} else {
+  throw new Error('Android launch splash theme was not found; refusing to leave the old splash icon active')
+}
+
+console.log('Configured 33 native Android launcher aliases and the approved Nafas splash mark.')
