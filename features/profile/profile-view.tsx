@@ -19,7 +19,8 @@ type SocialLink = { platform: string; url: string }
 type BondRow = { id: string; member_low: string; member_high: string; status: 'pending'|'active'|'paused'|'ended'; level: number; xp_total: number; cycle_hours: 48; next_deadline_at: string|null; created_by: string; ended_at: string|null }
 type BondPeer = { id: string; display_name: string; username: string|null; avatar_url: string|null }
 
-function detectSocialPlatform(value: string) {  try {
+function detectSocialPlatform(value: string) {
+  try {
     const host = new URL(value.startsWith('http') ? value : 'https://' + value).hostname.toLowerCase().replace(/^www\./,'')
     if (host.includes('instagram.com')) return 'instagram'
     if (host.includes('tiktok.com')) return 'tiktok'
@@ -35,7 +36,8 @@ function SocialIcon({ platform }: { platform: string }) { return <SocialBrandIco
 async function readProfileImage(event: ChangeEvent<HTMLInputElement>, setter: (value: string) => void) {
   const file = event.target.files?.[0]
   if (!file) return
-  event.target.value = ''  if (!file.type.startsWith('image/') || file.size > 8_000_000) return
+  event.target.value = ''
+  if (!file.type.startsWith('image/') || file.size > 8_000_000) return
   try {
     const bitmap = await createImageBitmap(file)
     const scale = Math.min(1, 1400 / Math.max(bitmap.width, bitmap.height))
@@ -54,7 +56,8 @@ export function ProfileView() {
   const { locale } = usePreferences()
   const ar = locale === 'ar'
   const [email, setEmail] = useState('')
-  const [displayName, setDisplayName] = useState('')  const [username, setUsername] = useState('')
+  const [displayName, setDisplayName] = useState('')
+  const [username, setUsername] = useState('')
   const [bio, setBio] = useState('')
   const [avatarUrl, setAvatarUrl] = useState('')
   const [bannerUrl, setBannerUrl] = useState('')
@@ -74,7 +77,8 @@ export function ProfileView() {
   const [bondRows, setBondRows] = useState<BondRow[]>([])
   const [bondPeers, setBondPeers] = useState<BondPeer[]>([])
   const [selectedPartnerId, setSelectedPartnerId] = useState('')
-  const [bondLoading, setBondLoading] = useState(true)  const [bondBusy, setBondBusy] = useState(false)
+  const [bondLoading, setBondLoading] = useState(true)
+  const [bondBusy, setBondBusy] = useState(false)
   const [bondError, setBondError] = useState('')
   const [bondSuccess, setBondSuccess] = useState('')
 
@@ -93,7 +97,8 @@ export function ProfileView() {
   }, [])
 
   useEffect(() => {
-    let active = true    const load = async () => {
+    let active = true
+    const load = async () => {
       try {
         const session = await getValidCloudSession()
         const rows = await cloudRest<Profile[]>(
@@ -112,7 +117,8 @@ export function ProfileView() {
           setBannerUrl(publicDetails?.banner_data ?? '')
           setSocialLinks(Array.isArray(publicDetails?.social_links) ? publicDetails.social_links : [])
           setJoinedAt(profile.created_at ?? '')
-        }      } catch {
+        }
+      } catch {
         if (active) setError(ar ? 'تعذر تحميل بيانات الملف الشخصي. تحقق من اتصالك ثم حاول مجددًا.' : 'Could not load your profile. Check your connection and try again.')
       } finally {
         if (active) setLoading(false)
@@ -131,7 +137,8 @@ export function ProfileView() {
     }
     refresh()
     const stopRealtime = subscribeMyStudyBondsRealtime(refresh)
-    const interval = window.setInterval(refresh, 30_000)    return () => { active = false; stopRealtime(); window.clearInterval(interval) }
+    const interval = window.setInterval(refresh, 30_000)
+    return () => { active = false; stopRealtime(); window.clearInterval(interval) }
   }, [ar, refreshBonds])
 
   async function runBondAction(action: 'invite'|'accept'|'leave', bondId?: string) {
@@ -150,7 +157,8 @@ export function ProfileView() {
         await leaveStudyBond(bondId)
         setBondSuccess(ar ? 'تم إنهاء رابط المذاكرة.' : 'Study Bond ended.')
       }
-      await refreshBonds()    } catch (cause) {
+      await refreshBonds()
+    } catch (cause) {
       const code = cause instanceof Error ? cause.message : ''
       setBondError(code === 'BOND_ALREADY_ENDED'
         ? (ar ? 'انتهى رابط سابق مع هذا العضو ولا يمكن إعادة فتحه.' : 'A previous bond with this member has ended and cannot be reopened.')
@@ -169,7 +177,8 @@ export function ProfileView() {
     try {
       const normalized = new URL(url.startsWith('http') ? url : 'https://' + url).toString()
       setSocialLinks(items => [...items, { platform: detected, url: normalized }])
-      setSocialUrl('')    } catch {}
+      setSocialUrl('')
+    } catch {}
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -188,7 +197,8 @@ export function ProfileView() {
     setError('')
     setSuccess('')
     try {
-      const session = await getValidCloudSession()      await cloudRest<Profile[]>('profiles?on_conflict=id', {
+      const session = await getValidCloudSession()
+      await cloudRest<Profile[]>('profiles?on_conflict=id', {
         method: 'POST',
         headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
         body: JSON.stringify({
@@ -207,7 +217,8 @@ export function ProfileView() {
       setDisplayName(cleanName)
       setUsername(cleanUsername)
       setBio(cleanBio)
-      setSuccess(ar ? 'تم حفظ تعديلات الملف الشخصي.' : 'Your profile changes have been saved.')    } catch (cause) {
+      setSuccess(ar ? 'تم حفظ تعديلات الملف الشخصي.' : 'Your profile changes have been saved.')
+    } catch (cause) {
       const message = cause instanceof Error ? cause.message : ''
       setError(/unique|duplicate/i.test(message)
         ? (ar ? 'اسم المستخدم ده مستخدم بالفعل. اختار اسمًا تانيًا.' : 'That username is already taken. Choose another.')
@@ -226,7 +237,8 @@ export function ProfileView() {
       <Card variant="panel" className="space-y-5">
         <div className="overflow-hidden rounded-2xl border border-white/10 bg-slate-950/20">
           <label className="profile-banner relative flex h-36 cursor-pointer items-center justify-center overflow-hidden sm:h-44" style={bannerUrl ? { backgroundImage: 'linear-gradient(90deg,rgba(10,13,28,.22),rgba(10,13,28,.42)),url(' + bannerUrl + ')' } : undefined}>
-            <span className="rounded-full border border-white/20 bg-slate-950/45 px-3 py-2 text-xs font-semibold text-white backdrop-blur-md"><Camera className="me-1 inline size-4" />{ar ? 'تغيير الغلاف' : 'Change banner'}</span>            <input aria-label={ar ? 'اختيار صورة الغلاف' : 'Choose banner image'} className="sr-only" type="file" accept="image/*" onChange={event => void readProfileImage(event, setBannerUrl)} />
+            <span className="rounded-full border border-white/20 bg-slate-950/45 px-3 py-2 text-xs font-semibold text-white backdrop-blur-md"><Camera className="me-1 inline size-4" />{ar ? 'تغيير الغلاف' : 'Change banner'}</span>
+            <input aria-label={ar ? 'اختيار صورة الغلاف' : 'Choose banner image'} className="sr-only" type="file" accept="image/*" onChange={event => void readProfileImage(event, setBannerUrl)} />
           </label>
           <div className="-mt-12 flex flex-col items-center px-4 pb-5 text-center">
             <label className="profile-avatar-upload relative mb-3 cursor-pointer rounded-full p-1">
@@ -245,7 +257,8 @@ export function ProfileView() {
         {loading ? <p className="text-sm text-muted-foreground">{ar ? 'جاري تحميل بياناتك…' : 'Loading your profile…'}</p> : (
           <form className="grid gap-4" onSubmit={save}>
             <div className="grid gap-1.5">
-              <Label htmlFor="profile-email">{ar ? 'البريد الإلكتروني' : 'Email address'}</Label>              <Input id="profile-email" value={email} readOnly dir="ltr" className="opacity-75" />
+              <Label htmlFor="profile-email">{ar ? 'البريد الإلكتروني' : 'Email address'}</Label>
+              <Input id="profile-email" value={email} readOnly dir="ltr" className="opacity-75" />
               <p className="text-xs text-muted-foreground">{ar ? 'البريد مرتبط بحساب تسجيل الدخول ولا يتغير من هنا.' : 'Your sign-in email is managed by account authentication.'}</p>
             </div>
             <div className="grid gap-1.5">
@@ -299,7 +312,8 @@ export function ProfileView() {
           <button type="button" className="flex w-full flex-col items-center gap-2 py-3" onClick={() => setPreviewExpanded(value => !value)} onTouchStart={event => setPreviewTouchStartY(event.touches[0]?.clientY ?? 0)} onTouchEnd={event => { const end = event.changedTouches[0]?.clientY ?? previewTouchStartY; if (previewTouchStartY - end > 36) setPreviewExpanded(true); else if (end - previewTouchStartY > 36) setPreviewExpanded(false) }} aria-label={ar ? 'توسيع أو تصغير الملف' : 'Expand or collapse profile'}><span className="h-1.5 w-12 rounded-full bg-muted-foreground/45" /><span className="text-[11px] text-muted-foreground">{previewExpanded ? (ar ? 'اضغط للتصغير' : 'Tap to collapse') : (ar ? 'اسحب لأعلى أو اضغط للتوسيع' : 'Swipe up or tap to expand')}</span></button>
           <div className="max-h-[78dvh] overflow-y-auto">
             <div className="h-36 bg-cover bg-center" style={bannerUrl ? {backgroundImage:'linear-gradient(90deg,rgba(10,13,28,.2),rgba(10,13,28,.4)),url(' + bannerUrl + ')'} : undefined} />
-            <div className="-mt-12 flex flex-col items-center px-6 pb-8 text-center">              {avatarUrl ? <img src={avatarUrl} alt="" className="size-24 rounded-full border-4 border-card object-cover shadow-xl" /> : <Avatar name={displayName || 'Member'} size="xl" />}
+            <div className="-mt-12 flex flex-col items-center px-6 pb-8 text-center">
+              {avatarUrl ? <img src={avatarUrl} alt="" className="size-24 rounded-full border-4 border-card object-cover shadow-xl" /> : <Avatar name={displayName || 'Member'} size="xl" />}
               <h2 className="mt-3 text-2xl font-bold">{displayName || (ar ? 'عضو' : 'Member')}</h2><p className="mt-1 text-sm text-muted-foreground" dir="ltr">@{username}</p>
               {bio ? <p className="mt-4 max-w-lg text-sm leading-7 text-muted-foreground">{bio}</p> : null}
               <div className="mt-5 flex flex-wrap justify-center gap-3">{joinedAt ? <span className="rounded-full border border-border px-3 py-2 text-xs text-muted-foreground">◷ {new Intl.DateTimeFormat(ar?'ar-EG':'en-US',{month:'short',year:'numeric'}).format(new Date(joinedAt))}</span> : null}{socialLinks.map(link => <a key={link.platform} href={link.url} target="_blank" rel="noreferrer" aria-label={link.platform} className="grid size-11 place-items-center rounded-full border border-border bg-background/50 text-primary transition hover:-translate-y-1 hover:border-primary/50"><SocialIcon platform={link.platform} /></a>)}</div>
@@ -318,7 +332,8 @@ export function ProfileView() {
           {bondRows.map(bond => {
             const partnerId = bond.member_low === bondUserId ? bond.member_high : bond.member_low
             const partner = bondPeers.find(person => person.id === partnerId)
-            const incoming = bond.status === 'pending' && bond.created_by !== bondUserId            const outgoing = bond.status === 'pending' && bond.created_by === bondUserId
+            const incoming = bond.status === 'pending' && bond.created_by !== bondUserId
+            const outgoing = bond.status === 'pending' && bond.created_by === bondUserId
             return <div key={bond.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-3">
               <div className="flex min-w-0 items-center gap-3">
                 <Avatar name={partner?.display_name || (ar ? 'عضو' : 'Study partner')} size="md" />
@@ -337,7 +352,8 @@ export function ProfileView() {
             <select id="study-bond-partner" value={selectedPartnerId} onChange={event => setSelectedPartnerId(event.target.value)} className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm" disabled={bondLoading || bondBusy}>
               <option value="">{ar ? 'اختار عضوًا…' : 'Select a member…'}</option>
               {bondPeers.filter(person => !bondRows.some(bond => (bond.member_low === person.id || bond.member_high === person.id))).map(person => <option key={person.id} value={person.id}>{person.display_name}{person.username ? ' · @' + person.username : ''}</option>)}
-            </select>          </div>
+            </select>
+          </div>
           <div className="flex items-end"><Button type="submit" disabled={!selectedPartnerId || bondBusy || bondLoading}>{bondBusy ? (ar ? 'جاري التنفيذ…' : 'Working…') : (ar ? 'إرسال دعوة' : 'Send invitation')}</Button></div>
         </form>
         {bondError ? <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-danger/30 bg-danger/5 p-3 text-sm text-danger"><span>{bondError}</span><Button type="button" size="sm" variant="outline" disabled={bondBusy} onClick={() => { setBondLoading(true); void refreshBonds().catch(() => setBondError(ar ? 'تعذر تحميل روابط المذاكرة.' : 'Could not refresh Study Bonds.')).finally(() => setBondLoading(false)) }}>{ar ? 'إعادة المحاولة' : 'Retry'}</Button></div> : null}
