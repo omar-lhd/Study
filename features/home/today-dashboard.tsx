@@ -28,5 +28,189 @@ function startOfWeekKey(date: Date) {
   return utc.toISOString().slice(0, 10)
 }
 
-function formatMinutes(millis¶»§q«^v·bŸfbŸb¨ƒbŸffbÏb³fb¤ƒff(ƒfb»bßbßf¸œ€è€Q…Í­Ì°±•ÍÍ½¹Ì…¹•á…µÌÍ…Ù•¥¸å½ÕÈÁ±…¹¹•È¸ôğ½Àøğ½‘¥Øø(€€€€€€€€€€ñ1¥¹¬¡É•˜ôˆ½Á±…¹¹•È½…±•¹‘…Èˆ±…ÍÍ9…µ”õí‰ÕÑÑ½¹Y…É¥…¹ÑÌ¡ìÍ¥é”è€‰Í´ˆ°Ù…É¥…¹Ğè€‰¡½ÍĞˆô¥ôùí…È€ü€ŸbŸfb«ff#f+fœ€è€…±•¹‘…Èô€ñÉÉ½İUÁI¥¡Ğ±…ÍÍ9…µ”ô‰Í¥é”´Ğˆ€¼øğ½1¥¹¬ø(€€€€€€€€ğ½‘¥Øø(€€€€€€€íÁ±…¹¹•ÉU¹…Ù…¥±…‰±”€ü€ñµÁÑåMÑ…Ñ”¥½¸õìñÑ¥Ù¥Ñä€¼ùôÑ¥Ñ±”õí…È€ü€ŸbŸffb»bßbÜƒbëf+bÄƒfb«bŸb´ƒb·bŸff+f/bœœ€è€A±…¹¹•È¥ÌÑ•µÁ½É…É¥±äÕ¹…Ù…¥±…‰±”ô‘•ÍÉ¥ÁÑ¥½¸õí…È€ü€Ÿb«bçbÃbÄƒb«b·ff+fƒb£f+bŸfbŸb«fƒbŸfb¿bÇbŸbÏf+b¤¸ƒb³bÇfGb ƒfb«b´ƒbŸffb»bßbÜƒfbÇb¤ƒbb»bÇf$¸œ€è€e½ÕÈ……‘•µ¥Œ‘…Ñ„½Õ±¹½Ğ‰”±½…‘•¸=Á•¸Ñ¡”Á±…¹¹•ÈÑ¼É•ÑÉä¸ô…Ñ¥½¸õìñ1¥¹¬¡É•˜ôˆ½Á±…¹¹•Èˆ±…ÍÍ9…µ”õí‰ÕÑÑ½¹Y…É¥…¹ÑÌ¡ìÙ…É¥…¹Ğè€‰½ÕÑ±¥¹”ˆô¥ôùí…È€ü€Ÿfb«b´ƒbŸffb»bßbÜœ€è€=Á•¸Á±…¹¹•Èôğ½1¥¹¬ùô€¼ø€èÉ••¹Ñ%Ñ•µÌ¹±•¹Ñ €ü€ñÕ°±…ÍÍ9…µ”ô‰‘¥Ù¥‘”µä‘¥Ù¥‘”µ‰½É‘•ÈˆùíÉ••¹Ñ%Ñ•µÌ¹µ…À¡¥Ñ•´€ôø€ñ±¤­•äõí¥Ñ•´¹¥‘ô±…ÍÍ9…µ”ô‰™±•à¥Ñ•µÌµÍÑ…ÉĞ…À´ÌÁä´Ìˆø(€€€€€€€€€€ñÍÁ…¸±…ÍÍ9…µ”ô‰µĞ´ÈÍ¥é”´ÈÍ¡É¥¹¬´ÀÉ½Õ¹‘•µ™Õ±°ˆÍÑå±”õíì‰…­É½Õ¹‘½±½Èè¥Ñ•´¹ÍÕ‰©•Ğü¹½±½È€üü€Ù…È ´µ½±½ÈµÁÉ¥µ…Éä¤œõô€¼ø(€€€€€€€€€€ñ‘¥Ø±…ÍÍ9…µ”ô‰µ¥¸µÜ´À™±•à´ÄˆøñÀ±…ÍÍ9…µ”ô‰ÑÉÕ¹…Ñ”Ñ•áĞµÍ´™½¹Ğµµ•‘¥Õ´ˆùí¥Ñ•´¹Ñ¥Ñ±•ôğ½ÀøñÀ±…ÍÍ9…µ”ô‰Ñ•áĞµáÌÑ•áĞµµÕÑ•µ™½É•É½Õ¹ˆùí¥Ñ•´¹ÍÕ‰©•Ğü¹Ñ¥Ñ±”€üü€¡…È€ü€Ÿb£b¿f#fƒfbŸb¿b¤œ€è€9¼ÍÕ‰©•Ğœ¥ôƒ
-Üí¥Ñ•µQåÁ•1…‰•°¡¥Ñ•´¹¥Ñ•µ}ÑåÁ”°…È¥ôğ½Àøğ½‘¥Øø(€€€€€€€€€€ñÑ¥µ”±…ÍÍ9…µ”ô‰Í¡É¥¹¬´ÀÑ•áĞµáÌÑ•áĞµµÕÑ•µ™½É•É½Õ¹ˆ‘…Ñ•Q¥µ”õí¥Ñ•´¹‘Õ•}…Ğ€üüÕ¹‘•™¥¹•‘ôùí¥Ñ•´¹‘Õ•}…Ğ€ü¹•Ü%¹Ñ°¹…Ñ•Q¥µ•½Éµ…Ğ¡…È€ü€…Èµœ€è€•¸¶ÚîÆ­y×G&ç6ÆFR×’ÓãR†÷fW#¦&÷&FW"×&–Ö'’ó3†÷fW#§6†F÷r×æVÂ6Ó§ÓB#à¢ÄÆ–æ²‡&Vc×¶‡&VgÒ6Æ74æÖSÒ&w&÷WfÆW‚Ö–â×rÓ—FV×2Ö6VçFW"vÓ"6Ó¦vÓ2#à¢Ä–6öåF–ÆR–6öã×´–6öçÒ6—¦SÒ'6Ò"óà¢Ç7â6Æ74æÖSÒ&Ö–â×rÓfÆW‚Ó#à¢Ç7â6Æ74æÖSÒ&&Æö6²'&V²×v÷&G2FW‡BÕ²ãw&VÕÒÆVF–ær×6çVrFW‡BÖ×WFVBÖf÷&Vw&÷VæB6Ó§FW‡B×‡2#ç¶Æ&VÇÓÂ÷7ãà¢Ç7â6Æ74æÖSÒ&×BÓ&Æö6²'&V²×v÷&G2FW‡B×†ÂföçB×6VÖ–&öÆBÆVF–ær×F–v‡BF'VÆ"ÖçV×26Ó§FW‡BÓ'†Â#ç·fÇVWÓÂ÷7ãà¢Â÷7ãà¢Ä'&÷uW&–v‡B6Æ74æÖSÒ'6—¦RÓ2ãR6‡&–æ²ÓFW‡BÖ×WFVBÖf÷&Vw&÷VæBG&ç6—F–öâ×G&ç6f÷&ÒGW&F–öâÓ#w&÷WÖ†÷fW#¢×G&ç6ÆFR×’ÓãRw&÷WÖ†÷fW#§G&ç6ÆFR×‚ÓãR6Ó§6—¦RÓB"óà¢ÂôÆ–æ³à¢Âô6&Cà¢§Ğ ¦gVæ7F–öâÖ–æ”ÖWG&–2‡²–6öã¢–6öâÂÆ&VÂÂfÇVRÓ¢²–6öã¢ÇV6–FT–6öã²Æ&VÃ¢7G&–æs²fÇVS¢çVÖ&W"Ò’°¢&WGW&â€¢Ä6&Bf&–çCÒ'æVÂ"6Æ74æÖSÒ&fÆW‚—FV×2Ö6VçFW"vÓ2G&ç6—F–öâÖ6öÆ÷'2GW&F–öâÓ#†÷fW#¦&÷&FW"×&–Ö'’ó#R#à¢Ä–6öåF–ÆR–6öã×´–6öçÒ6—¦SÒ'6Ò"óà¢ÆF—cãÇ6Æ74æÖSÒ'FW‡B×†ÂföçB×6VÖ–&öÆBF'VÆ"ÖçV×2#ç·fÇVWÓÂ÷ãÇ6Æ74æÖSÒ'FW‡B×‡2FW‡BÖ×WFVBÖf÷&Vw&÷VæB#ç¶Æ&VÇÓÂ÷ãÂöF—cà¢Âô6&Cà¢§Ğ  ¦gVæ7F–öâvVV¶Ç•7GVG”6†'B‡²6W76–öç2Âæ÷rÂ"Ó¢²6W76–öç3¢–×÷'B‚töÆ–"÷6W76–öç2÷G—W2r’å7GVG•6W76–öåµÓ²æ÷s¢çVÖ&W#²#¢&ööÆVâÒ’°¢6öç7BF—2Ò'&’æg&öÒ‡²ÆVæwFƒ¢rÒÂ…òÂ–æFW‚’Óâ°¢6öç7BFFRÒæWrFFR†æ÷r¢FFRç6WD†÷W'2ƒ"ÂÂÂ¢FFRç6WDFFR†FFRævWDFFR‚’Ò‚†FFRævWDF’‚’²’Rr’²–æFW‚¢6öç7B¶W’ÒF”¶W’†FFR¢;kºwµç
+function formatMinutes(milliseconds: number, ar: boolean) {
+  const minutes = Math.round(milliseconds / 60_000)
+  if (minutes < 60) return ar ? `${minutes} Ø¯Ù‚ÙŠÙ‚Ø©` : `${minutes} min`
+  const hours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  return ar ? `${hours} Ø³ ${rest} Ø¯` : `${hours}h ${rest}m`
+}
+
+export function TodayDashboard() {
+  const { locale } = usePreferences()
+  const ar = locale === 'ar'
+  const sessions = useSessions()
+  const [items, setItems] = useState<PlannerItem[]>([])
+  const [subjects, setSubjects] = useState<AcademicSubject[]>([])
+  const [goals, setGoals] = useState<AcademicGoal[]>([])
+  const [sharedSessions, setSharedSessions] = useState<SharedRow[]>([])
+  const [loading, setLoading] = useState(true)
+  const [plannerUnavailable, setPlannerUnavailable] = useState(false)
+  const [goalsUnavailable, setGoalsUnavailable] = useState(false)
+  const [now, setNow] = useState(() => Date.now())
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      Promise.all([
+        loadPlanner().then(result => { setItems(result.items); setSubjects(result.subjects) }).catch(() => setPlannerUnavailable(true)),
+        loadAcademicGoals().then(setGoals).catch(() => setGoalsUnavailable(true)),
+        listMySharedSessions().then(rows => setSharedSessions(rows as SharedRow[])).catch(() => setSharedSessions([])),
+      ]).finally(() => setLoading(false))
+    }, 0)
+    return () => window.clearTimeout(timer)
+  }, [])
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000)
+    return () => window.clearInterval(timer)
+  }, [])
+
+  const today = dayKey(new Date(now))
+  const weekStart = startOfWeekKey(new Date(now))
+  const upcoming = useMemo(() => items.filter(item => item.due_at && !item.completed_at).sort((a, b) => Date.parse(a.due_at ?? '') - Date.parse(b.due_at ?? '')), [items])
+  const openTasks = items.filter(item => (item.item_type === 'task' || item.item_type === 'homework') && !item.completed_at)
+  const completedTasks = items.filter(item => (item.item_type === 'task' || item.item_type === 'homework') && item.completed_at)
+  const upcomingExams = items.filter(item => item.item_type === 'exam' && !item.completed_at && item.due_at && Date.parse(item.due_at) >= now).sort((a, b) => Date.parse(a.due_at ?? '') - Date.parse(b.due_at ?? ''))
+  const todayItems = upcoming.filter(item => item.due_at && dayKey(new Date(item.due_at)) === today)
+  const activeGoals = goals.filter(goal => !goal.completed_at)
+  const activeShared = sharedSessions.filter(session => session.status === 'active' || session.status === 'paused')
+  const activeLocal = sessions.sessions.filter(session => session.status === 'active' || session.status === 'paused')
+  const weeklySessions = sessions.sessions.filter(session => session.startedAt !== null && dayKey(new Date(session.startedAt)) >= weekStart)
+  const weeklyStudyMs = weeklySessions.reduce((total, session) => total + elapsedMs(session, now), 0)
+  const weeklyCompleted = weeklySessions.filter(session => session.status === 'completed').length
+  const recentItems = upcoming.slice(0, 5)
+
+  if (loading || sessions.status === 'loading') return <LoadingState label={ar ? 'Ø¬Ø§Ø±ÙŠ ØªØ¬Ù‡ÙŠØ² ÙŠÙˆÙ…Ùƒ Ø§Ù„Ø¯Ø±Ø§Ø³ÙŠ' : 'Preparing your study day'} />
+
+  return <div className="space-y-6">
+    <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4" aria-label={ar ? 'Ù…Ù„Ø®Øµ ÙŠÙˆÙ…Ùƒ' : 'Your study overview'}>
+      <Metric icon={GraduationCap} label={ar ? 'Ø§Ù„Ù…ÙˆØ§Ø¯' : 'Subjects'} value={subjects.length} href="/planner/subjects" />
+      <Metric icon={ListChecks} label={ar ? 'Ù…Ù‡Ø§Ù… Ù…ÙØªÙˆØ­Ø©' : 'Open tasks'} value={openTasks.length} href="/planner/tasks" />
+      <Metric icon={CalendarDays} label={ar ? 'Ø§Ù…ØªØ­Ø§Ù†Ø§Øª Ù‚Ø§Ø¯Ù…Ø©' : 'Upcoming exams'} value={upcomingExams.length} href="/planner/exams" />
+      <Metric icon={Clock3} label={ar ? 'ÙˆÙ‚Øª Ø§Ù„Ù…Ø°Ø§ÙƒØ±Ø© Ù‡Ø°Ø§ Ø§Ù„Ø£Ø³Ø¨ÙˆØ¹' : 'Study time this week'} value={formatMinutes(weeklyStudyMs, ar)} href="/study" />
+    </section>
+
+    <WeeklyStudyChart sessions={weeklySessions} now={now} ar={ar} />
+
+    <section className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(16rem,0.8fr)]">
+      <Card className="space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <div><h2 className="font-semibold">{ar ? 'Ù…ÙˆØ§Ø¹ÙŠØ¯Ùƒ Ø§Ù„Ù‚Ø§Ø¯Ù…Ø©' : 'Upcoming academic work'}</h2><p className="text-xs text-muted-foreground">{ar ? 'Ø§Ù„Ù…Ù‡Ø§Ù… ÙˆØ§Ù„Ø¯Ø±ÙˆØ³ ÙˆØ§Ù„Ø§Ù…ØªØ­Ø§Ù†Ø§Øª Ø§Ù„Ù…Ø³Ø¬Ù„Ø© ÙÙŠ Ù…Ø®Ø·Ø·Ùƒ.' : 'Tasks, lessons and exams saved in your planner.'}</p></div>
+          <Link href="/planner/calendar" className={buttonVariants({ size: "sm", variant: "ghost" })}>{ar ? 'Ø§Ù„ØªÙ‚ÙˆÙŠÙ…' : 'Calendar'} <ArrowUpRight className="size-4" /></Link>
+        </div>
+        {plannerUnavailable ? <EmptyState icon={<Activity />} title={ar ? 'Ø§Ù„Ù…Ø®Ø·Ø· ØºÙŠØ± Ù…ØªØ§Ø­ Ø­Ø§Ù„ÙŠÙ‹Ø§' : 'Planner is temporarily unavailable'} description={ar ? 'ØªØ¹Ø°Ø± ØªØ­Ù…ÙŠÙ„ Ø¨ÙŠØ§Ù†Ø§ØªÙƒ Ø§Ù„Ø¯Ø±Ø§Ø³ÙŠØ©. Ø¬Ø±Ù‘Ø¨ ÙØªØ­ Ø§Ù„Ù…Ø®Ø·Ø· Ù…Ø±Ø© Ø£Ø®Ø±Ù‰.' : 'Your academic data could not be loaded. Open the planner to retry.'} action={<Link href="/planner" className={buttonVariants({ variant: "outline" })}>{ar ? 'ÙØªØ­ Ø§Ù„Ù…Ø®Ø·Ø·' : 'Open planner'}</Link>} /> : recentItems.length ? <ul className="divide-y divide-border">{recentItems.map(item => <li key={item.id} className="flex items-start gap-3 py-3">
+          <span className="mt-2 size-2 shrink-0 rounded-full" style={{ backgroundColor: item.subject?.color ?? 'var(--color-primary)' }} />
+          <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium">{item.title}</p><p className="text-xs text-muted-foreground">{item.subject?.title ?? (ar ? 'Ø¨Ø¯ÙˆÙ† Ù…Ø§Ø¯Ø©' : 'No subject')} Â· {itemTypeLabel(item.item_type, ar)}</p></div>
+          <time className="shrink-0 text-xs text-muted-foreground" dateTime={item.due_at ?? undefined}>{item.due_at ? new Intl.DateTimeFormat(ar ? 'ar-EG' : 'en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: APP_TIME_ZONE }).format(new Date(item.due_at)) : ''}</time>
+        </li>)}</ul> : <EmptyState icon={<CheckCircle2 />} title={ar ? 'Ù…ÙÙŠØ´ Ù…ÙˆØ§Ø¹ÙŠØ¯ Ù‚Ø§Ø¯Ù…Ø©' : 'Nothing coming up'} description={ar ? 'Ø£Ø¶Ù Ù…Ù‡Ù…Ø© Ø£Ùˆ Ø¯Ø±Ø³ Ø£Ùˆ Ø§Ù…ØªØ­Ø§Ù† Ø¹Ø´Ø§Ù† ØªØªØ§Ø¨Ø¹Ù‡ Ù‡Ù†Ø§.' : 'Add a task, lesson or exam to track it here.'} action={<Link href="/planner/tasks" className={buttonVariants({ variant: "outline" })}>{ar ? 'Ø¥Ø¶Ø§ÙØ© Ù…Ù‡Ù…Ø©' : 'Add a task'}</Link>} />}
+        {todayItems.length > 0 ? <p className="rounded-lg bg-primary/10 px-3 py-2 text-xs text-primary">{ar ? `Ø¹Ù†Ø¯Ùƒ ${todayItems.length} Ù…ÙˆØ§Ø¹ÙŠØ¯ Ù…Ø³ØªØ­Ù‚Ø© Ø§Ù„ÙŠÙˆÙ….` : `You have ${todayItems.length} items due today.`}</p> : null}
+      </Card>
+
+      <div className="space-y-4">
+        <Card variant="panel" className="space-y-3">
+          <div className="flex items-center gap-2"><IconTile icon={Target} size="sm" /><h2 className="font-semibold">{ar ? 'Ø£Ù‡Ø¯Ø§ÙÙƒ Ø§Ù„Ø¯Ø±Ø§Ø³ÙŠØ©' : 'Study goals'}</h2></div>
+          {goalsUnavailable ? <p className="text-sm text-muted-foreground">{ar ? 'ØªØ¹Ø°Ø± ØªØ­Ù…ÙŠÙ„ Ø§Ù„Ø£Ù‡Ø¯Ø§Ù.' : 'Goals could not be loaded.'}</p> : <><p className="text-3xl font-semibold tabular-nums">{activeGoals.length}</p><p className="text-xs text-muted-foreground">{ar ? 'Ø£Ù‡Ø¯Ø§Ù Ù‚ÙŠØ¯ Ø§Ù„ØªÙ†ÙÙŠØ°' : 'Goals in progress'}</p></>}
+          <Link href="/planner/goals" className={cn(buttonVariants({ size: "sm", variant: "outline" }), "w-full")}>{ar ? 'Ø¹Ø±Ø¶ Ø§Ù„Ø£Ù‡Ø¯Ø§Ù' : 'View goals'}</Link>
+        </Card>
+        <Card variant="panel" className="space-y-3">
+          <div className="flex items-center gap-2"><IconTile icon={Users} size="sm" /><h2 className="font-semibold">{ar ? 'Ø¬Ù„Ø³Ø§Øª Ø§Ù„Ù…Ø°Ø§ÙƒØ±Ø©' : 'Study sessions'}</h2></div>
+          <div className="flex items-end justify-between"><div><p className="text-3xl font-semibold tabular-nums">{activeLocal.length + activeShared.length}</p><p className="text-xs text-muted-foreground">{ar ? 'Ø¬Ù„Ø³Ø§Øª Ù†Ø´Ø·Ø© Ø§Ù„Ø¢Ù†' : 'Active now'}</p></div><div className="text-end"><p className="text-xl font-semibold tabular-nums">{weeklyCompleted}</p><p className="text-xs text-muted-foreground">{ar ? 'Ù…ÙƒØªÙ…Ù„Ø© Ù‡Ø°Ø§ Ø§Ù„Ø£Ø³Ø¨ÙˆØ¹' : 'Completed this week'}</p></div></div>
+          <Link href="/study" className={cn(buttonVariants({ size: "sm", variant: "outline" }), "w-full")}>{ar ? 'ÙØªØ­ Ø§Ù„Ø¬Ù„Ø³Ø§Øª' : 'Open sessions'}</Link>
+        </Card>
+      </div>
+    </section>
+
+    <section className="grid gap-3 sm:grid-cols-3">
+      <MiniMetric icon={CheckCircle2} label={ar ? 'Ù…Ù‡Ø§Ù… Ù…ÙƒØªÙ…Ù„Ø©' : 'Completed tasks'} value={completedTasks.length} />
+      <MiniMetric icon={BookOpen} label={ar ? 'Ø¹Ù†Ø§ØµØ± Ø¯Ø±Ø§Ø³ÙŠØ© Ø§Ù„ÙŠÙˆÙ…' : 'Items due today'} value={todayItems.length} />
+      <MiniMetric icon={Timer} label={ar ? 'Ø¬Ù„Ø³Ø§Øª Ù‡Ø°Ø§ Ø§Ù„Ø£Ø³Ø¨ÙˆØ¹' : 'Sessions this week'} value={weeklySessions.length} />
+    </section>
+
+    <section className="flex flex-wrap gap-2">
+      <Link href="/study" className={buttonVariants()}>{ar ? 'Ø§Ø¨Ø¯Ø£ Ø¬Ù„Ø³Ø© Ù…Ø°Ø§ÙƒØ±Ø©' : 'Start studying'}</Link>
+      <Link href="/planner/tasks" className={buttonVariants({ variant: "outline" })}>{ar ? 'Ø£Ø¶Ù Ù…Ù‡Ù…Ø©' : 'Add a task'}</Link>
+      <Link href="/planner/schedule" className={buttonVariants({ variant: "outline" })}>{ar ? 'Ø¬Ø¯ÙˆÙ„ÙŠ Ø§Ù„Ø£Ø³Ø¨ÙˆØ¹ÙŠ' : 'Weekly schedule'}</Link>
+    </section>
+  </div>
+}
+
+function itemTypeLabel(type: PlannerItem['item_type'], ar: boolean) {
+  if (!ar) return type === 'homework' ? 'Homework' : type.charAt(0).toUpperCase() + type.slice(1)
+  return ({ lesson: 'Ø¯Ø±Ø³', task: 'Ù…Ù‡Ù…Ø©', homework: 'ÙˆØ§Ø¬Ø¨', exam: 'Ø§Ù…ØªØ­Ø§Ù†' })[type]
+}
+
+function IconTile({ icon: Icon, size = 'md' }: { icon: LucideIcon; size?: 'sm' | 'md' }) {
+  return (
+    <span className={cn(
+      'relative grid shrink-0 place-items-center rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/15 via-primary/5 to-brand-secondary/10 text-primary shadow-sm',
+      size === 'sm' ? 'size-9 rounded-xl' : 'size-10',
+    )}>
+      <Icon className={size === 'sm' ? 'size-4' : 'size-[1.15rem]'} strokeWidth={1.9} aria-hidden="true" />
+    </span>
+  )
+}
+
+function Metric({ icon: Icon, label, value, href }: { icon: LucideIcon; label: string; value: string | number; href: string }) {
+  return (
+    <Card variant="panel" className="min-w-0 p-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-panel sm:p-4">
+      <Link href={href} className="group flex min-w-0 items-center gap-2 sm:gap-3">
+        <IconTile icon={Icon} size="sm" />
+        <span className="min-w-0 flex-1">
+          <span className="block break-words text-[.7rem] leading-snug text-muted-foreground sm:text-xs">{label}</span>
+          <span className="mt-1 block break-words text-xl font-semibold leading-tight tabular-nums sm:text-2xl">{value}</span>
+        </span>
+        <ArrowUpRight className="size-3.5 shrink-0 text-muted-foreground transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 sm:size-4" />
+      </Link>
+    </Card>
+  )
+}
+
+function MiniMetric({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: number }) {
+  return (
+    <Card variant="panel" className="flex items-center gap-3 transition-colors duration-200 hover:border-primary/25">
+      <IconTile icon={Icon} size="sm" />
+      <div><p className="text-xl font-semibold tabular-nums">{value}</p><p className="text-xs text-muted-foreground">{label}</p></div>
+    </Card>
+  )
+}
+
+
+function WeeklyStudyChart({ sessions, now, ar }: { sessions: import('@/lib/sessions/types').StudySession[]; now: number; ar: boolean }) {
+  const days = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(now)
+    date.setHours(12, 0, 0, 0)
+    date.setDate(date.getDate() - ((date.getDay() + 1) % 7) + index)
+    const key = dayKey(date)
+    const rows = sessions.filter(session => session.startedAt && dayKey(new Date(session.startedAt)) === key)
+    const seconds = rows.reduce((sum, session) => sum + elapsedMs(session, now) / 1000, 0)
+    return { key, label: new Intl.DateTimeFormat(ar ? 'ar-EG' : 'en-US', { weekday: 'short', timeZone: APP_TIME_ZONE }).format(date), seconds }
+  })
+  const max = Math.max(1, ...days.map(day => day.seconds))
+  const todayIndex = (new Date(now).getDay() + 1) % 7
+  const today = days[todayIndex]?.seconds ?? 0
+  const yesterday = days[(todayIndex + 6) % 7]?.seconds ?? 0
+  const delta = yesterday > 0 ? Math.round((today - yesterday) / yesterday * 100) : null
+  const total = days.reduce((sum, day) => sum + day.seconds, 0)
+  const format = (seconds: number) => formatMinutes(seconds * 1000, ar)
+  return (
+    <Link href="/xp#progress-analytics" className="group block">
+      <Card variant="panel" className="space-y-4 overflow-hidden transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-panel">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div><div className="flex items-center gap-2"><IconTile icon={Activity} size="sm"/><h2 className="font-semibold">{ar ? 'Ù†Ø´Ø§Ø· Ø§Ù„Ù…Ø°Ø§ÙƒØ±Ø© Ø§Ù„Ø£Ø³Ø¨ÙˆØ¹ÙŠ' : 'Weekly study activity'}</h2></div><p className="mt-1 text-xs text-muted-foreground">{ar ? 'Ù…Ø¯Ø© Ø¬Ù„Ø³Ø§ØªÙƒ ÙŠÙˆÙ…Ù‹Ø§ Ø¨ÙŠÙˆÙ…' : 'Your study-session time, day by day'}</p></div>
+          <div className="text-end"><p className="text-xs text-muted-foreground">{ar ? 'Ù‡Ø°Ø§ Ø§Ù„Ø£Ø³Ø¨ÙˆØ¹' : 'This week'}</p><p className="text-lg font-bold tabular-nums">{format(total)}</p></div>
+        </div>
+        <div className="grid grid-cols-7 items-end gap-2">
+          {days.map((day, index) => <div key={day.key} className="flex min-w-0 flex-col items-center gap-2">
+            <span className="flex h-24 w-full items-end rounded-xl bg-background/40 p-1.5"><span className="w-full rounded-lg bg-gradient-to-t from-indigo-500/50 via-violet-400 to-cyan-300 shadow-[0_0_18px_rgba(139,92,246,.18)] transition-all duration-500 group-hover:brightness-110" style={{ height: `${Math.max(day.seconds > 0 ? 7 : 2, day.seconds / max * 100)}%` }} /></span>
+            <span className={`text-[10px] ${index === todayIndex ? 'font-bold text-primary' : 'text-muted-foreground'}`}>{day.label}</span>
+          </div>)}
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-3 text-xs">
+          <span className="text-muted-foreground">{ar ? 'Ø§Ù„ÙŠÙˆÙ… Ù…Ù‚Ø§Ø±Ù†Ø© Ø¨Ø§Ù„Ø£Ù…Ø³' : 'Today vs yesterday'}</span>
+          <span className={`font-semibold tabular-nums ${delta === null ? 'text-muted-foreground' : delta >= 0 ? 'text-emerald-400' : 'text-amber-400'}`}>{delta === null ? (ar ? 'Ù„Ø§ ØªÙˆØ¬Ø¯ Ø¨ÙŠØ§Ù†Ø§Øª Ø³Ø§Ø¨Ù‚Ø©' : 'No previous data') : `${delta > 0 ? '+' : ''}${delta}%`}</span>
+          <span className="ms-auto inline-flex items-center gap-1 text-primary">{ar ? 'Ø¹Ø±Ø¶ Ø§Ù„ØªÙ‚Ø¯Ù…' : 'View progress'} <ArrowUpRight className="size-3.5"/></span>
+        </div>
+      </Card>
+    </Link>
+  )
+}

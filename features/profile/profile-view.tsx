@@ -18,13 +18,305 @@ type BondPeer = { id: string; display_name: string; username: string|null; avata
 
 function detectSocialPlatform(value: string) {
   try {
-    const host = new URL(value.startsWith('http¶»§q«^uÙ…Ñ…É}‘…Ñ„€è€œœ¤(€€€€€€€€€Í•Ñ	…¹¹•ÉUÉ°¡ÑåÁ•½˜µ•Ñ…‘…Ñ„¹‰…¹¹•É}‘…Ñ„€ôôô€ÍÑÉ¥¹œœ€üµ•Ñ…‘…Ñ„¹‰…¹¹•É}‘…Ñ„€è€œœ¤(€€€€€€€€€Í•ÑM½¥…±1¥¹­Ì¡ÉÉ…ä¹¥ÍÉÉ…ä¡µ•Ñ…‘…Ñ„¹Í½¥…±}±¥¹­Ì¤€üµ•Ñ…‘…Ñ„¹Í½¥…±}±¥¹­Ì¹™¥±Ñ•È ¡¥Ñ•´¤è¥Ñ•´¥ÌM½¥…±1¥¹¬€ôø€„…¥Ñ•´€˜˜ÑåÁ•½˜¥Ñ•´€ôôô€½‰©•Ğœ€˜˜ÑåÁ•½˜€¡¥Ñ•´…ÌM½¥…±1¥¹¬¤¹Á±…Ñ™½É´€ôôô€ÍÑÉ¥¹œœ€˜˜ÑåÁ•½˜€¡¥Ñ•´…ÌM½¥…±1¥¹¬¤¹ÕÉ°€ôôô€ÍÑÉ¥¹œœ¤€èmt¤(€€€€€€€€€Í•Ñ)½¥¹•‘Ğ¡ÁÉ½™¥±”¹É•…Ñ•‘}…Ğ€üü€œœ¤(€€€€€€€ô(€€€€€ô…Ñ ì(€€€€€€€¥˜€¡…Ñ¥Ù”¤Í•ÑÉÉ½È¡…È€ü€Ÿb«bçbÃbÄƒb«b·ff+fƒb£f+bŸfbŸb¨ƒbŸffffƒbŸfbÓb»b×f(¸ƒb«b·ffƒffƒbŸb«b×bŸffƒb¯fƒb·bŸf#fƒfb³b¿b¿f/bœ¸œ€è€½Õ±¹½Ğ±½…å½ÕÈÁÉ½™¥±”¸¡•¬å½ÕÈ½¹¹•Ñ¥½¸…¹ÑÉä……¥¸¸œ¤(€€€€€ô™¥¹…±±äì(€€€€€€€¥˜€¡…Ñ¥Ù”¤Í•Ñ1½…‘¥¹œ¡™…±Í”¤(€€€€€ô(€€€ô(€€€Ù½¥±½… ¤(€€€É•ÑÕÉ¸€ ¤€ôøì…Ñ¥Ù”€ô™…±Í”ô(€ô°m…Ét¤((€ÕÍ•™™•Ğ  ¤€ôøì(€€€±•Ğ…Ñ¥Ù”€ôÑÉÕ”(€€€½¹ÍĞÉ•™É•Í €ô€ ¤€ôøì(€€€€€Ù½¥É•™É•Í¡	½¹‘Ì ¤¹…Ñ   ¤€ôøì(€€€€€€€¥˜€¡…Ñ¥Ù”¤Í•Ñ	½¹‘ÉÉ½È¡…È€ü€Ÿb«bçbÃbÄƒb«b·ff+fƒbÇf#bŸb£bÜƒbŸffbÃbŸfbÇb¤¸ƒb·bŸf#fƒb«b·b¿f+b¬ƒbŸffbŸb›fb¤¸œ€è€½Õ±¹½Ğ±½…MÑÕ‘ä	½¹‘Ì¸QÉäÉ•™É•Í¡¥¹œÑ¡”±¥ÍĞ¸œ¤(€€€€€ô¤¹™¥¹…±±ä  ¤€ôøì¥˜€¡…Ñ¥Ù”¤Í•Ñ	½¹‘1½…‘¥¹œ¡™…±Í”¤ô¤(€€€ô(€€€É•™É•Í  ¤(€€€½¹ÍĞÍÑ½ÁI•…±Ñ¥µ”€ôÍÕ‰ÍÉ¥‰•5åMÑÕ‘å	½¹‘ÍI•…±Ñ¥µ”¡É•™É•Í ¤(€€€½¹ÍĞ¥¹Ñ•ÉÙ…°€ôİ¥¹‘½Ü¹Í•Ñ%¹Ñ•ÉÙ…°¡É•™É•Í °€ÌÁ|ÀÀÀ¤(€€€É•ÑÕÉ¸€ ¤€ôøì…Ñ¥Ù”€ô™…±Í”ìÍÑ½ÁI•…±Ñ¥µ” ¤ìİ¥¹‘½Ü¹±•…É%¹Ñ•ÉÙ…°¡¥¹Ñ•ÉÙ…°¤ô(€ô°m…È°É•™É•Í¡	½¹‘Ít¤((€…Íå¹Œ™Õ¹Ñ¥½¸ÉÕ¹	½¹‘Ñ¥½¸¡…Ñ¥½¸è€¥¹Ù¥Ñ”ğ…•ÁĞğ±•…Ù”œ°‰½¹‘%üèÍÑÉ¥¹œ¤ì(€€€ÎÚîÆ­yÚ}˜M‹Š}˜}‹Š’˜MŠŠ}˜-˜¢Š}˜M˜]‹=Š­ŠíŠı˜]˜­˜bâr¢uWFFRF†RW'6öæÂ–æf÷&ÖF–öâ÷F†W"V÷ÆR6â6VRâwĞ¢óà¢Ä6&Bf&–çCÒ'æVÂ"6Æ74æÖSÒ'76R×’ÓR#à¢ÆF—b6Æ74æÖSÒ&÷fW&fÆ÷rÖ†–FFVâ&÷VæFVBÓ'†Â&÷&FW"&÷&FW"×v†—FRó&r×6ÆFRÓ“Só##à¢ÆÆ&VÂ6Æ74æÖSÒ'&öf–ÆRÖ&ææW"&VÆF—fRfÆW‚‚Ó3b7W'6÷"×ö–çFW"—FV×2Ö6VçFW"§W7F–g’Ö6VçFW"÷fW&fÆ÷rÖ†–FFVâ6Ó¦‚ÓCB"7G–ÆS×¶&ææW%W&Âò²&6¶w&÷VæD–ÖvS¢Æ–æV"Öw&F–VçBƒ“FVrÇ&v&ƒÃ2Ã#‚Âã#"’Ç&v&ƒÃ2Ã#‚ÂãC"’’ÇW&Â‚G¶&ææW%W&ÇÒ–Ò¢VæFVf–æVGÓà¢Ç7â6Æ74æÖSÒ'&÷VæFVBÖgVÆÂ&÷&FW"&÷&FW"×v†—FRó#&r×6ÆFRÓ“SóCR‚Ó2’Ó"FW‡B×‡2föçB×6VÖ–&öÆBFW‡B×v†—FR&6¶G&÷Ö&ÇW"ÖÖB#ãÄ6ÖW&6Æ74æÖSÒ&ÖRÓ–æÆ–æR6—¦RÓB"óç¶"ò}Š­‹­˜­˜­‹Š}˜M‹­˜MŠ}˜r¢t6†ævR&ææW"wÓÂ÷7ãà¢Æ–çWB&–ÖÆ&VÃ×¶"ò}Š}ŠíŠ­˜­Š}‹‹]˜‹Š’Š}˜M‹­˜MŠ}˜r¢t6†ö÷6R&ææW"–ÖvRwÒ6Æ74æÖSÒ'7"ÖöæÇ’"G—SÒ&f–ÆR"66WCÒ&–ÖvRò¢"öä6†ævS×¶WfVçBÓâfö–B&VE&öf–ÆT–ÖvR†WfVçBÂ6WD&ææW%W&Â—Òóà¢ÂöÆ&VÃà¢ÆF—b6Æ74æÖSÒ"Ö×BÓ"fÆW‚fÆW‚Ö6öÂ—FV×2Ö6VçFW"‚ÓB"ÓRFW‡BÖ6VçFW"#à¢ÆÆ&VÂ6Æ74æÖSÒ'&öf–ÆRÖfF"×WÆöB&VÆF—fRÖ"Ó27W'6÷"×ö–çFW"&÷VæFVBÖgVÆÂÓ#à¢¶fF%W&ÂòÆ–Ör7&3×¶fF%W&ÇÒÇCÒ""6Æ74æÖSÒ'6—¦RÓ#B&÷VæFVBÖgVÆÂ&÷&FW"ÓB&÷&FW"Ö6&Bö&¦V7BÖ6÷fW"6†F÷r×†Â"óâ¢ÄfF"æÖS×¶F—7Æ”æÖRÇÂ†"ò}‹‹m˜‚r¢tÖVÖ&W"r—Ò6—¦SÒ'†Â"óçĞ¢Ç7â6Æ74æÖSÒ&'6öÇWFR&÷GFöÒÓVæBÓw&–B6—¦RÓ‚Æ6RÖ—FV×2Ö6VçFW"&÷VæFVBÖgVÆÂ&÷&FW"Ó"&ûkºwµç]Û‚ˆÙ]‚ˆÜÛØÚX[[šÜË›[™İÈ]ˆÛ\ÜÓ˜[YOH™›^›^]Ü˜\Ø\LˆÜÛØÚX[[šÜË›X\
-[šÈOˆÜ[ˆÙ^O^Û[šËœ]›Ü›_HÛ\ÜÓ˜[YOHš[›[™KY›^][\ËXÙ[\ˆØ\Lˆ›İ[™YY[›Ü™\ˆ›Ü™\‹X›Ü™\ˆ™ËXØ\™LÈKLˆ^^ÈÛØÚX[XÛÛˆ]›Ü›O^Û[šËœ]›Ü›_HÏÛ[šËœ]›Ü›_O]Ûˆ\OH˜]Ûˆˆ\šXK[X™[^Ø™[[İ™H	Û[šËœ]›Ü›_XHÛÛXÚÏ^Ê
-HOˆÙ]ÛØÚX[[šÜÊ][\ÈOˆ][\Ë™š[\Š][HOˆ][Kœ]›Ü›HOOH[šËœ]›Ü›JJ_OÛ\ÜÓ˜[YOHœÚ^™KLËHˆÏØ]ÛÜÜ[Š_OÙ]ˆˆÛ\ÜÓ˜[YOH^^È^[]]YY›Ü™YÜ›İ[™Ø\ˆÈ	öa6aH6*¶-¶`H6,vb6)ö*6-È6*6.v+Ë‰Èˆ	Ó›ÈÛØÚX[[šÜÈYYY]‰ßOÜŸBˆÙ]‚ˆÙ\œ›ÜˆÈ›ÛOH˜[\ˆÛ\ÜÓ˜[YOHœ›İ[™Y^›Ü™\ˆ›Ü™\‹Y[™Ù\‹ÌÌ™ËY[™Ù\‹ÍHLÈ^\ÛH^Y[™Ù\ˆÙ\œ›ÜŸOÜˆˆ[BˆÜİXØÙ\ÜÈÈ›ÛOHœİ]\ÈˆÛ\ÜÓ˜[YOHœ›İ[™Y^›Ü™\ˆ›Ü™\‹Y[Y\˜[MLÌH™ËY[Y\˜[MLÍHLÈ^\ÛH^Y[Y\˜[MŒÜİXØÙ\ÜßOÜˆˆ[Bˆ]Ûˆ\OHœİX›Z]ˆ\ØX›Y^ÜØ]š[™ßHÛ\ÜÓ˜[YOHËY[ÛNËX]]ÈÜØ]š[™ÈÈ
-\ˆÈ	ö+6)ö,vbˆ6)öa6+v`v.8 )‰Èˆ	ÔØ]š[™ø )‰ÊHˆ
-\ˆÈ	ö+v`v.6)öa6*¶.v+öb¶a6)ö*‰Èˆ	ÔØ]™HÚ[™Ù\ÉÊ_OĞ]Û‚ˆÙ›Ü›O‚ˆ
-_BˆĞØ\™‚ˆÜ™]šY]ÓÜ[ˆÈ]ˆÛ\ÜÓ˜[YOHœ›Ùš[K\™]šY]ËX˜XÚÙ›Üš^Y[œÙ]L‹VÎLH›^][\ËY[™\İYKXÙ[\ˆ™Ë\Û]KNMLÍHL˜XÚÙ›ÜX›\‹\ÛHˆÛÛXÚÏ^Ê
-HOˆÙ]™]šY]ÓÜ[Š˜[ÙJ_O‚ˆÙXİ[Ûˆ›ÛOH™X[ÙÈˆ\šXK[[Ù[HYHˆ\šXK[X™[^Ø\ˆÈ	ö)öa6ava6`H6)öa6.v)öaIÈˆ	ÔX›XÈ›Ùš[Ií®éÜj×ˆØ§Ø±Ø¯Ø©' : 'Incoming invitation') : outgoing ? (ar ? 'ØªÙ… Ø¥Ø±Ø³Ø§Ù„ Ø§Ù„Ø¯Ø¹ÙˆØ©' : 'Invitation sent') : (ar ? 'Ù…Ù†ØªÙ‡ÙŠ' : 'Ended')}</p>
+    const host = new URL(value.startsWith('http') ? value : 'https://' + value).hostname.toLowerCase().replace(/^www\./,'')
+    if (host.includes('instagram.com')) return 'instagram'
+    if (host.includes('tiktok.com')) return 'tiktok'
+    if (host.includes('facebook.com') || host === 'fb.com') return 'facebook'
+    if (host.includes('wa.me') || host.includes('whatsapp.com')) return 'whatsapp'
+    if (host.includes('t.me') || host.includes('telegram.me')) return 'telegram'
+    if (host.includes('snapchat.com')) return 'snapchat'
+    if (host === 'x.com' || host.includes('twitter.com')) return 'x'
+  } catch {}
+  return ''
+}
+function SocialIcon({ platform }: { platform: string }) {
+  const Icon = platform === 'instagram' ? Camera : platform === 'facebook' ? Link2 : platform === 'tiktok' ? Music2 : platform === 'whatsapp' ? MessageCircle : platform === 'telegram' ? Send : platform === 'snapchat' ? Camera : platform === 'x' ? AtSign : Link2
+  return <Icon className="size-4" />
+}
+async function readProfileImage(event: ChangeEvent<HTMLInputElement>, setter: (value: string) => void) {
+  const file = event.target.files?.[0]
+  if (!file) return
+  event.target.value = ''
+  if (!file.type.startsWith('image/') || file.size > 8_000_000) return
+  try {
+    const bitmap = await createImageBitmap(file)
+    const scale = Math.min(1, 1400 / Math.max(bitmap.width, bitmap.height))
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale))
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale))
+    const context = canvas.getContext('2d')
+    if (!context) return
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+    bitmap.close()
+    setter(canvas.toDataURL('image/webp', 0.78))
+  } catch {}
+}
+
+export function ProfileView() {
+  const { locale } = usePreferences()
+  const ar = locale === 'ar'
+  const [email, setEmail] = useState('')
+  const [displayName, setDisplayName] = useState('')
+  const [username, setUsername] = useState('')
+  const [bio, setBio] = useState('')
+  const [avatarUrl, setAvatarUrl] = useState('')
+  const [bannerUrl, setBannerUrl] = useState('')
+  const [socialLinks, setSocialLinks] = useState<SocialLink[]>([])
+  const [socialUrl, setSocialUrl] = useState('')
+  const [socialPlatform, setSocialPlatform] = useState('instagram')
+  const [joinedAt, setJoinedAt] = useState('')
+  const [previewOpen, setPreviewOpen] = useState(false)
+  const [previewExpanded, setPreviewExpanded] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
+  const [bondUserId, setBondUserId] = useState('')
+  const [bondRows, setBondRows] = useState<BondRow[]>([])
+  const [bondPeers, setBondPeers] = useState<BondPeer[]>([])
+  const [selectedPartnerId, setSelectedPartnerId] = useState('')
+  const [bondLoading, setBondLoading] = useState(true)
+  const [bondBusy, setBondBusy] = useState(false)
+  const [bondError, setBondError] = useState('')
+  const [bondSuccess, setBondSuccess] = useState('')
+
+  const refreshBonds = useCallback(async () => {
+    const session = await getValidCloudSession()
+    const [communities, bonds] = await Promise.all([listMyStudyCommunities(), listMyStudyBonds()])
+    const peopleById = new Map<string, BondPeer>()
+    const communityPeople = await Promise.all(communities.map(group => listCommunityMemberProfiles(group.id)))
+    for (const person of communityPeople.flat()) {
+      if (person.id !== session.user.id) peopleById.set(person.id, person)
+    }
+    setBondUserId(session.user.id)
+    setBondPeers([...peopleById.values()].sort((a,b) => a.display_name.localeCompare(b.display_name)))
+    setBondRows(bonds)
+    setBondError('')
+  }, [])
+
+  useEffect(() => {
+    let active = true
+    const load = async () => {
+      try {
+        const session = await getValidCloudSession()
+        const rows = await cloudRest<Profile[]>(
+          `profiles?select=id,display_name,username,bio,profile_metadata,created_at&id=eq.${encodeURIComponent(session.user.id)}&limit=1`
+        )
+        if (!active) return
+        setEmail(session.user.email ?? '')
+        const profile = rows[0]
+        if (profile) {
+          setDisplayName(profile.display_name ?? '')
+          setUsername(profile.username ?? '')
+          setBio(profile.bio ?? '')
+          const metadata = profile.profile_metadata ?? {}
+          setAvatarUrl(typeof metadata.avatar_data === 'string' ? metadata.avatar_data : '')
+          setBannerUrl(typeof metadata.banner_data === 'string' ? metadata.banner_data : '')
+          setSocialLinks(Array.isArray(metadata.social_links) ? metadata.social_links.filter((item): item is SocialLink => !!item && typeof item === 'object' && typeof (item as SocialLink).platform === 'string' && typeof (item as SocialLink).url === 'string') : [])
+          setJoinedAt(profile.created_at ?? '')
+        }
+      } catch {
+        if (active) setError(ar ? 'ØªØ¹Ø°Ø± ØªØ­Ù…ÙŠÙ„ Ø¨ÙŠØ§Ù†Ø§Øª Ø§Ù„Ù…Ù„Ù Ø§Ù„Ø´Ø®ØµÙŠ. ØªØ­Ù‚Ù‚ Ù…Ù† Ø§ØªØµØ§Ù„Ùƒ Ø«Ù… Ø­Ø§ÙˆÙ„ Ù…Ø¬Ø¯Ø¯Ù‹Ø§.' : 'Could not load your profile. Check your connection and try again.')
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+    void load()
+    return () => { active = false }
+  }, [ar])
+
+  useEffect(() => {
+    let active = true
+    const refresh = () => {
+      void refreshBonds().catch(() => {
+        if (active) setBondError(ar ? 'ØªØ¹Ø°Ø± ØªØ­Ù…ÙŠÙ„ Ø±ÙˆØ§Ø¨Ø· Ø§Ù„Ù…Ø°Ø§ÙƒØ±Ø©. Ø­Ø§ÙˆÙ„ ØªØ­Ø¯ÙŠØ« Ø§Ù„Ù‚Ø§Ø¦Ù…Ø©.' : 'Could not load Study Bonds. Try refreshing the list.')
+      }).finally(() => { if (active) setBondLoading(false) })
+    }
+    refresh()
+    const stopRealtime = subscribeMyStudyBondsRealtime(refresh)
+    const interval = window.setInterval(refresh, 30_000)
+    return () => { active = false; stopRealtime(); window.clearInterval(interval) }
+  }, [ar, refreshBonds])
+
+  async function runBondAction(action: 'invite'|'accept'|'leave', bondId?: string) {
+    setBondBusy(true); setBondError(''); setBondSuccess('')
+    try {
+      if (action === 'invite') {
+        if (!selectedPartnerId) throw new Error('PARTNER_REQUIRED')
+        await inviteStudyBondPartner(selectedPartnerId)
+        setSelectedPartnerId('')
+        setBondSuccess(ar ? 'ØªÙ… Ø¥Ø±Ø³Ø§Ù„ Ø¯Ø¹ÙˆØ© Ø±Ø§Ø¨Ø· Ø§Ù„Ù…Ø°Ø§ÙƒØ±Ø©.' : 'Study Bond invitation sent.')
+      } else if (action === 'accept' && bondId) {
+        await acceptStudyBond(bondId)
+        setBondSuccess(ar ? 'ØªÙ… Ù‚Ø¨ÙˆÙ„ Ø§Ù„Ø¯Ø¹ÙˆØ©. Ø±Ø§Ø¨Ø· Ø§Ù„Ù…Ø°Ø§ÙƒØ±Ø© Ù†Ø´Ø· Ø§Ù„Ø¢Ù†.' : 'Invitation accepted. Your Study Bond is now active.')
+      } else if (action === 'leave' && bondId) {
+        if (!window.confirm(ar ? 'Ù‡Ù„ ØªØ±ÙŠØ¯ Ø¥Ù†Ù‡Ø§Ø¡ Ø±Ø§Ø¨Ø· Ø§Ù„Ù…Ø°Ø§ÙƒØ±Ø©ØŸ' : 'End this Study Bond?')) return
+        await leaveStudyBond(bondId)
+        setBondSuccess(ar ? 'ØªÙ… Ø¥Ù†Ù‡Ø§Ø¡ Ø±Ø§Ø¨Ø· Ø§Ù„Ù…Ø°Ø§ÙƒØ±Ø©.' : 'Study Bond ended.')
+      }
+      await refreshBonds()
+    } catch (cause) {
+      const code = cause instanceof Error ? cause.message : ''
+      setBondError(code === 'BOND_ALREADY_ENDED'
+        ? (ar ? 'Ø§Ù†ØªÙ‡Ù‰ Ø±Ø§Ø¨Ø· Ø³Ø§Ø¨Ù‚ Ù…Ø¹ Ù‡Ø°Ø§ Ø§Ù„Ø¹Ø¶Ùˆ ÙˆÙ„Ø§ ÙŠÙ…ÙƒÙ† Ø¥Ø¹Ø§Ø¯Ø© ÙØªØ­Ù‡.' : 'A previous bond with this member has ended and cannot be reopened.')
+        : code === 'BOND_INVITE_NOT_AVAILABLE'
+          ? (ar ? 'Ø§Ù„Ø¯Ø¹ÙˆØ© Ù„Ù… ØªØ¹Ø¯ Ù…ØªØ§Ø­Ø© Ø£Ùˆ Ù„Ø§ ØªØ®Øµ Ø­Ø³Ø§Ø¨Ùƒ.' : 'That invitation is no longer available or does not belong to your account.')
+          : code === 'PARTNER_REQUIRED'
+            ? (ar ? 'Ø§Ø®ØªØ§Ø± Ø¹Ø¶ÙˆÙ‹Ø§ Ø£ÙˆÙ„Ù‹Ø§.' : 'Choose a member first.')
+            : (ar ? 'ØªØ¹Ø°Ø± ØªÙ†ÙÙŠØ° Ø§Ù„Ø¹Ù…Ù„ÙŠØ©. Ø­Ø¯Ù‘Ø« Ø§Ù„Ù‚Ø§Ø¦Ù…Ø© ÙˆØ­Ø§ÙˆÙ„ Ù…Ø±Ø© Ø£Ø®Ø±Ù‰.' : 'Could not complete the action. Refresh and try again.'))
+    } finally { setBondBusy(false) }
+  }
+
+  function addSocialLink() {
+    const url = socialUrl.trim()
+    const detected = detectSocialPlatform(url)
+    if (!detected || socialLinks.some(item => item.platform === detected)) return
+    try {
+      const normalized = new URL(url.startsWith('http') ? url : 'https://' + url).toString()
+      setSocialLinks(items => [...items, { platform: detected, url: normalized }])
+      setSocialUrl('')
+    } catch {}
+  }
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const cleanName = displayName.trim()
+    const cleanUsername = username.trim().replace(/^@/, '').toLowerCase()
+    const cleanBio = bio.trim()
+    if (cleanName.length < 2 || cleanName.length > 60 || !/^[a-zA-Z0-9_]{3,24}$/.test(cleanUsername) || cleanBio.length > 160) {
+      setError(ar
+        ? 'Ø±Ø§Ø¬Ø¹ Ø§Ù„Ø¨ÙŠØ§Ù†Ø§Øª: Ø§Ù„Ø§Ø³Ù… Ù…Ù† Ø­Ø±ÙÙŠÙ† Ø¥Ù„Ù‰ 60 Ø­Ø±ÙÙ‹Ø§ØŒ ÙˆØ§Ø³Ù… Ø§Ù„Ù…Ø³ØªØ®Ø¯Ù… Ù…Ù† 3 Ø¥Ù„Ù‰ 24 Ø­Ø±ÙÙ‹Ø§ Ø¥Ù†Ø¬Ù„ÙŠØ²ÙŠÙ‹Ø§ Ø£Ùˆ Ø±Ù‚Ù…Ù‹Ø§ Ø£Ùˆ _ØŒ ÙˆØ§Ù„Ù†Ø¨Ø°Ø© Ø­ØªÙ‰ 160 Ø­Ø±ÙÙ‹Ø§.'
+        : 'Check your details: name must be 2â€“60 characters, username 3â€“24 letters/numbers/underscores, and bio up to 160 characters.')
+      setSuccess('')
+      return
+    }
+    setSaving(true)
+    setError('')
+    setSuccess('')
+    try {
+      const session = await getValidCloudSession()
+      await cloudRest<Profile[]>('profiles?on_conflict=id', {
+        method: 'POST',
+        headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
+        body: JSON.stringify({
+          id: session.user.id,
+          display_name: cleanName,
+          username: cleanUsername,
+          bio: cleanBio || null,
+          profile_metadata: { avatar_data: avatarUrl, banner_data: bannerUrl, social_links: socialLinks },
+        }),
+      })
+      setDisplayName(cleanName)
+      setUsername(cleanUsername)
+      setBio(cleanBio)
+      setSuccess(ar ? 'ØªÙ… Ø­ÙØ¸ ØªØ¹Ø¯ÙŠÙ„Ø§Øª Ø§Ù„Ù…Ù„Ù Ø§Ù„Ø´Ø®ØµÙŠ.' : 'Your profile changes have been saved.')
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : ''
+      setError(/unique|duplicate/i.test(message)
+        ? (ar ? 'Ø§Ø³Ù… Ø§Ù„Ù…Ø³ØªØ®Ø¯Ù… Ø¯Ù‡ Ù…Ø³ØªØ®Ø¯Ù… Ø¨Ø§Ù„ÙØ¹Ù„. Ø§Ø®ØªØ§Ø± Ø§Ø³Ù…Ù‹Ø§ ØªØ§Ù†ÙŠÙ‹Ø§.' : 'That username is already taken. Choose another.')
+        : (ar ? 'ØªØ¹Ø°Ø± Ø­ÙØ¸ Ø§Ù„ØªØ¹Ø¯ÙŠÙ„Ø§Øª. Ø­Ø§ÙˆÙ„ Ù…Ø±Ø© ØªØ§Ù†ÙŠØ©.' : 'Could not save your changes. Please try again.'))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-6">
+      <PageHeader
+        title={ar ? 'Ø§Ù„Ù…Ù„Ù Ø§Ù„Ø´Ø®ØµÙŠ' : 'Profile'}
+        description={ar ? 'Ø­Ø¯Ù‘Ø« Ø§Ù„Ù…Ø¹Ù„ÙˆÙ…Ø§Øª Ø§Ù„Ø´Ø®ØµÙŠØ© Ø§Ù„Ø¸Ø§Ù‡Ø±Ø© Ù„Ø¨Ø§Ù‚ÙŠ Ø§Ù„Ù…Ø³ØªØ®Ø¯Ù…ÙŠÙ†.' : 'Update the personal information other people can see.'}
+      />
+      <Card variant="panel" className="space-y-5">
+        <div className="overflow-hidden rounded-2xl border border-white/10 bg-slate-950/20">
+          <label className="profile-banner relative flex h-36 cursor-pointer items-center justify-center overflow-hidden sm:h-44" style={bannerUrl ? { backgroundImage: 'linear-gradient(90deg,rgba(10,13,28,.22),rgba(10,13,28,.42)),url(' + bannerUrl + ')' } : undefined}>
+            <span className="rounded-full border border-white/20 bg-slate-950/45 px-3 py-2 text-xs font-semibold text-white backdrop-blur-md"><Camera className="me-1 inline size-4" />{ar ? 'ØªØºÙŠÙŠØ± Ø§Ù„ØºÙ„Ø§Ù' : 'Change banner'}</span>
+            <input aria-label={ar ? 'Ø§Ø®ØªÙŠØ§Ø± ØµÙˆØ±Ø© Ø§Ù„ØºÙ„Ø§Ù' : 'Choose banner image'} className="sr-only" type="file" accept="image/*" onChange={event => void readProfileImage(event, setBannerUrl)} />
+          </label>
+          <div className="-mt-12 flex flex-col items-center px-4 pb-5 text-center">
+            <label className="profile-avatar-upload relative mb-3 cursor-pointer rounded-full p-1">
+              {avatarUrl ? <img src={avatarUrl} alt="" className="size-24 rounded-full border-4 border-card object-cover shadow-xl" /> : <Avatar name={displayName || (ar ? 'Ø¹Ø¶Ùˆ' : 'Member')} size="xl" />}
+              <span className="absolute bottom-1 end-1 grid size-8 place-items-center rounded-full border-2 border-card bg-primary text-white"><Camera className="size-4" /></span>
+              <input aria-label={ar ? 'ØªØºÙŠÙŠØ± Ø§Ù„ØµÙˆØ±Ø© Ø§Ù„Ø´Ø®ØµÙŠØ©' : 'Change profile photo'} className="sr-only" type="file" accept="image/*" onChange={event => void readProfileImage(event, setAvatarUrl)} />
+            </label>
+            <p className="text-xl font-bold">{displayName || (ar ? 'Ù…Ù„ÙÙƒ Ø§Ù„Ø´Ø®ØµÙŠ' : 'Your profile')}</p>
+            <p className="mt-1 text-sm text-muted-foreground" dir="ltr">@{username || 'username'}</p>
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+              <Button type="button" variant="outline" size="sm" onClick={() => { setPreviewExpanded(false); setPreviewOpen(true) }}>{ar ? 'Ø§Ù„Ù…Ù„Ù Ø§Ù„Ø¹Ø§Ù…' : 'Public profile'} <ExternalLink /></Button>
+              <span className="rounded-full border border-border/70 bg-background/35 px-3 py-2 text-xs text-muted-foreground">{ar ? 'Ù…Ø¹Ø§ÙŠÙ†Ø© Ù…Ø¨Ø§Ø´Ø±Ø©' : 'Live preview'}</span>
+            </div>
+          </div>
+        </div>
+        {loading ? <p className="text-sm text-muted-foreground">{ar ? 'Ø¬Ø§Ø±ÙŠ ØªØ­Ù…ÙŠÙ„ Ø¨ÙŠØ§Ù†Ø§ØªÙƒâ€¦' : 'Loading your profileâ€¦'}</p> : (
+          <form className="grid gap-4" onSubmit={save}>
+            <div className="grid gap-1.5">
+              <Label htmlFor="profile-email">{ar ? 'Ø§Ù„Ø¨Ø±ÙŠØ¯ Ø§Ù„Ø¥Ù„ÙƒØªØ±ÙˆÙ†ÙŠ' : 'Email address'}</Label>
+              <Input id="profile-email" value={email} readOnly dir="ltr" className="opacity-75" />
+              <p className="text-xs text-muted-foreground">{ar ? 'Ø§Ù„Ø¨Ø±ÙŠØ¯ Ù…Ø±ØªØ¨Ø· Ø¨Ø­Ø³Ø§Ø¨ ØªØ³Ø¬ÙŠÙ„ Ø§Ù„Ø¯Ø®ÙˆÙ„ ÙˆÙ„Ø§ ÙŠØªØºÙŠØ± Ù…Ù† Ù‡Ù†Ø§.' : 'Your sign-in email is managed by account authentication.'}</p>
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="profile-display-name">{ar ? 'Ø§Ù„Ø§Ø³Ù… Ø§Ù„Ø¸Ø§Ù‡Ø±' : 'Display name'}</Label>
+              <Input id="profile-display-name" value={displayName} onChange={event => setDisplayName(event.target.value)} minLength={2} maxLength={60} required />
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="profile-username">{ar ? 'Ø§Ø³Ù… Ø§Ù„Ù…Ø³ØªØ®Ø¯Ù…' : 'Username'}</Label>
+              <Input id="profile-username" value={username} onChange={event => setUsername(event.target.value)} minLength={3} maxLength={24} dir="ltr" autoCapitalize="none" required />
+              <p className="text-xs text-muted-foreground">{ar ? '3â€“24 Ø­Ø±ÙÙ‹Ø§ Ø¥Ù†Ø¬Ù„ÙŠØ²ÙŠÙ‹Ø§ Ø£Ùˆ Ø±Ù‚Ù…Ù‹Ø§ Ø£Ùˆ Ø´Ø±Ø·Ø© Ø³ÙÙ„ÙŠØ©.' : '3â€“24 letters, numbers or underscores.'}</p>
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="profile-bio">{ar ? 'Ù†Ø¨Ø°Ø© Ù‚ØµÙŠØ±Ø©' : 'Short bio'}</Label>
+              <Textarea id="profile-bio" value={bio} onChange={event => setBio(event.target.value)} maxLength={160} rows={3} placeholder={ar ? 'Ø§ÙƒØªØ¨ Ù†Ø¨Ø°Ø© Ø¨Ø³ÙŠØ·Ø© Ø¹Ù†Ùƒâ€¦' : 'A little about youâ€¦'} />
+              <p className="text-end text-xs text-muted-foreground">{bio.length}/160</p>
+            </div>
+            <div className="grid gap-3 rounded-2xl border border-border/70 bg-background/25 p-4">
+              <div><h3 className="font-semibold">{ar ? 'Ø±ÙˆØ§Ø¨Ø· Ø§Ù„ØªÙˆØ§ØµÙ„' : 'Social links'}</h3><p className="mt-1 text-xs text-muted-foreground">{ar ? 'Ø£Ø¶Ù Ø­Ø³Ø§Ø¨Ø§ØªÙƒØŒ ÙˆØ³ÙŠØªÙ… Ø§Ù„ØªØ¹Ø±Ù Ø¹Ù„Ù‰ Ø§Ù„Ù…Ù†ØµØ© Ù…Ù† Ø§Ù„Ø±Ø§Ø¨Ø· ÙˆÙ…Ù†Ø¹ ØªÙƒØ±Ø§Ø±Ù‡Ø§.' : 'Add your social accounts. Platforms are detected from URLs and duplicates are blocked.'}</p></div>
+              <div className="grid gap-2 sm:grid-cols-[140px_1fr_auto]">
+                <select aria-label={ar ? 'Ù…Ù†ØµØ© Ø§Ù„ØªÙˆØ§ØµÙ„' : 'Social platform'} value={socialPlatform} onChange={event => setSocialPlatform(event.target.value)} className="h-11 rounded-xl border border-border bg-card px-3 text-sm">
+                  {['instagram','tiktok','facebook','whatsapp','telegram','snapchat','x'].map(platform => <option key={platform} value={platform}>{platform.slice(0,1).toUpperCase()+platform.slice(1)}</option>)}
+                </select>
+                <Input value={socialUrl} onChange={event => { const value=event.target.value; setSocialUrl(value); const detected=detectSocialPlatform(value); if(detected) setSocialPlatform(detected) }} placeholder="https://â€¦" dir="ltr" />
+                <Button type="button" variant="outline" onClick={addSocialLink} disabled={!socialUrl.trim()}>{ar ? 'Ø¥Ø¶Ø§ÙØ©' : 'Add'}</Button>
+              </div>
+              {socialLinks.length ? <div className="flex flex-wrap gap-2">{socialLinks.map(link => <span key={link.platform} className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-2 text-xs"><SocialIcon platform={link.platform} />{link.platform}<button type="button" aria-label={'Remove ' + link.platform} onClick={() => setSocialLinks(items => items.filter(item => item.platform !== link.platform))}><X className="size-3.5" /></button></span>)}</div> : <p className="text-xs text-muted-foreground">{ar ? 'Ù„Ù… ØªØ¶Ù Ø±ÙˆØ§Ø¨Ø· Ø¨Ø¹Ø¯.' : 'No social links added yet.'}</p>}
+            </div>
+            {error ? <p role="alert" className="rounded-xl border border-danger/30 bg-danger/5 p-3 text-sm text-danger">{error}</p> : null}
+            {success ? <p role="status" className="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-3 text-sm text-emerald-600">{success}</p> : null}
+            <Button type="submit" disabled={saving} className="w-full sm:w-auto">{saving ? (ar ? 'Ø¬Ø§Ø±ÙŠ Ø§Ù„Ø­ÙØ¸â€¦' : 'Savingâ€¦') : (ar ? 'Ø­ÙØ¸ Ø§Ù„ØªØ¹Ø¯ÙŠÙ„Ø§Øª' : 'Save changes')}</Button>
+          </form>
+        )}
+      </Card>
+      {previewOpen ? <div className="profile-preview-backdrop fixed inset-0 z-[90] flex items-end justify-center bg-slate-950/65 p-0 backdrop-blur-sm" onClick={() => setPreviewOpen(false)}>
+        <section role="dialog" aria-modal="true" aria-label={ar ? 'Ø§Ù„Ù…Ù„Ù Ø§Ù„Ø¹Ø§Ù…' : 'Public profile'} className={"profile-preview-sheet w-full max-w-2xl overflow-hidden rounded-t-[2rem] border border-white/15 bg-card shadow-2xl " + (previewExpanded ? 'profile-preview-expanded' : '')} onClick={event => event.stopPropagation()}>
+          <button type="button" className="flex w-full flex-col items-center gap-2 py-3" onClick={() => setPreviewExpanded(value => !value)} aria-label={ar ? 'ØªÙˆØ³ÙŠØ¹ Ø£Ùˆ ØªØµØºÙŠØ± Ø§Ù„Ù…Ù„Ù' : 'Expand or collapse profile'}><span className="h-1.5 w-12 rounded-full bg-muted-foreground/45" /><span className="text-[11px] text-muted-foreground">{previewExpanded ? (ar ? 'Ø§Ø¶ØºØ· Ù„Ù„ØªØµØºÙŠØ±' : 'Tap to collapse') : (ar ? 'Ø§Ø³Ø­Ø¨ Ù„Ø£Ø¹Ù„Ù‰ Ø£Ùˆ Ø§Ø¶ØºØ· Ù„Ù„ØªÙˆØ³ÙŠØ¹' : 'Swipe up or tap to expand')}</span></button>
+          <div className="max-h-[78dvh] overflow-y-auto">
+            <div className="h-36 bg-cover bg-center" style={bannerUrl ? {backgroundImage:'linear-gradient(90deg,rgba(10,13,28,.2),rgba(10,13,28,.4)),url(' + bannerUrl + ')'} : undefined} />
+            <div className="-mt-12 flex flex-col items-center px-6 pb-8 text-center">
+              {avatarUrl ? <img src={avatarUrl} alt="" className="size-24 rounded-full border-4 border-card object-cover shadow-xl" /> : <Avatar name={displayName || 'Member'} size="xl" />}
+              <h2 className="mt-3 text-2xl font-bold">{displayName || (ar ? 'Ø¹Ø¶Ùˆ' : 'Member')}</h2><p className="mt-1 text-sm text-muted-foreground" dir="ltr">@{username}</p>
+              {bio ? <p className="mt-4 max-w-lg text-sm leading-7 text-muted-foreground">{bio}</p> : null}
+              <div className="mt-5 flex flex-wrap justify-center gap-3">{joinedAt ? <span className="rounded-full border border-border px-3 py-2 text-xs text-muted-foreground">â—· {new Intl.DateTimeFormat(ar?'ar-EG':'en-US',{month:'short',year:'numeric'}).format(new Date(joinedAt))}</span> : null}{socialLinks.map(link => <a key={link.platform} href={link.url} target="_blank" rel="noreferrer" aria-label={link.platform} className="grid size-11 place-items-center rounded-full border border-border bg-background/50 text-primary transition hover:-translate-y-1 hover:border-primary/50"><SocialIcon platform={link.platform} /></a>)}</div>
+            </div>
+          </div>
+        </section>
+      </div> : null}
+      <Card variant="panel" className="space-y-4">
+        <div>
+          <h2 className="text-lg font-semibold">{ar ? 'Ø±ÙˆØ§Ø¨Ø· Ø§Ù„Ù…Ø°Ø§ÙƒØ±Ø©' : 'Study Bonds'}</h2>
+          <p className="mt-1 text-sm text-muted-foreground">{ar ? 'Ø§Ø±Ø¨Ø· Ø­Ø³Ø§Ø¨Ùƒ Ø¨ØµØ¯ÙŠÙ‚ Ù„Ù„Ù…Ø°Ø§ÙƒØ±Ø© Ø§Ù„Ù…Ø´ØªØ±ÙƒØ©. Ø§Ù„Ø¯Ø¹ÙˆØ§Øª ÙˆØ§Ù„Ø±ÙˆØ§Ø¨Ø· Ø¸Ø§Ù‡Ø±Ø© Ù„Ù„Ø·Ø±ÙÙŠÙ† ÙÙ‚Ø·.' : 'Connect with a study partner. Invitations and bonds are visible only to the two people involved.'}</p>
+        </div>
+        {bondLoading ? <p className="text-sm text-muted-foreground">{ar ? 'Ø¬Ø§Ø±ÙŠ ØªØ­Ù…ÙŠÙ„ Ø§Ù„Ø±ÙˆØ§Ø¨Ø·â€¦' : 'Loading Study Bondsâ€¦'}</p> : bondError && bondRows.length === 0 ? <p role="alert" className="text-sm text-danger">{bondError}</p> : null}
+        {!bondLoading && bondRows.length === 0 ? <p className="rounded-xl border border-dashed border-border p-4 text-center text-sm text-muted-foreground">{ar ? 'Ù„Ø³Ù‡ Ù…ÙÙŠØ´ Ø±ÙˆØ§Ø¨Ø· Ù…Ø°Ø§ÙƒØ±Ø©. Ø§Ø®ØªØ§Ø± ØµØ¯ÙŠÙ‚Ù‹Ø§ Ù…Ù† Ø£Ø¹Ø¶Ø§Ø¡ Ù…Ø¬Ù…ÙˆØ¹Ø§ØªÙƒ ÙˆØ§Ø¨Ø¹Ø« Ù„Ù‡ Ø¯Ø¹ÙˆØ©.' : 'No Study Bonds yet. Choose a member of one of your study groups and send an invitation.'}</p> : null}
+        <div className="space-y-2">
+          {bondRows.map(bond => {
+            const partnerId = bond.member_low === bondUserId ? bond.member_high : bond.member_low
+            const partner = bondPeers.find(person => person.id === partnerId)
+            const incoming = bond.status === 'pending' && bond.created_by !== bondUserId
+            const outgoing = bond.status === 'pending' && bond.created_by === bondUserId
+            return <div key={bond.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border p-3">
+              <div className="flex min-w-0 items-center gap-3">
+                <Avatar name={partner?.display_name || (ar ? 'Ø¹Ø¶Ùˆ' : 'Study partner')} size="md" />
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold">{partner?.display_name || (ar ? 'Ø¹Ø¶Ùˆ ÙÙŠ Ø§Ù„Ù…Ø¬ØªÙ…Ø¹' : 'Community member')}</p>
+                  <p className="text-xs text-muted-foreground">{bond.status === 'active' ? (ar ? 'Ø±Ø§Ø¨Ø· Ù†Ø´Ø·' : 'Active bond') : incoming ? (ar ? 'Ø¯Ø¹ÙˆØ© ÙˆØ§Ø±Ø¯Ø©' : 'Incoming invitation') : outgoing ? (ar ? 'ØªÙ… Ø¥Ø±Ø³Ø§Ù„ Ø§Ù„Ø¯Ø¹ÙˆØ©' : 'Invitation sent') : (ar ? 'Ù…Ù†ØªÙ‡ÙŠ' : 'Ended')}</p>
                 </div>
               </div>
               {incoming ? <Button size="sm" disabled={bondBusy} onClick={() => void runBondAction('accept', bond.id)}>{ar ? 'Ù‚Ø¨ÙˆÙ„ Ø§Ù„Ø¯Ø¹ÙˆØ©' : 'Accept invitation'}</Button> : bond.status === 'active' ? <Button size="sm" variant="outline" disabled={bondBusy} onClick={() => void runBondAction('leave', bond.id)}>{ar ? 'Ø¥Ù†Ù‡Ø§Ø¡ Ø§Ù„Ø±Ø§Ø¨Ø·' : 'End bond'}</Button> : null}
@@ -36,4 +328,15 @@ HOˆÙ]™]šY]ÓÜ[Š˜[ÙJ_O‚ˆÙXİ[Ûˆ›ÛOH™X[ÙÈˆ\šXK[[Ù[HYHˆ\š
             <Label htmlFor="study-bond-partner">{ar ? 'Ø§Ø®ØªØ§Ø± ØµØ¯ÙŠÙ‚Ù‹Ø§ Ù…Ù† Ù…Ø¬Ù…ÙˆØ¹Ø§ØªÙƒ' : 'Choose a study-group member'}</Label>
             <select id="study-bond-partner" value={selectedPartnerId} onChange={event => setSelectedPartnerId(event.target.value)} className="h-11 w-full rounded-xl border border-input bg-background px-3 text-sm" disabled={bondLoading || bondBusy}>
               <option value="">{ar ? 'Ø§Ø®ØªØ§Ø± Ø¹Ø¶ÙˆÙ‹Ø§â€¦' : 'Select a memberâ€¦'}</option>
-              {bondPeers.filter(person => !bondRows.some(bond => (bond.member_low === person.id || bond.member_high === person.id))).map(person => <option key={person.id} value={person.id}>{person.display¶»§q«^
+              {bondPeers.filter(person => !bondRows.some(bond => (bond.member_low === person.id || bond.member_high === person.id))).map(person => <option key={person.id} value={person.id}>{person.display_name}{person.username ? ' Â· @' + person.username : ''}</option>)}
+            </select>
+          </div>
+          <div className="flex items-end"><Button type="submit" disabled={!selectedPartnerId || bondBusy || bondLoading}>{bondBusy ? (ar ? 'Ø¬Ø§Ø±ÙŠ Ø§Ù„ØªÙ†ÙÙŠØ°â€¦' : 'Workingâ€¦') : (ar ? 'Ø¥Ø±Ø³Ø§Ù„ Ø¯Ø¹ÙˆØ©' : 'Send invitation')}</Button></div>
+        </form>
+        {bondError ? <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-danger/30 bg-danger/5 p-3 text-sm text-danger"><span>{bondError}</span><Button type="button" size="sm" variant="outline" disabled={bondBusy} onClick={() => { setBondLoading(true); void refreshBonds().catch(() => setBondError(ar ? 'ØªØ¹Ø°Ø± ØªØ­Ù…ÙŠÙ„ Ø±ÙˆØ§Ø¨Ø· Ø§Ù„Ù…Ø°Ø§ÙƒØ±Ø©.' : 'Could not refresh Study Bonds.')).finally(() => setBondLoading(false)) }}>{ar ? 'Ø¥Ø¹Ø§Ø¯Ø© Ø§Ù„Ù…Ø­Ø§ÙˆÙ„Ø©' : 'Retry'}</Button></div> : null}
+        {bondSuccess ? <p role="status" className="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-3 text-sm text-emerald-600">{bondSuccess}</p> : null}
+        <p className="text-xs text-muted-foreground">{ar ? 'Ù…Ù„Ø§Ø­Ø¸Ø©: Ù†Ù‚Ø§Ø· XP ÙˆØ§Ù„Ù…Ù‡Ø§Ù… Ø§Ù„Ù…Ø´ØªØ±ÙƒØ© Ù„Ø§ ØªØ²Ø§Ù„ ØºÙŠØ± Ù…ÙØ¹Ù‘Ù„Ø© Ù„Ø­ÙŠÙ† Ø§Ø¹ØªÙ…Ø§Ø¯ Ù‚ÙˆØ§Ø¹Ø¯ Ø§Ù„ØªÙ‚Ø¯Ù….' : 'XP rewards and shared missions remain disabled until progression rules are approved.'}</p>
+      </Card>
+    </div>
+  )
+}
