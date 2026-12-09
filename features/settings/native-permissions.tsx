@@ -22,15 +22,15 @@ export function NativePermissionsPanel(){
  ]
  async function request(key:string){
   if(key==='microphone'){const stream=await navigator.mediaDevices.getUserMedia({audio:true});stream.getTracks().forEach(t=>t.stop());return ar?'تم منح إذن الميكروفون':'Microphone permission granted'}
-  if(key==='location'){const plugin=window.Capacitor?.Plugins?.Geolocation;if(plugin?.getCurrentPosition){await plugin.getCurrentPosition({enableHighAccuracy:false,timeout:12000});return ar?'تم منح إذن الموقع':'Location permission granted'}await new Promise<void>((resolve,reject)=>navigator.geolocation.getCurrentPosition(()=>resolve(),e=>reject(new Error(e.message)),{enableHighAccuracy:false,timeout:12000}));return ar?'تم منح إذن الموقع':'Location permission granted'}
+  if(key==='location'){const plugin=(window as Window & { Capacitor?: NativeBridge }).Capacitor?.Plugins?.Geolocation;if(plugin?.getCurrentPosition){await plugin.getCurrentPosition({enableHighAccuracy:false,timeout:12000});return ar?'تم منح إذن الموقع':'Location permission granted'}await new Promise<void>((resolve,reject)=>navigator.geolocation.getCurrentPosition(()=>resolve(),e=>reject(new Error(e.message)),{enableHighAccuracy:false,timeout:12000}));return ar?'تم منح إذن الموقع':'Location permission granted'}
   if(key==='notifications'){
-   const plugin=window.Capacitor?.Plugins?.LocalNotifications
+   const plugin=(window as Window & { Capacitor?: NativeBridge }).Capacitor?.Plugins?.LocalNotifications
    if(plugin?.requestPermissions){const status=await plugin.requestPermissions();return JSON.stringify(status)}
    if(typeof Notification!=='undefined'){const permission=await Notification.requestPermission();return permission}
    throw new Error(ar?'واجهة الإشعارات الأصلية غير متاحة في هذه النسخة':'Native notifications are not available in this build')
   }
   if(key==='camera'){
-   const plugin=window.Capacitor?.Plugins?.Camera
+   const plugin=(window as Window & { Capacitor?: NativeBridge }).Capacitor?.Plugins?.Camera
    if(plugin?.getPhoto){await plugin.getPhoto({quality:85,allowEditing:false,resultType:'uri',source:'CAMERA'});return ar?'تم فتح الكاميرا':'Camera opened'}
    const input=document.getElementById('nafas-camera-permission') as HTMLInputElement|null;input?.click();return ar?'افتح الكاميرا من منتقي النظام':'Choose or capture an image in the system picker'
   }
