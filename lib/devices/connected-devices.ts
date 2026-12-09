@@ -37,8 +37,8 @@ export function detectDevice(): { type: DeviceKind; name: string } {
   const isMobile = !isTablet && (/Android|iPhone|iPod|Mobile|IEMobile|Windows Phone/i.test(ua) || /iPhone|iPod|Android/i.test(platform))
   if (!isMobile && !isTablet) return { type: 'desktop', name: /Mac/i.test(platform) ? 'Mac' : /Win/i.test(platform) ? 'Windows PC' : 'Computer' }
 
-  const brand = ua.match(/(Samsung|SM-[A-Z0-9-]+|Infinix|Xiaomi|Redmi|POCO|OPPO|vivo|HUAWEI|HONOR|OnePlus|Pixel|Motorola|TECNO|itel)/i)?.[0]
-  const normalizedBrand = brand?.toUpperCase().startsWith('SM-') ? 'Samsung' : brand
+  const brand = ua.match(/(Samsung|SM-[A-Z0-9-]+|Infinix|X6885|X6886|X6871|X6837|Xiaomi|Redmi|POCO|OPPO|vivo|HUAWEI|HONOR|OnePlus|Pixel|Motorola|TECNO|itel)/i)?.[0]
+  const normalizedBrand = brand?.toUpperCase().startsWith('SM-') ? 'Samsung' : /^X688[0-9]/i.test(brand ?? '') ? 'Infinix' : brand
   const name = normalizedBrand
     ? normalizedBrand.charAt(0).toUpperCase() + normalizedBrand.slice(1)
     : /iPad/i.test(ua) ? 'iPad' : /iPhone/i.test(ua) ? 'iPhone' : isTablet ? 'Android Tablet' : 'Android Phone'
