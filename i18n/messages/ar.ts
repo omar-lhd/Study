@@ -131,7 +131,7 @@ export const ar = {
   'chats.notes.open': 'افتح ملاحظاتي الخاصة',
   'chats.notes.saved': 'الملاحظة اتحفظت على الجهاز ده.',
   'chats.local.title': 'على الجهاز ده',
-  'chats.localNotice': 'الملاحظات الخاصة محفوظة في المتصفح ده بس. مش بتتزامن ومش بتتبعت لحد.',
+  'chats.localNotice': 'الملاحظات الخاصة محفوظة في التطبيق ده بس. مش بتتزامن ومش بتتبعت لحد.',
   'chats.message.reply': 'رد',
   'chats.message.replying': 'بترد على',
   'chats.images.unavailable': 'مشاركة الصور مش مدعومة لسه',
@@ -384,7 +384,7 @@ export const ar = {
   'notifications.type.achievements': 'الإنجازات',
   'notifications.type.prayer': 'إشعارات الصلاة',
   'notifications.preferences.note':
-    'صندوق الإشعارات داخل التطبيق بيتحدّث طول ما Study مفتوح. إشعارات المتصفح محتاجة إذن ومش بتشتغل كإشعارات خلفية.',
+    'صندوق الإشعارات داخل التطبيق بيتحدّث طول ما Study مفتوح. إشعارات التطبيق محتاجة إذن ومش بتشتغل كإشعارات خلفية.',
 
   'settings.title': 'الإعدادات',
   'settings.description': 'خصّص التطبيق على مزاجك.',
@@ -512,7 +512,7 @@ export const ar = {
   'cloud.messages.stopVoice': 'إيقاف التسجيل',
   'cloud.messages.voiceReady': 'الرسالة الصوتية جاهزة',
   'cloud.messages.removeAttachment': 'إزالة المرفق',
-  'cloud.messages.voiceUnsupported': 'تسجيل الصوت مش مدعوم في المتصفح ده',
+  'cloud.messages.voiceUnsupported': 'تسجيل الصوت مش مدعوم في التطبيق ده',
   'cloud.messages.uploadFailed': 'فشل رفع المرفق',
   'cloud.status.profileSaved': 'تم حفظ الملف الشخصي.',
   'cloud.status.reactionSaved': 'تم حفظ التفاعل.',
