@@ -1,6 +1,11 @@
 import { cloudRest, getValidCloudSession } from '@/lib/chats/cloud-client'
 
 const DEVICE_KEY_STORAGE = 'nafas:connected-device-id:v1'
+const DEVICE_NAME_STORAGE = 'nafas:connected-device-name:v1'
+
+export function saveDeviceDisplayName(name: string): void {
+  window.localStorage.setItem(DEVICE_NAME_STORAGE, name.trim().slice(0, 40))
+}
 
 export type DeviceKind = 'mobile' | 'tablet' | 'desktop'
 export type ConnectedDevice = {
@@ -44,7 +49,8 @@ export async function registerOrHeartbeatDevice(deviceName?: string): Promise<vo
   const session = await getValidCloudSession()
   const key = getDeviceKey()
   const detected = detectDevice()
-  const name = (deviceName ?? detected.name).trim().slice(0, 40) || detected.name
+  const savedName = window.localStorage.getItem(DEVICE_NAME_STORAGE) || ''
+  const name = (deviceName ?? savedName ?? detected.name).trim().slice(0, 40) || detected.name
   await cloudRest('nafas_devices?on_conflict=user_id,device_key', {
     method: 'POST',
     headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
