@@ -399,6 +399,8 @@ export const ar = {
   'settings.appearance.description': 'اختار بين الوضع الداكن والفاتح.',
   'settings.notifications': 'تفضيلات الإشعارات',
   'settings.notifications.description': 'اختار إيه اللي ينبهك.',
+  'settings.permissions': 'أذونات التطبيق',
+  'settings.permissions.description': 'إدارة أذونات الكاميرا والميكروفون والموقع والإشعارات.',
   'settings.sound': 'الصوت والنغمات',
   'settings.sound.description': 'نغمات الإشعارات والمكالمات.',
   'settings.devices': 'الأجهزة المتصلة',
