@@ -13,10 +13,10 @@ manifest=manifest.replace(launcher,'')
 const aliases=[]
 for(let i=1;i<=33;i++){
  const id=String(i).padStart(2,'0')
- aliases.push('    <activity-alias android:name=".MainActivityIcon'+id+'" android:targetActivity=".MainActivity" android:enabled="'+(i===1?'true':'false')+'" android:exported="true" android:icon="@mipmap/nafas_icon_'+id+'" android:label="Nafas"><intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter></activity-alias>')
+ aliases.push('    <activity-alias android:name=".MainActivityIcon'+id+'" android:targetActivity=".MainActivity" android:enabled="'+(i===2?'true':'false')+'" android:exported="true" android:icon="@mipmap/nafas_icon_'+id+'" android:label="Nafas"><intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter></activity-alias>')
  for(const pair of [['mdpi',48],['hdpi',72],['xhdpi',96],['xxhdpi',144],['xxxhdpi',192]]){
   const dir=join(root,'android/app/src/main/res/mipmap-'+pair[0]);await mkdir(dir,{recursive:true})
-  await sharp(join(root,'public/app-icons/'+id+'.svg')).resize(pair[1],pair[1]).png().toFile(join(dir,'nafas_icon_'+id+'.png'))
+  await sharp(join(root,'public/app-icons/'+id+'.png')).resize(pair[1],pair[1]).png().toFile(join(dir,'nafas_icon_'+id+'.png'))
  }
 }
 manifest=manifest.replace('</application>',aliases.join('\n')+'\n    </application>')
