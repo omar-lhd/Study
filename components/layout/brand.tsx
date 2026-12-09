@@ -23,6 +23,6 @@ export function Brand({ showName = true }: { showName?: boolean }) {
   const { locale } = usePreferences()
   return <Link href="/" className="flex min-w-0 items-center gap-3" aria-label="Nafas">
     <BrandMark className="rounded-xl" />
-    {showName ? <span className="min-w-0 leading-tight"><span dir="ltr" className="block truncate text-base font-extrabold tracking-[0.02em]">Nafas</span><span className="block text-[0.65rem] font-medium tracking-wide text-muted-foreground">{locale === 'ar' ? 'تنفّس · ركّز · أنجز' : 'Breathe · Focus · Achieve'}</span></span> : null}
+    {showName ? <span className="min-w-0 leading-tight"><span dir="ltr" style={{ fontFamily: "var(--font-brand)" }} className="block truncate text-base font-semibold tracking-[0.01em]">Nafas</span><span className="block text-[0.65rem] font-medium tracking-wide text-muted-foreground">{locale === 'ar' ? 'تنفّس · ركّز · أنجز' : 'Breathe · Focus · Achieve'}</span></span> : null}
   </Link>
 }
