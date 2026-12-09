@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Bell, Camera, CheckCircle2, FileImage, MapPin, Mic, ShieldCheck, Smartphone, LoaderCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
@@ -10,8 +10,8 @@ type NativeBridge={isNativePlatform?:()=>boolean;Plugins?:Record<string,NativePl
 declare global{interface Window{Capacitor?:NativeBridge}}
 export function NativePermissionsPanel(){
  const {locale}=usePreferences();const ar=locale==='ar'
- const [busy,setBusy]=useState('');const [result,setResult]=useState<Record<string,string>>({})
- const native=typeof window!=='undefined'&&Boolean(window.Capacitor?.isNativePlatform?.())
+ const [busy,setBusy]=useState('');const [result,setResult]=useState<Record<string,string>>({});const [native,setNative]=useState(false)
+ useEffect(()=>{const timer=window.setTimeout(()=>setNative(Boolean(window.Capacitor?.isNativePlatform?.())),0);return()=>window.clearTimeout(timer)},[])
  async function run(key:string,action:()=>Promise<string>){setBusy(key);try{const value=await action();setResult(s=>({...s,[key]:value}))}catch(e){setResult(s=>({...s,[key]:e instanceof Error?e.message:(ar?'تعذر طلب الإذن':'Permission request failed')}))}finally{setBusy('')}}
  const labels=[
   {key:'notifications',title:ar?'الإشعارات':'Notifications',description:ar?'السماح للتطبيق بإرسال تنبيهات ومواعيد المذاكرة.':'Allow Nafas to deliver study reminders and alerts.',icon:Bell},
