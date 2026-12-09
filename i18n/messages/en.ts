@@ -401,6 +401,8 @@ export const en: Record<MessageKey, string> = {
   'settings.appearance.description': 'Choose between dark and light mode.',
   'settings.notifications': 'Notification preferences',
   'settings.notifications.description': 'Choose what gets your attention.',
+  'settings.permissions': 'App permissions',
+  'settings.permissions.description': 'Manage camera, microphone, location and notification access.',
   'settings.sound': 'Sound and ringtones',
   'settings.sound.description': 'Notification and call sounds.',
   'settings.devices': 'Connected devices',
