@@ -127,26 +127,7 @@ jobs:
       - name: Generate Android project and native resources
         run: |
           npx cap add android
-          node - <<'NODE'
-          const fs = require('node:fs')
-          const path = 'android/app/src/main/AndroidManifest.xml'
-          let xml = fs.readFileSync(path, 'utf8')
-          const permissions = [
-            'android.permission.POST_NOTIFICATIONS',
-            'android.permission.RECORD_AUDIO',
-            'android.permission.CAMERA',
-            'android.permission.ACCESS_COARSE_LOCATION',
-            'android.permission.ACCESS_FINE_LOCATION'
-          ]
-          const declarations = permissions.map(name => '    <uses-permission android:name="' + name + '" />').join('\n')
-          if (!xml.includes('android.permission.POST_NOTIFICATIONS')) {
-            xml = xml.replace(/(<manifest[^>]*>)/, '$1\n' + declarations + '\n')
-          }
-          if (!xml.includes('android.hardware.camera')) {
-            xml = xml.replace(/(<application)/, '    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    $1')
-          }
-          fs.writeFileSync(path, xml)
-          NODE
+          node scripts/configure-android-permissions.mjs
           npx capacitor-assets generate --android
           node scripts/configure-android-icons.mjs
           npx cap sync android
