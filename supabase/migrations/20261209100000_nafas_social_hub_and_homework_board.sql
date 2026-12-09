@@ -76,6 +76,10 @@ events as(
  from public.homework_post_reactions r join public.homework_posts p on p.id=r.post_id
  where (r.user_id=(select id from me) or p.author_id=(select id from me)) and r.user_id<>p.author_id and r.created_at>now()-interval '90 days'
  union all
+ select case when r.user_id=(select id from me) then c.author_id else r.user_id end,r.created_at,2
+ from public.homework_comment_reactions r join public.homework_comments c on c.id=r.comment_id
+ where (r.user_id=(select id from me) or c.author_id=(select id from me)) and r.user_id<>c.author_id and r.created_at>now()-interval '90 days'
+ union all
  select case when r.user_id=(select id from me) then s.owner_id else r.user_id end,r.created_at,2
  from public.story_reactions r join public.stories s on s.id=r.story_id
  where (r.user_id=(select id from me) or s.owner_id=(select id from me)) and r.user_id<>s.owner_id and r.created_at>now()-interval '90 days'
