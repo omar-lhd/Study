@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { Bell, BellOff, Check, Play } from 'lucide-react'
 type NotificationPlugin = { checkPermissions?: () => Promise<{ display?: string }>; requestPermissions?: () => Promise<{ display?: string }> }
-declare global { interface Window { Capacitor?: { Plugins?: { LocalNotifications?: NotificationPlugin } } } }
+type NotificationBridge = { Plugins?: { LocalNotifications?: NotificationPlugin } }
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input, Label, Select } from '@/components/ui/field'
@@ -23,7 +23,7 @@ export function PersistedSettingsPanel({ panel }: { panel: Panel }) {
     const timer = window.setTimeout(() => {
       const local = readLocalAppSettings()
       setSettings(local)
-      const nativeNotifications = window.Capacitor?.Plugins?.LocalNotifications
+      const nativeNotifications = (window as Window & { Capacitor?: NotificationBridge }).Capacitor?.Plugins?.LocalNotifications
       if (nativeNotifications?.checkPermissions) void nativeNotifications.checkPermissions().then(status => { if (active) setPermission(status.display === 'granted' ? 'granted' : status.display === 'denied' ? 'denied' : 'default') })
       else if (typeof Notification !== 'undefined') setPermission(Notification.permission)
       void (async () => {
