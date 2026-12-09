@@ -7,6 +7,7 @@ import { Card } from '@/components/ui/card'
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states'
 import { usePreferences } from '@/components/providers/preferences-provider'
 import { cloudRest } from '@/lib/chats/cloud-client'
+import { ProgressAnalytics } from '@/features/profile/progress-analytics'
 import {
   listMyXpLedger,
   listMyProgressionRules,
@@ -107,6 +108,7 @@ export function ProgressionSummary() {
           <div className="h-2.5 overflow-hidden rounded-full bg-muted" role="progressbar" aria-label={ar ? 'التقدم للمستوى التالي' : 'Progress to next level'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={summary.level_progress_percent}><div className="h-full rounded-full bg-primary transition-[width]" style={{width: `${Math.max(0, Math.min(100, summary.level_progress_percent))}%`}} /></div>
           <p className="text-xs text-muted-foreground">{ar ? 'التقدم يعتمد على نقاط XP الدائمة، ولا تُخصم النقاط عند تفويت دورة مذاكرة.' : 'Progress uses lifetime XP. Missing a study cycle never removes earned points.'}</p>
         </section>
+        <ProgressAnalytics />
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/15 bg-primary/5 p-3 text-sm">
           <span className="inline-flex items-center gap-2 font-medium"><Clock3 className="size-4 text-primary"/>{ar ? 'دورة التتابع 48 ساعة' : '48-hour streak cycle'}</span>
           <span className="text-xs text-muted-foreground">{summary.next_deadline_at ? (ar ? 'الموعد التالي: ' : 'Next deadline: ') + new Intl.DateTimeFormat(ar ? 'ar-EG' : 'en-US', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(summary.next_deadline_at)) : (ar ? 'لا يوجد موعد نشط حتى الآن' : 'No active streak deadline yet')}</span>
