@@ -1,7 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
-import { CalendarClock, Plus, RefreshCw, ShieldCheck, Swords, Users, UserPlus } from 'lucide-react'
+import { ArrowLeft, CalendarClock, Plus, RefreshCw, ShieldCheck, Swords, Users, UserPlus } from 'lucide-react'
+import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input, Label, Textarea } from '@/components/ui/field'
@@ -183,7 +184,7 @@ export function CommunityChallengesView() {
   const formatDate = (value: string) => new Intl.DateTimeFormat(ar ? 'ar-EG' : 'en-US', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="mx-auto max-w-4xl space-y-6">\n      <Link href="/community" className="inline-flex min-h-10 items-center gap-2 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4 rtl:rotate-180"/>{ar ? "الشلة" : "Community"}</Link>
       <PageHeader
         title={ar ? 'الفرق والتحديات' : 'Teams & challenges'}
         description={ar ? 'أنشئ فريقًا داخل مجتمعك، وانضم إلى تحديات المذاكرة المشتركة.' : 'Create a team within your study community and join shared study challenges.'}
