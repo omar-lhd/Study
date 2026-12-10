@@ -823,3 +823,33 @@ button:not(:disabled), [role="button"], a { cursor: pointer; }
   .nafas-pattern::before, .nafas-pattern::after, [data-app-main] { animation: none !important; }
   .profile-preview-backdrop, .profile-preview-sheet { animation: none !important; }
 }
+/* Premium Nafas ambient flow: low-cost GPU-composited color fields. */
+.nafas-pattern { overflow-x: clip; }
+.nafas-pattern::after {
+  content: "";
+  position: absolute;
+  inset: -18% -12%;
+  z-index: -1;
+  pointer-events: none;
+  opacity: .38;
+  background:
+    radial-gradient(ellipse 42% 34% at 16% 24%, rgb(112 83 255 / 22%), transparent 72%),
+    radial-gradient(ellipse 38% 30% at 82% 18%, rgb(30 196 211 / 16%), transparent 74%),
+    radial-gradient(ellipse 44% 34% at 68% 78%, rgb(190 75 235 / 13%), transparent 72%),
+    radial-gradient(ellipse 35% 28% at 18% 86%, rgb(46 118 235 / 12%), transparent 74%);
+  transform: translate3d(0,0,0);
+  will-change: transform;
+  contain: strict;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nafas-pattern::after { animation: nafas-ambient-flow 26s ease-in-out infinite alternate; }
+  @keyframes nafas-ambient-flow {
+    0% { transform: translate3d(-1.2%, -.6%, 0) scale(1); }
+    50% { transform: translate3d(1%, .7%, 0) scale(1.035); }
+    100% { transform: translate3d(-.5%, 1.1%, 0) scale(1.015); }
+  }
+}
+@media (max-width: 767px) {
+  .study-chat-inbox-grid { overflow: visible !important; }
+  .study-chat-member-list { max-height: none !important; overflow: visible !important; }
+}
