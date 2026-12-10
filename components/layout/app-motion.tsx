@@ -16,14 +16,14 @@ const motionStyles = `
   100% { transform: translate3d(2%, -1%, 0) rotate(3deg) scale(1.06); }
 }
 [data-app-main] {
-  animation: nafas-page-enter 150ms cubic-bezier(.2,.75,.25,1) !important;
-  animation-fill-mode: none !important;
+  animation: nafas-page-enter 115ms cubic-bezier(.2,.75,.25,1) both !important;
+  animation-fill-mode: both !important;
 }
 .nafas-pattern::before, .nafas-pattern::after { will-change: transform; }
 .nafas-pattern::after { filter: none !important; opacity: .2 !important; }
 .profile-preview-backdrop, .profile-preview-sheet {
-  -webkit-backdrop-filter: none !important;
-  backdrop-filter: none !important;
+  -webkit-backdrop-filter: blur(9px) saturate(125%) !important;
+    backdrop-filter: blur(9px) saturate(125%) !important;
 }
 .profile-preview-sheet a[aria-label],
 button[aria-label="Choose platform icon"] {
@@ -44,8 +44,8 @@ a[aria-current="page"] > span {
 @media (max-width: 767px) {
   .nafas-glass-floating, .nafas-bottom-nav, .nafas-topbar,
   .nafas-glass, .profile-preview-backdrop, .profile-preview-sheet {
-    -webkit-backdrop-filter: none !important;
-    backdrop-filter: none !important;
+    -webkit-backdrop-filter: blur(9px) saturate(125%) !important;
+    backdrop-filter: blur(9px) saturate(125%) !important;
   }
 }
 @media (prefers-reduced-motion: reduce) {
