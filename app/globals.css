@@ -853,3 +853,18 @@ button:not(:disabled), [role="button"], a { cursor: pointer; }
   .study-chat-inbox-grid { overflow: visible !important; }
   .study-chat-member-list { max-height: none !important; overflow: visible !important; }
 }
+
+
+/* Message actions appear only on long-press; keep the toolbar light and compositor-friendly. */
+.study-chat-message-menu {
+  transform-origin: 50% 100%;
+  animation: nafas-message-menu-in 150ms cubic-bezier(.2,.8,.2,1) both;
+  contain: layout paint;
+}
+@keyframes nafas-message-menu-in {
+  from { opacity: 0; transform: translate3d(0, 7px, 0) scale(.96); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .study-chat-message-menu { animation: none; }
+}
