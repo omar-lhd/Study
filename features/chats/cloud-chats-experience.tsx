@@ -266,15 +266,20 @@ export function CloudChatsExperience() {
         const convs = convRows.map(conversation => conversation.avatar_url?.startsWith('avatars/')
           ? { ...conversation, avatar_url: signedConversationAvatars[conversation.avatar_url] ?? null }
           : conversation)
-        const unreadPairs = await Promise.all(memberRows.map(async row => {
-          const since = row.last_read_at ?? '1970-01-01T00:00:00.000Z'
-          const unread = await cloudRest<{ id: string }[]>(`messages?select=id&conversation_id=eq.${row.conversation_id}&sender_id=neq.${session.user.id}&created_at=gt.${encodeURIComponent(since)}&deleted_for_everyone=eq.false&limit=100`)
-          return [row.conversation_id, unread.length] as const
-        }))
-        setUnreadCounts(Object.fromEntries(unreadPairs))
-        const recentMessages = await cloudRest<{ conversation_id: string; content: string; created_at: string }[]>(`messages?select=conversation_id,content,created_at&conversation_id=${apiFilter(ids)}&order=created_at.desc&limit=100`)
+        // One bounded query replaces the previous per-conversation unread-count fan-out.
+        // Rows arrive newest-first, so the first row per conversation is its preview.
+        const recentMessages = await cloudRest<{ conversation_id: string; content: string; created_at: string; sender_id: string }[]>(
+          `messages?select=conversation_id,content,created_at,sender_id&conversation_id=${apiFilter(ids)}&deleted_for_everyone=eq.false&order=created_at.desc&limit=1000`
+        )
         const previews: Record<string, string> = {}
-        for (const row of recentMessages) if (!(row.conversation_id in previews)) previews[row.conversation_id] = row.content
+        const unreadCounts: Record<string, number> = Object.fromEntries(memberRows.map(row => [row.conversation_id, 0]))
+        const readAtByConversation = new Map(memberRows.map(row => [row.conversation_id, row.last_read_at ?? '1970-01-01T00:00:00.000Z']))
+        for (const row of recentMessages) {
+          if (!(row.conversation_id in previews)) previews[row.conversation_id] = row.content
+          const readAt = readAtByConversation.get(row.conversation_id) ?? '1970-01-01T00:00:00.000Z'
+          if (row.sender_id !== session.user.id && row.created_at > readAt) unreadCounts[row.conversation_id] = (unreadCounts[row.conversation_id] ?? 0) + 1
+        }
+        setUnreadCounts(unreadCounts)
         setConversationPreviews(previews)
         const sortedConversations = [...convs].sort((a, b) => {
           const aPinned = memberRows.find(row => row.conversation_id === a.id)?.pinned ? 1 : 0
@@ -301,7 +306,7 @@ export function CloudChatsExperience() {
           setPeerNames(names)
           setPeerAvatars(avatars)
         } else { setPeerNames({}); setPeerAvatars({}) }
-        void writeOfflineSnapshot(`chat:conversations:${session.user.id}`, { conversations: sortedConversations, unreadCounts: Object.fromEntries(unreadPairs), preferences: Object.fromEntries(memberRows.map(row => [row.conversation_id, { pinned: row.pinned, muted: row.muted }])), previews, peerNames: names, peerAvatars: avatars, conversationMembers: memberMap }).catch(() => {})
+        void writeOfflineSnapshot(`chat:conversations:${session.user.id}`, { conversations: sortedConversations, unreadCounts, preferences: Object.fromEntries(memberRows.map(row => [row.conversation_id, { pinned: row.pinned, muted: row.muted }])), previews, peerNames: names, peerAvatars: avatars, conversationMembers: memberMap }).catch(() => {})
         const firstConversation = convs[0]
         if (firstConversation) setActiveId(current => current || firstConversation.id)
       } else { setConversations([]); setUnreadCounts({}); setConversationPreviews({}); setPeerNames({}); setPeerAvatars({}); setConversationMembers({}); setConversationPreferences({}); void writeOfflineSnapshot(`chat:conversations:${session.user.id}`, { conversations: [], unreadCounts: {}, preferences: {}, previews: {}, peerNames: {}, peerAvatars: {}, conversationMembers: {} }).catch(() => {}) }
