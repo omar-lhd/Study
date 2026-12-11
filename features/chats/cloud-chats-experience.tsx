@@ -71,6 +71,7 @@ export function CloudChatsExperience() {
   const [messageReactions, setMessageReactions] = useState<Record<string, MessageReaction[]>>({})
   const [activeMessageMenuId, setActiveMessageMenuId] = useState<string | null>(null)
   const [messageMenuPlacement, setMessageMenuPlacement] = useState<'above' | 'below'>('above')
+  const [messageMenuPosition, setMessageMenuPosition] = useState({ top: 16, left: 16 })
   const [replyToMessageId, setReplyToMessageId] = useState<string | null>(null)
   const [editingMessageId, setEditingMessageId] = useState<string | null>(null)
   const [editingText, setEditingText] = useState('')
@@ -130,6 +131,8 @@ export function CloudChatsExperience() {
   const [status, setStatus] = useState('')
   const [profileOpen, setProfileOpen] = useState(false)
   const [profilePreview, setProfilePreview] = useState<Profile | null>(null)
+  const [profilePreviewExpanded, setProfilePreviewExpanded] = useState(false)
+  const profileDragStartY = useRef<number | null>(null)
   const [profileName, setProfileName] = useState('')
   const [profileUsername, setProfileUsername] = useState('')
   const [profileBio, setProfileBio] = useState('')
@@ -177,10 +180,12 @@ export function CloudChatsExperience() {
 
   function openMessageActions(messageId: string) {
     const messageNode = document.getElementById(`cloud-message-${messageId}`)
-    const logNode = messageNode?.closest('[role="log"]')
-    const messageTop = messageNode?.getBoundingClientRect().top ?? 0
-    const logTop = logNode?.getBoundingClientRect().top ?? 0
-    setMessageMenuPlacement(messageTop - logTop > 176 ? 'above' : 'below')
+    const rect = messageNode?.getBoundingClientRect()
+    const menuWidth = Math.min(320, window.innerWidth - 32)
+    const left = Math.max(16, Math.min((rect?.left ?? 16), window.innerWidth - menuWidth - 16))
+    const placeAbove = Boolean(rect && rect.top > 220)
+    setMessageMenuPosition({ left, top: placeAbove ? Math.max(16, rect!.top - 174) : Math.min(window.innerHeight - 220, (rect?.bottom ?? 80) + 12) })
+    setMessageMenuPlacement(placeAbove ? 'above' : 'below')
     setActiveMessageMenuId(messageId)
   }
 
@@ -1131,7 +1136,7 @@ export function CloudChatsExperience() {
                     <p className="mt-1 flex items-center justify-end gap-1 text-[10px] text-muted-foreground">{message.pinned_at ? '📌 ' : ''}{message.edited_at ? t('cloud.messages.edited') + ' · ' : ''}{new Date(message.created_at).toLocaleTimeString(locale === 'ar' ? 'ar-EG' : 'en-US')}{message.pending ? <span>{locale === 'ar' ? '· في انتظار الاتصال' : '· queued'}</span> : mine ? <span aria-label={messageReceiptStatus[message.id] ?? 'sent'} className={messageReceiptStatus[message.id] === 'read' ? 'text-primary' : ''}>{messageReceiptStatus[message.id] === 'read' ? '✓✓' : messageReceiptStatus[message.id] === 'delivered' ? '✓' : '·'}{messageReceiptStatus[message.id] === 'read' && message.id === lastReadOutgoingMessageId ? <span className="ms-1">{locale === 'ar' ? 'تمت المشاهدة' : 'Seen'}</span> : null}</span> : null}</p>
                   </article>
                   {reactions.length ? <div className={`study-chat-reaction-list mt-1 flex flex-wrap gap-1 ${mine ? 'justify-end' : 'justify-start'}`}>{reactions.map(reaction => <button key={reaction.emoji} type="button" aria-pressed={reaction.reacted} aria-label={`${reaction.emoji} · ${reaction.count} ${locale === 'ar' ? 'تفاعلات' : 'reactions'}`} title={`${reaction.count}`} onClick={() => void toggleMessageReaction(message.id, reaction.emoji)} className={`study-chat-reaction-chip inline-flex min-h-7 items-center gap-1.5 rounded-full px-2 py-0.5 text-xs ${reaction.reacted ? 'is-reacted' : ''}`}><span aria-hidden="true">{reaction.emoji}</span><span className="tabular-nums">{reaction.count}</span></button>)}</div> : null}
-                  {activeMessageMenuId === message.id && !message.pending ? <div data-message-actions role="group" aria-label={locale === 'ar' ? 'إجراءات الرسالة' : 'Message actions'} className={`study-chat-message-menu absolute start-0 top-0 z-30 ${messageMenuPlacement === 'below' ? 'is-below' : ''}`} onPointerDown={event => event.stopPropagation()}>
+                  {activeMessageMenuId === message.id && !message.pending ? <div data-message-actions role="group" aria-label={locale === 'ar' ? 'إجراءات الرسالة' : 'Message actions'} className={`study-chat-message-menu study-chat-message-menu-fixed z-50 ${messageMenuPlacement === 'below' ? 'is-below' : ''}`} style={{ top: messageMenuPosition.top, left: messageMenuPosition.left }} onPointerDown={event => event.stopPropagation()}>
                     <div className="flex items-center justify-between gap-1 border-b border-border/60 px-1 pb-2">{['❤️','👍','😂','😮','😢','🔥'].map(emoji => <button key={emoji} type="button" aria-label={(locale === 'ar' ? 'تفاعل ' : 'React ') + emoji} className="study-chat-reaction-choice grid size-9 shrink-0 place-items-center rounded-full text-lg" onClick={() => { void toggleMessageReaction(message.id, emoji); setActiveMessageMenuId(null) }}>{emoji}</button>)}</div>
                     <div className="grid grid-cols-2 gap-1 pt-2">
                       <button type="button" className="study-chat-menu-action" onClick={() => { setReplyToMessageId(message.id); setActiveMessageMenuId(null) }}><Reply/><span>{t('cloud.messages.reply')}</span></button>
@@ -1165,17 +1170,27 @@ export function CloudChatsExperience() {
           </div>
         </DialogContent>
       </Dialog>
-      <Dialog open={profilePreview !== null} onOpenChange={open => { if (!open) setProfilePreview(null) }}>
-        <DialogContent className="study-glass-modal max-w-sm rounded-[1.8rem]">
-          <DialogTitle>{profilePreview?.display_name ?? t('cloud.members.member')}</DialogTitle>
-          <DialogDescription>{profilePreview?.username ? `@${profilePreview.username}` : locale === 'ar' ? 'ملف عضو في Study' : 'Study community member'}</DialogDescription>
-          {profilePreview ? <div className="grid justify-items-center gap-3 py-3 text-center">
-            <Avatar name={profilePreview.display_name} src={profilePreview.avatar_url ?? undefined} size="xl" className="size-24"/>
-            {profilePreview.bio ? <p className="max-w-full whitespace-pre-wrap break-words text-sm text-muted-foreground" dir="auto">{profilePreview.bio}</p> : null}
-            <Button className="w-full" onClick={() => { const member = profilePreview; setProfilePreview(null); void startDirect(member) }}><MessageCircle data-icon="inline-start"/>{locale === 'ar' ? 'إرسال رسالة' : 'Message'}</Button>
-          </div> : null}
-        </DialogContent>
-      </Dialog>
+      {profilePreview ? <div className="nafas-profile-sheet-backdrop fixed inset-0 z-[80] flex items-end justify-center bg-slate-950/65 backdrop-blur-md" onClick={() => { setProfilePreview(null); setProfilePreviewExpanded(false) }}>
+        <section role="dialog" aria-modal="true" aria-label={locale === 'ar' ? 'الملف العام' : 'Public profile'} className={`nafas-profile-sheet study-glass-modal relative w-full max-w-2xl overflow-hidden rounded-t-[2rem] ${profilePreviewExpanded ? 'is-expanded' : ''}`} onClick={event => event.stopPropagation()}>
+          <div className="nafas-profile-sheet-handle-zone flex touch-none justify-center px-6 pb-3 pt-3" onPointerDown={event => { profileDragStartY.current = event.clientY; event.currentTarget.setPointerCapture(event.pointerId) }} onPointerUp={event => { const start = profileDragStartY.current; profileDragStartY.current = null; if (start === null) return; const delta = event.clientY - start; if (delta < -48) setProfilePreviewExpanded(true); if (delta > 64) { if (profilePreviewExpanded) setProfilePreviewExpanded(false); else setProfilePreview(null) } }}>
+            <span className="h-1.5 w-14 rounded-full bg-white/35"/>
+          </div>
+          <header className="flex items-center justify-between gap-3 px-5 pb-3">
+            <div className="min-w-0"><p className="text-[10px] font-semibold uppercase tracking-[.22em] text-primary">NAFAS · COMMUNITY</p><h2 className="truncate text-lg font-semibold">{locale === 'ar' ? 'الملف العام' : 'Public profile'}</h2></div>
+            <Button type="button" size="sm" variant="ghost" className="size-10 shrink-0 rounded-full p-0" aria-label={locale === 'ar' ? 'رجوع' : 'Back'} onClick={() => { if (profilePreviewExpanded) setProfilePreviewExpanded(false); else setProfilePreview(null) }}><ArrowLeft className="rtl:-scale-x-100"/></Button>
+          </header>
+          <div className="nafas-profile-sheet-scroll max-h-[calc(88dvh-4.5rem)] overflow-y-auto">
+            <div className="nafas-profile-cover relative h-36 sm:h-48"><div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-slate-950/45"/></div>
+            <div className="-mt-12 relative grid justify-items-center gap-3 px-5 pb-8 text-center">
+              <Avatar name={profilePreview.display_name} src={profilePreview.avatar_url ?? undefined} size="xl" className="size-24 border-4 border-[var(--elevated)] shadow-2xl"/>
+              <div className="grid gap-1"><h3 className="text-2xl font-bold">{profilePreview.display_name}</h3><p className="text-sm text-muted-foreground" dir="ltr">{profilePreview.username ? `@${profilePreview.username}` : ''}</p></div>
+              {profilePreview.bio ? <p className="max-w-xl whitespace-pre-wrap break-words text-sm leading-7 text-muted-foreground" dir="auto">{profilePreview.bio}</p> : null}
+              <Button className="mt-2 w-full max-w-sm rounded-2xl" onClick={() => { const member = profilePreview; setProfilePreview(null); setProfilePreviewExpanded(false); void startDirect(member) }}><MessageCircle data-icon="inline-start"/>{locale === 'ar' ? 'إرسال رسالة' : 'Message'}</Button>
+            </div>
+          </div>
+          {!profilePreviewExpanded ? <p className="pb-3 text-center text-xs text-muted-foreground">{locale === 'ar' ? 'اسحب لأعلى للتوسيع' : 'Swipe up to expand'}</p> : null}
+        </section>
+      </div> : null}
       <Dialog open={activeStory !== null} onOpenChange={open => { if (!open) { setActiveStory(null); setStoryViewers([]) } }}>
         <DialogContent className="study-glass-modal max-w-lg rounded-[1.8rem]">
           <DialogTitle>{t('cloud.stories.viewerTitle')}</DialogTitle>
