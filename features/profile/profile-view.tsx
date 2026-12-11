@@ -137,8 +137,11 @@ export function ProfileView() {
     }
     refresh()
     const stopRealtime = subscribeMyStudyBondsRealtime(refresh)
-    const interval = window.setInterval(refresh, 30_000)
-    return () => { active = false; stopRealtime(); window.clearInterval(interval) }
+    const interval = window.setInterval(() => { if (document.visibilityState === 'visible' && navigator.onLine) refresh() }, 3 * 60_000)
+    const onVisible = () => { if (document.visibilityState === 'visible' && navigator.onLine) refresh() }
+    document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('online', onVisible)
+    return () => { active = false; stopRealtime(); window.clearInterval(interval); document.removeEventListener('visibilitychange', onVisible); window.removeEventListener('online', onVisible) }
   }, [ar, refreshBonds])
 
   async function runBondAction(action: 'invite'|'accept'|'leave', bondId?: string) {
