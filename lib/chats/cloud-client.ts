@@ -273,7 +273,13 @@ export async function cloudRest<T>(path: string, init: RequestInit = {}): Promis
   if (!response.ok) {
     const data = await response.json().catch(() => ({}))
     const message = data.message ?? data.details ?? data.hint
-    throw new Error(typeof message === 'string' ? message : `Community request failed (${response.status})`)
+    // Never leak gateway/PostgREST internals into a consumer-facing screen.
+    if (response.status === 401) throw new Error('Your sign-in session expired. Please sign in again.')
+    if (response.status === 403) throw new Error('You do not have permission to complete this action.')
+    if (response.status === 404) throw new Error('This content is no longer available. Refresh and try again.')
+    if (response.status === 429) throw new Error('Too many requests. Please wait a moment and try again.')
+    if (response.status >= 500) throw new Error('The service is temporarily unavailable. Please try again shortly.')
+    throw new Error(typeof message === 'string' ? message : 'Could not complete the request. Please try again.')
   }
   return parseCloudResponse<T>(response)
 }
