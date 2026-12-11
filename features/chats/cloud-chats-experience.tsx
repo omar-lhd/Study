@@ -14,7 +14,7 @@ import { cloudRest, cloudStorageRemove, cloudStorageSignedUrl, cloudStorageSigne
 import { formatMediaDuration, normalizeMediaMimeType, validateChatMedia, validateStoryImage } from '@/lib/chats/validation'
 import { cacheConversationMessages, enqueuePendingChatMessage, readCachedConversationMessages, readPendingChatMessages, readOfflineSnapshot, writeOfflineSnapshot, type PendingChatMessage } from '@/lib/chats/offline-store'
 
-type Profile = { id: string; display_name: string; username: string | null; avatar_url: string | null; avatar_storage_path?: string | null; bio: string | null; profile_metadata?: Record<string, unknown> | null }
+type Profile = { id: string; display_name: string; username: string | null; avatar_url: string | null; avatar_storage_path?: string | null; bio: string | null; created_at?: string | null; profile_metadata?: Record<string, unknown> | null }
 type PublicProfileDetails = { user_id: string; avatar_data: string | null; banner_data: string | null; social_links: Array<{ platform: string; url: string }> }
 type Conversation = { id: string; kind: 'direct' | 'group'; title: string | null; avatar_url: string | null; last_message_at: string | null; created_at: string }
 type Membership = { conversation_id: string; last_read_at: string | null; muted: boolean; pinned: boolean }
@@ -242,7 +242,7 @@ export function CloudChatsExperience() {
         setProfileName(me.display_name ?? ''); setProfileUsername(me.username ?? ''); setProfileBio(me.bio ?? '')
         setStoryAudience(me.profile_metadata?.default_story_audience === 'selected-members' ? 'selected-members' : 'community')
       }
-      const directoryRows = await cloudRest<Profile[]>('profiles?select=id,display_name,username,avatar_url,bio&order=display_name.asc&limit=100')
+      const directoryRows = await cloudRest<Profile[]>('profiles?select=id,display_name,username,avatar_url,bio,created_at&order=display_name.asc&limit=100')
       const directory = await resolveAvatarProfiles(directoryRows)
       const otherMembers = directory.filter(item => item.id !== session.user.id)
       setMembers(otherMembers)
@@ -1185,12 +1185,12 @@ export function CloudChatsExperience() {
       </Dialog>
       {profilePreview ? <div className="nafas-profile-sheet-backdrop fixed inset-0 z-[80] flex items-end justify-center bg-slate-950/65 backdrop-blur-md" onClick={() => { setProfilePreview(null); setProfilePreviewExpanded(false) }}>
         <section role="dialog" aria-modal="true" aria-label={locale === 'ar' ? 'الملف العام' : 'Public profile'} className={`nafas-profile-sheet study-glass-modal relative w-full max-w-2xl overflow-hidden rounded-t-[2rem] ${profilePreviewExpanded ? 'is-expanded' : ''}`} onClick={event => event.stopPropagation()}>
-          <div className="nafas-profile-sheet-handle-zone flex touch-none justify-center px-6 pb-3 pt-3" onPointerDown={event => { profileDragStartY.current = event.clientY; event.currentTarget.setPointerCapture(event.pointerId) }} onPointerUp={event => { const start = profileDragStartY.current; profileDragStartY.current = null; if (start === null) return; const delta = event.clientY - start; if (delta < -48) setProfilePreviewExpanded(true); if (delta > 64) { if (profilePreviewExpanded) setProfilePreviewExpanded(false); else setProfilePreview(null) } }}>
+          <div className="nafas-profile-sheet-handle-zone flex touch-none justify-center px-6 pb-3 pt-3" onPointerDown={event => { profileDragStartY.current = event.clientY; event.currentTarget.setPointerCapture(event.pointerId) }} onPointerUp={event => { const start = profileDragStartY.current; profileDragStartY.current = null; if (start === null) return; const delta = event.clientY - start; if (delta < -48) setProfilePreviewExpanded(true); if (delta > 64) { setProfilePreviewExpanded(false); setProfilePreview(null) } }}>
             <span className="h-1.5 w-14 rounded-full bg-white/35"/>
           </div>
           <header className="flex items-center justify-between gap-3 px-5 pb-3">
             <div className="min-w-0"><p className="text-[10px] font-semibold uppercase tracking-[.22em] text-primary">NAFAS · COMMUNITY</p><h2 className="truncate text-lg font-semibold">{locale === 'ar' ? 'الملف العام' : 'Public profile'}</h2></div>
-            <Button type="button" size="sm" variant="ghost" className="size-10 shrink-0 rounded-full p-0" aria-label={locale === 'ar' ? 'رجوع' : 'Back'} onClick={() => { if (profilePreviewExpanded) setProfilePreviewExpanded(false); else setProfilePreview(null) }}><ArrowLeft className="rtl:-scale-x-100"/></Button>
+            <Button type="button" size="sm" variant="ghost" className="size-10 shrink-0 rounded-full p-0" aria-label={locale === 'ar' ? 'رجوع' : 'Back'} onClick={() => { setProfilePreviewExpanded(false); setProfilePreview(null) }}><ArrowLeft className="rtl:-scale-x-100"/></Button>
           </header>
           <div className="nafas-profile-sheet-scroll max-h-[calc(88dvh-4.5rem)] overflow-y-auto">
             <div className="nafas-profile-cover relative h-36 sm:h-48" style={profilePreviewDetails?.banner_data ? { backgroundImage: `linear-gradient(180deg,transparent 55%,rgba(8,12,28,.62)),url("${profilePreviewDetails.banner_data}")`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}><div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-slate-950/45"/></div>
@@ -1199,6 +1199,7 @@ export function CloudChatsExperience() {
               <div className="grid gap-1"><h3 className="text-2xl font-bold">{profilePreview.display_name}</h3><p className="text-sm text-muted-foreground" dir="ltr">{profilePreview.username ? `@${profilePreview.username}` : ''}</p></div>
               {profilePreview.bio ? <p className="max-w-xl whitespace-pre-wrap break-words text-sm leading-7 text-muted-foreground" dir="auto">{profilePreview.bio}</p> : null}
               {profilePreviewDetails?.social_links?.length ? <div className="mt-2 flex flex-wrap justify-center gap-3">{profilePreviewDetails.social_links.map(link => <a key={link.platform} href={link.url} target="_blank" rel="noopener noreferrer" aria-label={link.platform} className="nafas-social-icon-tile"><SocialBrandIcon platform={link.platform} className="size-6" /></a>)}</div> : null}
+              {profilePreview.created_at ? <p className="mt-1 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-xs text-muted-foreground">{locale === 'ar' ? 'عضو منذ ' : 'Member since '}{new Date(profilePreview.created_at).toLocaleDateString(locale === 'ar' ? 'ar-EG' : 'en-US', { month: 'long', year: 'numeric' })}</p> : null}
               <Button className="mt-2 w-full max-w-sm rounded-2xl" onClick={() => { const member = profilePreview; setProfilePreview(null); setProfilePreviewExpanded(false); void startDirect(member) }}><MessageCircle data-icon="inline-start"/>{locale === 'ar' ? 'إرسال رسالة' : 'Message'}</Button>
             </div>
           </div>
