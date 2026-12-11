@@ -41,7 +41,7 @@ if(!java.includes('NafasIconBridge')){
  '    context.getSharedPreferences("nafas-app-icon",android.content.Context.MODE_PRIVATE).edit().putString("selected",String.format(java.util.Locale.ROOT,"%02d",id)).apply();',
  '    return true;',
  '  }',
- '  @android.webkit.JavascriptInterface public String getIcon() { return context.getSharedPreferences("nafas-app-icon",android.content.Context.MODE_PRIVATE).getString("selected","01"); }',
+ '  @android.webkit.JavascriptInterface public String getIcon() { return context.getSharedPreferences("nafas-app-icon",android.content.Context.MODE_PRIVATE).getString("selected","02"); }',
  '}'
  ].join('\n')
  const updated=java.replace(/}\s*$/,'  @Override public void onCreate(android.os.Bundle savedInstanceState) { super.onCreate(savedInstanceState); getBridge().getWebView().addJavascriptInterface(new NafasIconBridge(this), "NafasAndroid"); }\n}\n'+bridge)
