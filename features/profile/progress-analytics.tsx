@@ -31,7 +31,7 @@ export function AppUsageTracker() {
     const tick = () => {
       const now = Date.now()
       if (document.visibilityState === 'visible' && document.hasFocus()) {
-        const elapsed = Math.min(30, Math.max(0, (now-last)/1000))
+        const elapsed = Math.min(90, Math.max(0, (now-last)/1000))
         if (elapsed > 0) {
           const key = dateKey(new Date(now))
           const data = readUsage()
@@ -44,7 +44,7 @@ export function AppUsageTracker() {
       }
       last = now
     }
-    const timer = window.setInterval(tick, 15000)
+    const timer = window.setInterval(tick, 60_000)
     const reset = () => { last = Date.now() }
     document.addEventListener('visibilitychange', reset)
     window.addEventListener('focus', reset)
@@ -68,7 +68,7 @@ export function ProgressAnalytics() {
     const refresh = () => { setUsage(readUsage()); setNow(Date.now()) }
     refresh()
     window.addEventListener('nafas:usage-updated', refresh)
-    const timer = window.setInterval(refresh, 30000)
+    const timer = window.setInterval(refresh, 60_000)
     return () => { window.removeEventListener('nafas:usage-updated', refresh); window.clearInterval(timer) }
   }, [])
   useEffect(() => {
