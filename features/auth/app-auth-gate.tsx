@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react'
 import { usePathname } from 'next/navigation'
-import { CheckCircle2, KeyRound, ShieldCheck, LogOut } from 'lucide-react'
+import { CheckCircle2, KeyRound, ShieldCheck, LogOut, WifiOff } from 'lucide-react'
 import { BrandMark } from '@/components/layout/brand'
 import { Button } from '@/components/ui/button'
 import { Input, Label } from '@/components/ui/field'
@@ -11,7 +11,7 @@ import { cloudRest, getCloudUserMessage, invokeAdminFunction, readCloudSession, 
 import { readOfflineSnapshot, writeOfflineSnapshot } from '@/lib/chats/offline-store'
 import { OfflineOutboxSync } from './offline-outbox-sync'
 
-type Stage = 'loading' | 'checking' | 'auth' | 'profile' | 'activation' | 'ready'
+type Stage = 'loading' | 'checking' | 'auth' | 'profile' | 'activation' | 'offline' | 'ready'
 type Profile = { id: string; display_name: string; username: string | null; bio: string | null }
 type Membership = { group_id: string; user_id: string }
 
@@ -75,7 +75,7 @@ export function AppAuthGate({ children }: { children: ReactNode }) {
         if (!navigator.onLine) {
           const cached = await readOfflineSnapshot<{ approved: boolean; profileReady: boolean; checkedAt: number }>(`auth-access:${userId}`).catch(() => null)
           if (active && cached?.approved && cached.profileReady && Date.now() - cached.checkedAt < 7 * 24 * 60 * 60 * 1000) setStage('ready')
-          else if (active) setStage('activation')
+          else if (active) setStage('offline')
           return
         }
         const [profiles, memberships] = await Promise.all([
@@ -119,6 +119,12 @@ export function AppAuthGate({ children }: { children: ReactNode }) {
     return () => { active = false }
   }, [hydrated, userId, retryCount])
   /* eslint-enable react-hooks/set-state-in-effect */
+
+  useEffect(() => {
+    const retryWhenOnline = () => setRetryCount(value => value + 1)
+    window.addEventListener('online', retryWhenOnline)
+    return () => window.removeEventListener('online', retryWhenOnline)
+  }, [])
 
   /* Admin authorization is checked only on the admin route and never blocks normal navigation. */
   useEffect(() => {
@@ -288,6 +294,16 @@ export function AppAuthGate({ children }: { children: ReactNode }) {
   }
 
   if (stage === 'ready') return <><OfflineOutboxSync />{children}</>
+  if (stage === 'offline') return (
+    <main className="flex min-h-dvh items-center justify-center bg-background px-6 py-10">
+      <section className="w-full max-w-md rounded-[2rem] border border-border bg-card p-7 text-center shadow-panel sm:p-9">
+        <div className="mx-auto mb-5 grid size-14 place-items-center rounded-2xl bg-amber-500/10 text-amber-300"><WifiOff className="size-7"/></div>
+        <h1 className="text-xl font-bold">{ar ? 'لا يوجد اتصال بالإنترنت' : 'You are offline'}</h1>
+        <p className="mt-3 text-sm leading-7 text-muted-foreground">{ar ? 'لم نجد بيانات دخول محفوظة على هذا الجهاز. اتصل بالإنترنت وسنستكمل التحقق تلقائيًا.' : 'No approved offline session is saved on this device. Reconnect and we will resume verification automatically.'}</p>
+        <Button type="button" className="mt-6 w-full" variant="outline" onClick={() => setRetryCount(value => value + 1)}>{ar ? 'إعادة المحاولة' : 'Try again'}</Button>
+      </section>
+    </main>
+  )
 
   return (
     <main className="flex min-h-dvh items-stretch justify-center bg-background px-0 py-0 sm:items-center sm:px-4 sm:py-8">
