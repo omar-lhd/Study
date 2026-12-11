@@ -7,7 +7,7 @@ import { BrandMark } from '@/components/layout/brand'
 import { Button } from '@/components/ui/button'
 import { Input, Label } from '@/components/ui/field'
 import { usePreferences } from '@/components/providers/preferences-provider'
-import { cloudRest, invokeAdminFunction, readCloudSession, requestEmailOtp, verifyEmailOtp, signOutCloud, subscribeCloudSession } from '@/lib/chats/cloud-client'
+import { cloudRest, getCloudUserMessage, invokeAdminFunction, readCloudSession, requestEmailOtp, verifyEmailOtp, signOutCloud, subscribeCloudSession } from '@/lib/chats/cloud-client'
 import { readOfflineSnapshot, writeOfflineSnapshot } from '@/lib/chats/offline-store'
 import { OfflineOutboxSync } from './offline-outbox-sync'
 
@@ -170,14 +170,9 @@ export function AppAuthGate({ children }: { children: ReactNode }) {
         setError(ar ? 'رمز التحقق غير صحيح أو انتهت صلاحيته. راجعه أو اطلب رمزًا جديدًا.' : 'The verification code is invalid or expired. Check it or request a new code.')
       } else {
         // Preserve the actual Supabase/network failure so signup problems are diagnosable.
-        const safeMessage = message
-          .replace(/https?:\/\/\S+/g, '')
-          .replace(/[\r\n]+/g, ' ')
-          .trim()
-          .slice(0, 220)
-        setError(safeMessage || (ar
-          ? 'تعذر إكمال العملية. تحقق من إعدادات التسجيل واتصال الإنترنت ثم حاول مجددًا.'
-          : 'Could not complete the request. Check signup configuration and your connection, then try again.'))
+        setError(getCloudUserMessage(cause, locale, ar
+          ? 'تعذر إكمال العملية. تحقق من اتصال الإنترنت وحاول مرة أخرى.'
+          : 'Could not complete the request. Check your connection and try again.'))
       }
     } finally {
       setBusy(false)
@@ -196,7 +191,7 @@ export function AppAuthGate({ children }: { children: ReactNode }) {
       const message = cause instanceof Error ? cause.message : ''
       setError(/rate|too many|429|over_request_rate_limit/i.test(message)
         ? (ar ? 'طلبات كتير في وقت قصير. استنى شوية قبل إعادة الإرسال.' : 'Too many requests. Wait a little before requesting another code.')
-        : (ar ? 'تعذر إرسال رمز جديد. حاول مرة تانية.' : 'Could not send a new code. Please try again.'))
+        : getCloudUserMessage(cause, locale, ar ? 'تعذر إرسال رمز جديد. حاول مرة أخرى.' : 'Could not send a new code. Please try again.'))
     } finally {
       setBusy(false)
     }
