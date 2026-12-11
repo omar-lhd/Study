@@ -230,7 +230,6 @@ export function CloudChatsExperience() {
     if (!session || loadDataInFlightRef.current || !navigator.onLine) return
     loadDataInFlightRef.current = true
     setError('')
-    setDataLoading(false)
     try {
       const [cachedPeople, cachedConversations, cachedStories, cachedNotifications] = await Promise.all([
         readOfflineSnapshot<{ profile: Profile | null; members: Profile[] }>(`chat:people:${session.user.id}`).catch(() => null),
