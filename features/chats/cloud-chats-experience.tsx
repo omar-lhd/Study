@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type FormEvent } from 'react'
 import Image from 'next/image'
+import { createPortal } from 'react-dom'
 import { ArrowLeft, MessageCircle, Plus, Search, Send, Users, BookOpen, Paperclip, Mic, Square, Bell, BellOff, Pin, PinOff, X, Camera, Sparkles, Copy, Forward, Pencil, Reply, Trash2 } from 'lucide-react'
 import { Avatar } from '@/components/ui/avatar'
 import { SocialBrandIcon } from '@/components/ui/social-brand-icon'
@@ -72,6 +73,7 @@ export function CloudChatsExperience() {
   const [peerAvatars, setPeerAvatars] = useState<Record<string, string>>({})
   const [messageReactions, setMessageReactions] = useState<Record<string, MessageReaction[]>>({})
   const [activeMessageMenuId, setActiveMessageMenuId] = useState<string | null>(null)
+  const loadDataInFlightRef = useRef(false)
   const [messageMenuPlacement, setMessageMenuPlacement] = useState<'above' | 'below'>('above')
   const [messageMenuPosition, setMessageMenuPosition] = useState({ top: 16, left: 16 })
   const [replyToMessageId, setReplyToMessageId] = useState<string | null>(null)
@@ -198,10 +200,11 @@ export function CloudChatsExperience() {
   function openMessageActions(messageId: string) {
     const messageNode = document.getElementById(`cloud-message-${messageId}`)
     const rect = messageNode?.getBoundingClientRect()
-    const menuWidth = Math.min(320, window.innerWidth - 32)
-    const left = Math.max(16, Math.min((rect?.left ?? 16), window.innerWidth - menuWidth - 16))
-    const placeAbove = Boolean(rect && rect.top > 220)
-    setMessageMenuPosition({ left, top: placeAbove ? Math.max(16, rect!.top - 174) : Math.min(window.innerHeight - 220, (rect?.bottom ?? 80) + 12) })
+    const menuWidth = Math.min(320, window.innerWidth - 24)
+    const left = Math.max(12, Math.round((window.innerWidth - menuWidth) / 2))
+    const placeAbove = Boolean(rect && rect.top > 280)
+    const top = placeAbove ? Math.max(12, rect!.top - 236) : Math.min(window.innerHeight - 248, (rect?.bottom ?? 80) + 12)
+    setMessageMenuPosition({ left, top: Math.max(12, top) })
     setMessageMenuPlacement(placeAbove ? 'above' : 'below')
     setActiveMessageMenuId(messageId)
   }
@@ -224,9 +227,10 @@ export function CloudChatsExperience() {
   }, [storyImagePreview])
 
   const loadData = useCallback(async () => {
-    if (!session) return
+    if (!session || loadDataInFlightRef.current || !navigator.onLine) return
+    loadDataInFlightRef.current = true
     setError('')
-    setDataLoading(true)
+    setDataLoading(false)
     try {
       const [cachedPeople, cachedConversations, cachedStories, cachedNotifications] = await Promise.all([
         readOfflineSnapshot<{ profile: Profile | null; members: Profile[] }>(`chat:people:${session.user.id}`).catch(() => null),
@@ -321,6 +325,7 @@ export function CloudChatsExperience() {
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : t('cloud.error.loadChats'))
     } finally {
+      loadDataInFlightRef.current = false
       setDataLoading(false)
     }
   }, [session, t, setActiveId, setStoryAudience])
@@ -361,7 +366,7 @@ export function CloudChatsExperience() {
       const queuedMessages: Message[] = queuedRows.map(item => ({ id: item.id, conversation_id: item.conversation_id, sender_id: item.sender_id, content: item.content, created_at: item.created_at, reply_to_message_id: item.reply_to_message_id, deleted_for_everyone: false, edited_at: null, pinned_at: null, pending: true, pending_attachment: Boolean(item.attachment), message_type: item.attachment ? (item.attachment.mime_type.startsWith('image/') ? 'image' : item.attachment.mime_type.startsWith('audio/') ? 'voice' : 'file') : 'text' }))
       if (cachedRows.length || queuedMessages.length) setMessages([...cachedRows, ...queuedMessages].sort((a, b) => a.created_at.localeCompare(b.created_at)))
       if (!navigator.onLine) { setMessageAttachments({}); return }
-      const rows = await cloudRest<Message[]>(`messages?select=id,conversation_id,sender_id,content,created_at,reply_to_message_id,deleted_for_everyone,edited_at,pinned_at&conversation_id=eq.${activeId}&order=created_at.asc&limit=500`)
+      const rows = await cloudRest<Message[]>(`messages?select=id,conversation_id,sender_id,content,created_at,reply_to_message_id,deleted_for_everyone,edited_at,pinned_at&conversation_id=eq.${activeId}&order=created_at.asc&limit=120`)
       void cacheConversationMessages(rows).catch(() => {})
       const serverIds = new Set(rows.map(row => row.id))
       setMessages([...rows, ...queuedMessages.filter(item => !serverIds.has(item.id))].sort((a, b) => a.created_at.localeCompare(b.created_at)))
@@ -428,10 +433,12 @@ export function CloudChatsExperience() {
     return () => { window.clearTimeout(scrollTimer); window.clearTimeout(clearTimer) }
   }, [messages, jumpToMessageId])
   useEffect(() => {
-    if (!session) return
-    const timer = window.setInterval(() => { void loadData(); void loadMessages() }, 30000)
+    if (!session || realtimeConnected) return
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible' && navigator.onLine) void loadMessages()
+    }, 60_000)
     return () => window.clearInterval(timer)
-  }, [session, loadData, loadMessages])
+  }, [session, realtimeConnected, loadMessages])
 
   const filteredMembers = useMemo(() => {
     const q = memberSearch.trim().toLocaleLowerCase()
@@ -702,7 +709,7 @@ export function CloudChatsExperience() {
   useEffect(() => {
     if (!activeId || !session) return
     const channel = subscribeConversationRealtime(activeId, {
-      onMessage: () => { void loadMessages(); void loadData() },
+      onMessage: () => { void loadMessages() },
       onStatus: connected => setRealtimeConnected(connected),
       onPresence: userIds => setOnlineUserIds(userIds.filter(id => id !== session.user.id)),
       onTyping: (userId, typing) => {
@@ -1153,7 +1160,7 @@ export function CloudChatsExperience() {
                     <p className="mt-1 flex items-center justify-end gap-1 text-[10px] text-muted-foreground">{message.pinned_at ? '📌 ' : ''}{message.edited_at ? t('cloud.messages.edited') + ' · ' : ''}{new Date(message.created_at).toLocaleTimeString(locale === 'ar' ? 'ar-EG' : 'en-US')}{message.pending ? <span>{locale === 'ar' ? '· في انتظار الاتصال' : '· queued'}</span> : mine ? <span aria-label={messageReceiptStatus[message.id] ?? 'sent'} className={messageReceiptStatus[message.id] === 'read' ? 'text-primary' : ''}>{messageReceiptStatus[message.id] === 'read' ? '✓✓' : messageReceiptStatus[message.id] === 'delivered' ? '✓' : '·'}{messageReceiptStatus[message.id] === 'read' && message.id === lastReadOutgoingMessageId ? <span className="ms-1">{locale === 'ar' ? 'تمت المشاهدة' : 'Seen'}</span> : null}</span> : null}</p>
                   </article>
                   {reactions.length ? <div className={`study-chat-reaction-list mt-1 flex flex-wrap gap-1 ${mine ? 'justify-end' : 'justify-start'}`}>{reactions.map(reaction => <button key={reaction.emoji} type="button" aria-pressed={reaction.reacted} aria-label={`${reaction.emoji} · ${reaction.count} ${locale === 'ar' ? 'تفاعلات' : 'reactions'}`} title={`${reaction.count}`} onClick={() => void toggleMessageReaction(message.id, reaction.emoji)} className={`study-chat-reaction-chip inline-flex min-h-7 items-center gap-1.5 rounded-full px-2 py-0.5 text-xs ${reaction.reacted ? 'is-reacted' : ''}`}><span aria-hidden="true">{reaction.emoji}</span><span className="tabular-nums">{reaction.count}</span></button>)}</div> : null}
-                  {activeMessageMenuId === message.id && !message.pending ? <div data-message-actions role="group" aria-label={locale === 'ar' ? 'إجراءات الرسالة' : 'Message actions'} className={`study-chat-message-menu study-chat-message-menu-fixed z-50 ${messageMenuPlacement === 'below' ? 'is-below' : ''}`} style={{ top: messageMenuPosition.top, left: messageMenuPosition.left }} onPointerDown={event => event.stopPropagation()}>
+                  {activeMessageMenuId === message.id && !message.pending ? createPortal(<div data-message-actions role="group" aria-label={locale === 'ar' ? 'إجراءات الرسالة' : 'Message actions'} className={`study-chat-message-menu study-chat-message-menu-fixed z-[9999] ${messageMenuPlacement === 'below' ? 'is-below' : ''}`} style={{ top: messageMenuPosition.top, left: messageMenuPosition.left }} onPointerDown={event => event.stopPropagation()}>
                     <div className="flex items-center justify-between gap-1 border-b border-border/60 px-1 pb-2">{['❤️','👍','😂','😮','😢','🔥'].map(emoji => <button key={emoji} type="button" aria-label={(locale === 'ar' ? 'تفاعل ' : 'React ') + emoji} className="study-chat-reaction-choice grid size-9 shrink-0 place-items-center rounded-full text-lg" onClick={() => { void toggleMessageReaction(message.id, emoji); setActiveMessageMenuId(null) }}>{emoji}</button>)}</div>
                     <div className="grid grid-cols-2 gap-1 pt-2">
                       <button type="button" className="study-chat-menu-action" onClick={() => { setReplyToMessageId(message.id); setActiveMessageMenuId(null) }}><Reply/><span>{t('cloud.messages.reply')}</span></button>
@@ -1163,7 +1170,7 @@ export function CloudChatsExperience() {
                       {mine && !message.deleted_for_everyone && message.content ? <button type="button" className="study-chat-menu-action" onClick={() => { setEditingMessageId(message.id); setEditingText(message.content); setActiveMessageMenuId(null) }}><Pencil/><span>{t('cloud.messages.edit')}</span></button> : null}
                       {mine && !message.deleted_for_everyone ? <button type="button" role="menuitem" className="study-chat-menu-action is-danger" onClick={() => { void deleteMessage(message.id); setActiveMessageMenuId(null) }}><Trash2/><span>{t('cloud.messages.delete')}</span></button> : null}
                     </div>
-                  </div> : null}
+                  </div>, document.body) : null}
                   {forwardingMessageId === message.id ? <div className="mt-2 flex gap-2"><select aria-label="Forward to conversation" value={forwardTargetId} onChange={event => setForwardTargetId(event.target.value)} className="min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-xs"><option value="">{t('cloud.conversations.chooseOption')}</option>{conversations.filter(item => item.id !== activeId).map(item => <option key={item.id} value={item.id}>{item.title ?? peerNames[item.id] ?? t('cloud.conversations.private')}</option>)}</select><Button size="sm" onClick={() => void forwardMessage(message)} disabled={!forwardTargetId}>{t('cloud.messages.forward')}</Button></div> : null}
                 </div>
               })}
@@ -1189,7 +1196,7 @@ export function CloudChatsExperience() {
       </Dialog>
       {profilePreview ? <div className="nafas-profile-sheet-backdrop fixed inset-0 z-[80] flex items-end justify-center bg-slate-950/65 backdrop-blur-md" onClick={() => { setProfilePreview(null); setProfilePreviewExpanded(false) }}>
         <section role="dialog" aria-modal="true" aria-label={locale === 'ar' ? 'الملف العام' : 'Public profile'} className={`nafas-profile-sheet study-glass-modal relative w-full max-w-2xl overflow-hidden rounded-t-[2rem] ${profilePreviewExpanded ? 'is-expanded' : ''} ${profileDragging ? 'is-dragging' : ''}`} style={{ transform: `translate3d(0, ${profileDragOffset}px, 0)` }} onClick={event => event.stopPropagation()}>
-          <div className="nafas-profile-sheet-handle-zone flex touch-none justify-center px-6 pb-3 pt-3" role="button" tabIndex={0} aria-label={locale === "ar" ? "اسحب لأعلى لتكبير الملف ولأسفل لإغلاقه" : "Drag up to expand profile or down to close"} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setProfilePreviewExpanded(value => !value) } }} onPointerDown={event => { profileDragStartY.current = event.clientY; setProfileDragging(true); event.currentTarget.setPointerCapture(event.pointerId) }} onPointerMove={event => { const origin = profileDragStartY.current; if (origin === null) return; const delta = event.clientY - origin; setProfileDragOffset(profilePreviewExpanded ? Math.max(0, Math.min(260, delta)) : Math.max(-220, Math.min(260, delta))) }} onPointerUp={event => { const origin = profileDragStartY.current; profileDragStartY.current = null; setProfileDragging(false); setProfileDragOffset(0); if (origin === null) return; const delta = event.clientY - origin; if (delta < -56) setProfilePreviewExpanded(true); else if (delta > 88) { setProfilePreviewExpanded(false); setProfilePreview(null) } }} onPointerCancel={() => { profileDragStartY.current = null; setProfileDragging(false); setProfileDragOffset(0) }}>
+          <div className="nafas-profile-sheet-handle-zone flex touch-none justify-center px-6 pb-3 pt-3" role="button" tabIndex={0} aria-label={locale === "ar" ? "اسحب لأعلى لتكبير الملف ولأسفل لإغلاقه" : "Drag up to expand profile or down to close"} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setProfilePreviewExpanded(value => !value) } }} onPointerDown={event => { profileDragStartY.current = event.clientY; setProfileDragging(true); event.currentTarget.setPointerCapture(event.pointerId) }} onPointerMove={event => { const origin = profileDragStartY.current; if (origin === null) return; const delta = event.clientY - origin; setProfileDragOffset(profilePreviewExpanded ? Math.max(0, Math.min(260, delta)) : Math.max(-220, Math.min(260, delta))) }} onPointerUp={event => { const origin = profileDragStartY.current; profileDragStartY.current = null; setProfileDragging(false); setProfileDragOffset(0); if (origin === null) return; const delta = event.clientY - origin; if (delta < -56) setProfilePreviewExpanded(true); else if (delta > 88) { if (profilePreviewExpanded) setProfilePreviewExpanded(false); else setProfilePreview(null) } }} onPointerCancel={() => { profileDragStartY.current = null; setProfileDragging(false); setProfileDragOffset(0) }}>
             <span className="h-1.5 w-14 rounded-full bg-white/45 shadow-[0_1px_8px_rgba(255,255,255,.18)]"/>
           </div>
           <header className="flex items-center justify-between gap-3 px-5 pb-3">
