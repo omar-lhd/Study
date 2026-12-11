@@ -1261,3 +1261,29 @@ button:not(:disabled), [role="button"], a { cursor: pointer; }
     padding-bottom: env(safe-area-inset-bottom);
   }
 }
+
+
+/* Mobile GPU budget: preserve the liquid look without continuously rasterizing huge blur layers. */
+@media (max-width: 767px) {
+  .study-chat-environment::before,
+  .study-chat-environment::after,
+  .nafas-pattern::before,
+  .nafas-pattern::after {
+    filter: none !important;
+  }
+  .study-chat-inbox-header,
+  .study-chat-conversation-header,
+  .study-chat-inbox-grid,
+  .study-chat-message-menu,
+  .nafas-profile-sheet-backdrop {
+    -webkit-backdrop-filter: blur(12px) saturate(125%);
+    backdrop-filter: blur(12px) saturate(125%);
+  }
+  .study-chat-environment::before { opacity: .22; }
+  .study-chat-environment::after { opacity: .16; }
+  .study-chat-member-row,
+  .study-chat-message,
+  .nafas-social-icon-tile {
+    transition-duration: 160ms;
+  }
+}
