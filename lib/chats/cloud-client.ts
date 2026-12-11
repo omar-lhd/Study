@@ -219,6 +219,35 @@ async function getValidSession(): Promise<CloudAuthSession> {
   }
 }
 
+
+
+/** Convert transport and platform failures into language ordinary app users understand. */
+export function getCloudUserMessage(cause: unknown, locale: 'ar' | 'en', fallback?: string): string {
+  const raw = cause instanceof Error ? cause.message : ''
+  const message = raw.toLowerCase()
+  const offline = typeof navigator !== 'undefined' && !navigator.onLine
+  if (offline || cause instanceof TypeError || /failed to fetch|network error|network request failed|connection (?:lost|failed|reset)|timed? ?out|offline|load failed/.test(message)) {
+    return locale === 'ar' ? 'لا يوجد اتصال بالإنترنت حاليًا. تحقق من الاتصال وسنحاول المزامنة تلقائيًا.' : 'You are offline. Check your connection and we will retry automatically.'
+  }
+  if (/invalid jwt|expired token|session.*expired|sign in again|unauthorized/.test(message)) {
+    return locale === 'ar' ? 'انتهت جلسة الدخول. سجّل الدخول مرة أخرى للمتابعة.' : 'Your session has expired. Sign in again to continue.'
+  }
+  if (/permission denied|row-level security|not authorized|forbidden|\b403\b/.test(message)) {
+    return locale === 'ar' ? 'ليست لديك صلاحية لتنفيذ هذا الإجراء.' : 'You do not have permission to do that.'
+  }
+  if (/\b404\b|not found|does not exist|pgrst116/.test(message)) {
+    return locale === 'ar' ? 'المحتوى ده لم يعد متاحًا. حدّث الصفحة وحاول مرة أخرى.' : 'This content is no longer available. Refresh and try again.'
+  }
+  if (/\b429\b|too many|rate limit/.test(message)) {
+    return locale === 'ar' ? 'طلبات كثيرة في وقت قصير. انتظر قليلًا ثم حاول مرة أخرى.' : 'Too many requests. Wait a moment and try again.'
+  }
+  if (/\b5\d\d\b|internal server error|service unavailable|bad gateway|gateway timeout/.test(message)) {
+    return locale === 'ar' ? 'الخدمة مشغولة مؤقتًا. بياناتك محفوظة، حاول مرة أخرى بعد قليل.' : 'The service is temporarily busy. Your data is safe; try again shortly.'
+  }
+  const safe = raw.replace(/https?:\/\/\S+/g, '').replace(/[\r\n]+/g, ' ').trim().slice(0, 180)
+  return safe || fallback || (locale === 'ar' ? 'حصلت مشكلة مؤقتة. حاول مرة أخرى.' : 'Something went wrong. Please try again.')
+}
+
 export async function parseCloudResponse<T>(response: Response): Promise<T> {
   if (response.status === 204 || response.status === 205) return undefined as T
   const body = await response.text()
