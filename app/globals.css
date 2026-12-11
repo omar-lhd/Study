@@ -161,16 +161,13 @@
   position: relative;
   min-height: 100%;
   background:
-    radial-gradient(ellipse at 88% 4%, oklch(0.42 0.19 292 / .22), transparent 34rem),
-    radial-gradient(ellipse at 5% 42%, oklch(0.38 0.16 245 / .18), transparent 30rem),
-    radial-gradient(ellipse at 70% 88%, oklch(0.3 0.16 265 / .14), transparent 28rem),
-    linear-gradient(155deg, var(--background), oklch(0.13 0.045 265) 54%, var(--background));
+    radial-gradient(ellipse at 90% 6%, oklch(0.42 0.19 292 / .1), transparent 34rem),
+    radial-gradient(ellipse at 4% 46%, oklch(0.38 0.16 245 / .08), transparent 30rem);
 }
 .light .study-chat-environment {
   background:
-    radial-gradient(ellipse at 90% 0%, oklch(0.83 0.12 292 / .28), transparent 32rem),
-    radial-gradient(ellipse at 4% 44%, oklch(0.84 0.1 235 / .26), transparent 28rem),
-    linear-gradient(145deg, oklch(0.97 0.018 265), oklch(0.93 0.035 280) 58%, oklch(0.97 0.02 245));
+    radial-gradient(ellipse at 90% 0%, oklch(0.83 0.12 292 / .18), transparent 32rem),
+    radial-gradient(ellipse at 4% 44%, oklch(0.84 0.1 235 / .16), transparent 28rem);
 }
 .study-chat-environment::before {
   content: "";
@@ -178,10 +175,11 @@
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  opacity: .32;
-  background-image: radial-gradient(oklch(0.9 0.02 260 / .12) .6px, transparent .6px);
-  background-size: 5px 5px;
-  mask-image: linear-gradient(to bottom, black, transparent 72%);
+  opacity: .24;
+  background:
+    radial-gradient(ellipse 85% 34% at 6% 24%, transparent 70%, oklch(0.72 0.17 250 / .16) 71%, transparent 73%),
+    radial-gradient(ellipse 92% 38% at 96% 71%, transparent 72%, oklch(0.72 0.2 292 / .14) 73%, transparent 75%);
+  mask-image: linear-gradient(to bottom, black, transparent 86%);
 }
 .study-glass-subtle {
   background: linear-gradient(145deg, oklch(0.24 0.06 270 / .42), oklch(0.16 0.04 270 / .26));
@@ -722,40 +720,44 @@ button:not(:disabled), [role="button"], a { cursor: pointer; }
   .goal-liquid-progress,.goal-liquid-progress::after { animation:none !important; }
 }
 
-/* Nafas motion refinement: slow, low-contrast liquid ribbons and softer depth. */
-.nafas-pattern { overflow: clip; background-color: var(--background); }
+/* Nafas ambient: quiet deep-space color fields with ocean-like liquid contours. */
+.nafas-pattern {
+  position: relative;
+  isolation: isolate;
+  overflow-x: clip;
+  background-color: var(--background);
+  background-image:
+    radial-gradient(ellipse at 14% 8%, rgb(83 79 214 / 12%), transparent 38rem),
+    radial-gradient(ellipse at 88% 34%, rgb(22 164 190 / 8%), transparent 36rem),
+    linear-gradient(155deg, rgb(36 39 84 / 10%), transparent 48%, rgb(23 72 112 / 8%));
+}
 .nafas-pattern::before {
-  opacity: .42;
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -12% -18%;
+  pointer-events: none;
+  opacity: .34;
   background:
-    radial-gradient(ellipse 70% 32% at 10% 8%, transparent 56%, rgb(120 103 247 / 19%) 57%, transparent 60%),
-    radial-gradient(ellipse 78% 36% at 95% 26%, transparent 58%, rgb(54 201 198 / 16%) 59%, transparent 62%),
-    radial-gradient(ellipse 82% 38% at 50% 94%, transparent 62%, rgb(120 103 247 / 13%) 63%, transparent 66%);
-  background-size: 135% 120%;
-  animation: nafas-liquid-flow 38s ease-in-out infinite alternate;
-  transform-origin: 50% 50%;
+    radial-gradient(ellipse 100% 35% at 12% 22%, transparent 70%, rgb(104 117 255 / 12%) 71%, transparent 73%),
+    radial-gradient(ellipse 92% 34% at 92% 62%, transparent 72%, rgb(39 200 213 / 11%) 73%, transparent 75%),
+    radial-gradient(ellipse 100% 34% at 38% 101%, transparent 71%, rgb(165 102 255 / 9%) 72%, transparent 74%);
+  mask-image: linear-gradient(to bottom, transparent, black 12%, black 84%, transparent);
+  will-change: transform;
 }
 .nafas-pattern::after {
   content: "";
   position: absolute;
   z-index: -1;
-  pointer-events: none;
   inset: -18% -22%;
+  pointer-events: none;
   opacity: .26;
   background:
-    radial-gradient(ellipse 42% 18% at 20% 34%, rgb(120 103 247 / 13%), transparent 75%),
-    radial-gradient(ellipse 36% 18% at 78% 54%, rgb(54 201 198 / 12%), transparent 76%),
-    radial-gradient(ellipse 34% 15% at 52% 84%, rgb(151 111 255 / 10%), transparent 75%);
-  filter: blur(28px);
-  animation: nafas-liquid-glow 52s ease-in-out infinite alternate;
-}
-@keyframes nafas-liquid-flow {
-  0% { background-position: 0% 0%; transform: translate3d(-1.2%,0,0) scale(1); }
-  50% { background-position: 70% 45%; transform: translate3d(1.3%,.8%,0) scale(1.035); }
-  100% { background-position: 100% 100%; transform: translate3d(-.4%,-.6%,0) scale(1.015); }
-}
-@keyframes nafas-liquid-glow {
-  0% { transform: translate3d(-2%,1%,0) rotate(-3deg) scale(.96); }
-  100% { transform: translate3d(2%,-1%,0) rotate(3deg) scale(1.06); }
+    radial-gradient(ellipse 38% 25% at 18% 26%, rgb(106 87 255 / 14%), transparent 74%),
+    radial-gradient(ellipse 42% 26% at 82% 52%, rgb(31 191 207 / 11%), transparent 76%),
+    radial-gradient(ellipse 38% 24% at 54% 88%, rgb(171 89 226 / 9%), transparent 75%);
+  filter: blur(24px);
+  will-change: transform;
 }
 .nafas-brand-gradient {
   position: relative;
@@ -823,48 +825,87 @@ button:not(:disabled), [role="button"], a { cursor: pointer; }
   .nafas-pattern::before, .nafas-pattern::after, [data-app-main] { animation: none !important; }
   .profile-preview-backdrop, .profile-preview-sheet { animation: none !important; }
 }
-/* Premium Nafas ambient flow: low-cost GPU-composited color fields. */
-.nafas-pattern { overflow-x: clip; }
-.nafas-pattern::after {
-  content: "";
-  position: absolute;
-  inset: -18% -12%;
-  z-index: -1;
-  pointer-events: none;
-  opacity: .38;
-  background:
-    radial-gradient(ellipse 42% 34% at 16% 24%, rgb(112 83 255 / 22%), transparent 72%),
-    radial-gradient(ellipse 38% 30% at 82% 18%, rgb(30 196 211 / 16%), transparent 74%),
-    radial-gradient(ellipse 44% 34% at 68% 78%, rgb(190 75 235 / 13%), transparent 72%),
-    radial-gradient(ellipse 35% 28% at 18% 86%, rgb(46 118 235 / 12%), transparent 74%);
-  transform: translate3d(0,0,0);
-  will-change: transform;
-  contain: strict;
-}
+/* Slow ambient movement is transform-only to remain gentle on mobile GPUs. */
 @media (prefers-reduced-motion: no-preference) {
-  .nafas-pattern::after { animation: nafas-ambient-flow 26s ease-in-out infinite alternate; }
-  @keyframes nafas-ambient-flow {
-    0% { transform: translate3d(-1.2%, -.6%, 0) scale(1); }
-    50% { transform: translate3d(1%, .7%, 0) scale(1.035); }
-    100% { transform: translate3d(-.5%, 1.1%, 0) scale(1.015); }
+  .nafas-pattern::before { animation: nafas-wave-drift 54s ease-in-out infinite alternate; }
+  .nafas-pattern::after { animation: nafas-glow-drift 42s ease-in-out infinite alternate; }
+  @keyframes nafas-wave-drift {
+    from { transform: translate3d(-.7%, -.4%, 0) scale(1); }
+    to { transform: translate3d(.8%, .6%, 0) scale(1.025); }
+  }
+  @keyframes nafas-glow-drift {
+    from { transform: translate3d(-1%, .6%, 0) scale(.98); }
+    to { transform: translate3d(1%, -.5%, 0) scale(1.04); }
   }
 }
+.light .nafas-pattern {
+  background-image: radial-gradient(ellipse at 14% 8%, rgb(129 104 233 / 11%), transparent 38rem), radial-gradient(ellipse at 88% 34%, rgb(35 168 187 / 8%), transparent 36rem), linear-gradient(155deg, rgb(164 151 225 / 7%), transparent 52%, rgb(119 186 211 / 7%));
+}
+.light .nafas-pattern::before { opacity: .22; }
+.light .nafas-pattern::after { opacity: .2; }
+.light .study-chat-environment::before { opacity: .15; }
 @media (max-width: 767px) {
   .study-chat-inbox-grid { overflow: visible !important; }
   .study-chat-member-list { max-height: none !important; overflow: visible !important; }
 }
 
 
-/* Message actions appear only on long-press; keep the toolbar light and compositor-friendly. */
+/* Context tools stay hidden until a long press and use one calm, touch-sized surface. */
 .study-chat-message-menu {
+  width: min(20rem, calc(100vw - 2rem));
+  inset-inline-start: 0;
+  top: 0;
+  translate: 0 calc(-100% - .5rem);
+  padding: .55rem;
+  border: 1px solid color-mix(in srgb, var(--border-strong) 58%, transparent);
+  border-radius: 1.15rem;
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--elevated) 94%, transparent);
+  box-shadow: 0 16px 40px -20px var(--shadow-color), inset 0 1px 0 rgb(255 255 255 / .08);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+  backdrop-filter: blur(22px) saturate(145%);
   transform-origin: 50% 100%;
-  animation: nafas-message-menu-in 150ms cubic-bezier(.2,.8,.2,1) both;
+  animation: nafas-message-menu-in 160ms cubic-bezier(.2,.8,.2,1) both;
   contain: layout paint;
 }
+.study-chat-message-menu.is-below { top: calc(100% + .5rem); translate: 0 0; transform-origin: 50% 0; }
+.study-chat-message-menu button { -webkit-tap-highlight-color: transparent; }
+.study-chat-reaction-choice { transition: background-color 140ms ease, transform 140ms ease; }
+.study-chat-reaction-choice:hover { background: color-mix(in srgb, var(--primary) 18%, transparent); }
+.study-chat-reaction-choice:active { transform: scale(.9); }
+.study-chat-menu-action {
+  display: flex;
+  min-width: 0;
+  min-height: 2.5rem;
+  align-items: center;
+  gap: .6rem;
+  border-radius: .75rem;
+  padding: .5rem .6rem;
+  color: var(--foreground);
+  text-align: start;
+  font-size: .78rem;
+  line-height: 1.2;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+.study-chat-menu-action svg { width: 1rem; height: 1rem; flex: none; color: var(--muted-foreground); }
+.study-chat-menu-action:hover, .study-chat-menu-action:focus-visible { background: color-mix(in srgb, var(--primary) 13%, transparent); }
+.study-chat-menu-action.is-danger, .study-chat-menu-action.is-danger svg { color: var(--danger); }
+.study-chat-menu-action.is-danger:hover { background: color-mix(in srgb, var(--danger) 12%, transparent); }
+.study-chat-reaction-chip {
+  border: 1px solid color-mix(in srgb, var(--border-strong) 62%, transparent);
+  background: color-mix(in srgb, var(--elevated) 90%, transparent);
+  box-shadow: 0 2px 8px -5px var(--shadow-color);
+  transition: border-color 140ms ease, background-color 140ms ease, transform 140ms ease;
+}
+.study-chat-reaction-chip:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--primary) 55%, var(--border)); }
+.study-chat-reaction-chip.is-reacted { border-color: color-mix(in srgb, var(--primary) 62%, var(--border)); background: color-mix(in srgb, var(--primary) 18%, var(--elevated)); }
 @keyframes nafas-message-menu-in {
-  from { opacity: 0; transform: translate3d(0, 7px, 0) scale(.96); }
+  from { opacity: 0; transform: translate3d(0, 6px, 0) scale(.98); }
   to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .study-chat-message-menu { animation: none; }
+  .study-chat-message-menu, .study-chat-reaction-chip, .study-chat-reaction-choice { animation: none; transition: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .study-chat-message-menu { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--elevated); }
 }
