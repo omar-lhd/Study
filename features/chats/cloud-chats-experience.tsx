@@ -11,7 +11,7 @@ import { Input, Label, Textarea } from '@/components/ui/field'
 import { EmptyState } from '@/components/ui/states'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { usePreferences } from '@/components/providers/preferences-provider'
-import { cloudRest, cloudStorageRemove, cloudStorageSignedUrl, cloudStorageSignedUrls, cloudStorageUploadWithProgress, readCloudSession, subscribeCloudSession, subscribeConversationRealtime, subscribeMyCommunityRealtime } from '@/lib/chats/cloud-client'
+import { cloudRest, getCloudUserMessage, cloudStorageRemove, cloudStorageSignedUrl, cloudStorageSignedUrls, cloudStorageUploadWithProgress, readCloudSession, subscribeCloudSession, subscribeConversationRealtime, subscribeMyCommunityRealtime } from '@/lib/chats/cloud-client'
 import { formatMediaDuration, normalizeMediaMimeType, validateChatMedia, validateStoryImage } from '@/lib/chats/validation'
 import { cacheConversationMessages, enqueuePendingChatMessage, readCachedConversationMessages, readPendingChatMessages, readOfflineSnapshot, writeOfflineSnapshot, type PendingChatMessage } from '@/lib/chats/offline-store'
 
@@ -323,7 +323,7 @@ export function CloudChatsExperience() {
       setNotifications(notificationRows)
       void writeOfflineSnapshot(`chat:notifications:${session.user.id}`, notificationRows).catch(() => {})
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t('cloud.error.loadChats'))
+      setError(getCloudUserMessage(cause, locale, t('cloud.error.loadChats')))
     } finally {
       loadDataInFlightRef.current = false
       setDataLoading(false)
@@ -406,7 +406,7 @@ export function CloudChatsExperience() {
         setMessageAttachments({})
       }
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t('cloud.error.loadMessages'))
+      setError(getCloudUserMessage(cause, locale, t('cloud.error.loadMessages')))
     }
   }, [activeId, session, t])
 
@@ -455,7 +455,7 @@ export function CloudChatsExperience() {
       setConversationPreferences(currentPrefs => ({ ...currentPrefs, [activeId]: { ...current, [preference]: value } }))
       await loadData()
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t('cloud.error.loadChats'))
+      setError(getCloudUserMessage(cause, locale, t('cloud.error.loadChats')))
     }
   }
 
@@ -468,7 +468,7 @@ export function CloudChatsExperience() {
       await loadData()
       setStatus(t('cloud.status.conversationOpened'))
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t('cloud.error.startConversation'))
+      setError(getCloudUserMessage(cause, locale, t('cloud.error.startConversation')))
     } finally { setBusy(false) }
   }
 
@@ -488,7 +488,7 @@ export function CloudChatsExperience() {
       }
       setNotificationsOpen(false)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t('cloud.error.openNotification'))
+      setError(getCloudUserMessage(cause, locale, t('cloud.error.openNotification')))
     }
   }
 
@@ -552,7 +552,7 @@ export function CloudChatsExperience() {
       recorderRef.current = null
       if (recordingTimerRef.current) { window.clearInterval(recordingTimerRef.current); recordingTimerRef.current = null }
       setRecording(false)
-      setError(cause instanceof Error ? cause.message : t('cloud.error.startVoice'))
+      setError(getCloudUserMessage(cause, locale, t('cloud.error.startVoice')))
     }
   }
 
@@ -655,7 +655,7 @@ export function CloudChatsExperience() {
       setEditingMessageId(null); setEditingText('')
       await loadMessages()
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t('cloud.error.editMessage'))
+      setError(getCloudUserMessage(cause, locale, t('cloud.error.editMessage')))
     }
   }
 
@@ -664,7 +664,7 @@ export function CloudChatsExperience() {
       await cloudRest<void>('rpc/delete_message_for_everyone', { method: 'POST', body: JSON.stringify({ p_message_id: messageId }) })
       await loadMessages()
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t('cloud.error.deleteMessage'))
+      setError(getCloudUserMessage(cause, locale, t('cloud.error.deleteMessage')))
     }
   }
 
@@ -673,7 +673,7 @@ export function CloudChatsExperience() {
       await cloudRest<void>('rpc/pin_message', { method: 'POST', body: JSON.stringify({ p_message_id: messageId, p_pinned: pinned }) })
       await loadMessages()
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t('cloud.error.pinMessage'))
+      setError(getCloudUserMessage(cause, locale, t('cloud.error.pinMessage')))
     }
   }
 
@@ -685,7 +685,7 @@ export function CloudChatsExperience() {
       setStatus(t('cloud.messages.forwardSuccess'))
       await loadData()
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t('cloud.error.forwardMessage'))
+      setError(getCloudUserMessage(cause, locale, t('cloud.error.forwardMessage')))
     }
   }
 
@@ -702,7 +702,7 @@ export function CloudChatsExperience() {
       await loadMessages()
       realtimeRef.current?.broadcast('refresh', { kind: 'message_reaction', message_id: messageId })
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t('cloud.error.reaction'))
+      setError(getCloudUserMessage(cause, locale, t('cloud.error.reaction')))
     }
   }
 
@@ -737,7 +737,7 @@ export function CloudChatsExperience() {
       await loadData()
       setStatus(t('cloud.group.membersAdded'))
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t('cloud.error.addGroupMembers'))
+      setError(getCloudUserMessage(cause, locale, t('cloud.error.addGroupMembers')))
     } finally { setBusy(false) }
   }
 
@@ -750,7 +750,7 @@ export function CloudChatsExperience() {
       await loadData()
       setStatus(t('cloud.group.memberRemoved'))
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t('cloud.error.removeGroupMember'))
+      setError(getCloudUserMessage(cause, locale, t('cloud.error.removeGroupMember')))
     } finally { setBusy(false) }
   }
 
@@ -878,7 +878,7 @@ export function CloudChatsExperience() {
       setSeenStoryIds(current => current.includes(storyId) ? current : [...current, storyId])
       setStatus(t('cloud.stories.viewRecorded'))
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t('cloud.error.storyView'))
+      setError(getCloudUserMessage(cause, locale, t('cloud.error.storyView')))
     }
   }
 
@@ -889,7 +889,7 @@ export function CloudChatsExperience() {
     try {
       await refreshStoryViewers(story.id)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t('cloud.error.loadStoryViews'))
+      setError(getCloudUserMessage(cause, locale, t('cloud.error.loadStoryViews')))
     }
   }
 
@@ -924,7 +924,7 @@ export function CloudChatsExperience() {
       }
       setStatus(locale === 'ar' ? 'تم حذف القصة.' : 'Story deleted.')
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t('cloud.error.publishStory'))
+      setError(getCloudUserMessage(cause, locale, t('cloud.error.publishStory')))
     } finally {
       setBusy(false)
     }
@@ -942,7 +942,7 @@ export function CloudChatsExperience() {
       setMessageSearchResults(results)
     } catch (cause) {
       setMessageSearchResults([])
-      setError(cause instanceof Error ? cause.message : t('cloud.error.loadMessages'))
+      setError(getCloudUserMessage(cause, locale, t('cloud.error.loadMessages')))
     } finally { setMessageSearchBusy(false) }
   }
 
@@ -957,7 +957,7 @@ export function CloudChatsExperience() {
       }
       setStatus(t('cloud.stories.reactionSaved'))
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : t('cloud.error.storyReaction'))
+      setError(getCloudUserMessage(cause, locale, t('cloud.error.storyReaction')))
     }
   }
 
