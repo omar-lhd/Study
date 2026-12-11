@@ -42,12 +42,17 @@ export function PlannerReminderWatcher() {
     }
 
     void refresh()
-    const refreshTimer = window.setInterval(() => void refresh(), 60_000)
-    const checkTimer = window.setInterval(check, 15_000)
+    const refreshTimer = window.setInterval(() => { if (document.visibilityState === 'visible' && navigator.onLine) void refresh() }, 5 * 60_000)
+    const checkTimer = window.setInterval(check, 60_000)
+    const onVisible = () => { if (document.visibilityState === 'visible') void refresh() }
+    window.addEventListener('online', onVisible)
+    document.addEventListener('visibilitychange', onVisible)
     return () => {
       disposed = true
       window.clearInterval(refreshTimer)
       window.clearInterval(checkTimer)
+      window.removeEventListener('online', onVisible)
+      document.removeEventListener('visibilitychange', onVisible)
     }
   }, [])
 
