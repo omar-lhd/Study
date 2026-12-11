@@ -31,6 +31,8 @@ export function AppAuthGate({ children }: { children: ReactNode }) {
   const [email, setEmail] = useState('')
   const [otpSent, setOtpSent] = useState(false)
   const [otpCode, setOtpCode] = useState('')
+  const [otpExpiresAt, setOtpExpiresAt] = useState<number | null>(null)
+  const [otpSecondsLeft, setOtpSecondsLeft] = useState(0)
   const [displayName, setDisplayName] = useState('')
   const [username, setUsername] = useState('')
   const [bio, setBio] = useState('')
@@ -39,6 +41,14 @@ export function AppAuthGate({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState('')
   const [retryCount, setRetryCount] = useState(0)
   const [activationCode, setActivationCode] = useState('')
+
+  useEffect(() => {
+    if (!otpSent || !otpExpiresAt) return
+    const updateCountdown = () => setOtpSecondsLeft(Math.max(0, Math.ceil((otpExpiresAt - Date.now()) / 1000)))
+    updateCountdown()
+    const timer = window.setInterval(updateCountdown, 1000)
+    return () => window.clearInterval(timer)
+  }, [otpSent, otpExpiresAt])
 
   const pathname = usePathname()
   const userId = session?.user.id
@@ -130,6 +140,7 @@ export function AppAuthGate({ children }: { children: ReactNode }) {
       if (!otpSent) {
         await requestEmailOtp(email, mode === 'signup')
         setOtpSent(true)
+        setOtpExpiresAt(Date.now() + 60 * 60 * 1000)
         setOtpCode('')
         setStatus(ar
           ? 'أرسلنا رمز تحقق إلى بريدك الإلكتروني. أدخله هنا لإكمال تسجيل الدخول.'
@@ -139,6 +150,7 @@ export function AppAuthGate({ children }: { children: ReactNode }) {
 
       await verifyEmailOtp(email, otpCode)
       setOtpSent(false)
+      setOtpExpiresAt(null)
       setOtpCode('')
       setStatus(ar ? 'تم التحقق من البريد. بنجهز حسابك…' : 'Email verified. Preparing your account…')
     } catch (cause) {
@@ -178,6 +190,7 @@ export function AppAuthGate({ children }: { children: ReactNode }) {
     setStatus('')
     try {
       await requestEmailOtp(email, mode === 'signup')
+      setOtpExpiresAt(Date.now() + 60 * 60 * 1000)
       setStatus(ar ? 'أرسلنا رمز تحقق جديدًا. استخدم أحدث رسالة وصلتك.' : 'A new verification code was sent. Use the latest email.')
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : ''
@@ -282,8 +295,8 @@ export function AppAuthGate({ children }: { children: ReactNode }) {
   if (stage === 'ready') return <><OfflineOutboxSync />{children}</>
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-background px-4 py-8">
-      <section className="w-full max-w-md rounded-[2rem] border border-border bg-card p-6 shadow-panel sm:p-8">
+    <main className="flex min-h-dvh items-stretch justify-center bg-background px-0 py-0 sm:items-center sm:px-4 sm:py-8">
+      <section className="flex min-h-dvh w-full flex-col justify-center bg-card px-6 py-[max(2rem,env(safe-area-inset-top))] shadow-panel sm:min-h-0 sm:max-w-md sm:rounded-[2rem] sm:border sm:border-border sm:p-8">
         <div className="mb-6 flex items-center gap-3">
           <BrandMark className="size-14 rounded-2xl" />
           <div><p className="text-xs font-semibold tracking-[0.18em] text-primary" >NAFAS</p><h1 className="text-2xl font-bold">{ar ? 'نَفَس' : 'Nafas'}</h1></div>
@@ -301,11 +314,14 @@ export function AppAuthGate({ children }: { children: ReactNode }) {
           <form onSubmit={submitAuth} className="mt-5 grid gap-3">
             <div className="grid gap-1.5"><Label htmlFor="study-auth-email">{ar ? 'البريد الإلكتروني' : 'Email address'}</Label><Input id="study-auth-email" type="email" autoComplete="email" dir="ltr" value={email} onChange={event => setEmail(event.target.value)} required placeholder="you@example.com" disabled={otpSent}/></div>
             {otpSent ? <div className="grid gap-1.5"><Label htmlFor="study-auth-otp">{ar ? 'رمز التحقق' : 'Verification code'}</Label><Input id="study-auth-otp" type="text" inputMode="numeric" autoComplete="one-time-code" dir="ltr" value={otpCode} onChange={event => setOtpCode(event.target.value.trim().slice(0, 8))} required minLength={6} maxLength={8} placeholder="123456" disabled={busy} className="h-12 text-center font-mono text-lg tracking-[0.3em]"/></div> : null}
-            <Button type="submit" className="mt-1 w-full rounded-xl" disabled={busy || !email.trim() || (otpSent && otpCode.trim().length < 6)}><KeyRound data-icon="inline-start"/>{busy ? (ar ? 'جاري التحقق…' : 'Verifying…') : otpSent ? (ar ? 'تأكيد الرمز' : 'Verify code') : mode === 'signup' ? (ar ? 'إرسال رمز التسجيل' : 'Send sign-up code') : (ar ? 'إرسال رمز الدخول' : 'Send sign-in code')}</Button>
+            <Button type="submit" className="mt-1 w-full rounded-xl" disabled={busy || !email.trim() || (otpSent && (otpCode.trim().length < 6 || otpSecondsLeft === 0))}><KeyRound data-icon="inline-start"/>{busy ? (ar ? 'جاري التحقق…' : 'Verifying…') : otpSent ? (ar ? 'تأكيد الرمز' : 'Verify code') : mode === 'signup' ? (ar ? 'إرسال رمز التسجيل' : 'Send sign-up code') : (ar ? 'إرسال رمز الدخول' : 'Send sign-in code')}</Button>
           </form>
-          {otpSent ? <div className="mt-3 flex items-center justify-between gap-3 text-sm">
+          {otpSent ? <div className="mt-3 grid gap-3 text-sm">
+            <p role="timer" aria-live="off" className={`rounded-xl px-3 py-2 text-center text-xs tabular-nums ${otpSecondsLeft === 0 ? 'bg-danger/10 text-danger' : 'bg-secondary/70 text-muted-foreground'}`}>{otpSecondsLeft > 0 ? (ar ? `تنتهي صلاحية الرمز خلال ${Math.floor(otpSecondsLeft / 60)}:${String(otpSecondsLeft % 60).padStart(2, '0')}` : `Code expires in ${Math.floor(otpSecondsLeft / 60)}:${String(otpSecondsLeft % 60).padStart(2, '0')}`) : (ar ? 'انتهت صلاحية الرمز. اطلب رمزًا جديدًا.' : 'This code has expired. Request a new one.')}</p>
+            <div className="flex items-center justify-between gap-3">
             <button type="button" className="text-primary hover:underline" onClick={() => void resendEmailOtp()} disabled={busy}>{ar ? 'إعادة إرسال الرمز' : 'Resend code'}</button>
-            <button type="button" className="text-muted-foreground hover:underline" onClick={() => { setOtpSent(false); setOtpCode(''); setError(''); setStatus('') }} disabled={busy}>{ar ? 'تغيير البريد' : 'Change email'}</button>
+            <button type="button" className="text-muted-foreground hover:underline" onClick={() => { setOtpSent(false); setOtpExpiresAt(null); setOtpCode(''); setError(''); setStatus('') }} disabled={busy}>{ar ? 'تغيير البريد' : 'Change email'}</button>
+            </div>
           </div> : null}
         </> : null}
 
