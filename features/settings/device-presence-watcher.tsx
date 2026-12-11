@@ -15,17 +15,19 @@ export function DevicePresenceWatcher() {
       finally { inFlight = false }
     }
     const timer = window.setTimeout(() => void heartbeat(), 0)
-    const interval = window.setInterval(() => void heartbeat(), 30_000)
+    const interval = window.setInterval(() => void heartbeat(), 5 * 60_000)
     const onVisible = () => { if (document.visibilityState === 'visible') void heartbeat() }
     const unsubscribe = subscribeCloudSession(() => {
       if (readCloudSession()) void heartbeat()
     })
     document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('online', onVisible)
     return () => {
       active = false
       window.clearTimeout(timer)
       window.clearInterval(interval)
       document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('online', onVisible)
       unsubscribe()
     }
   }, [])
