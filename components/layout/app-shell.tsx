@@ -1,6 +1,8 @@
 'use client'
 
 import type { ReactNode } from 'react'
+import { useEffect, useState } from 'react'
+import { WifiOff } from 'lucide-react'
 import { ACCOUNT_NAV, PRIMARY_NAV } from '@/config/navigation'
 import { usePreferences } from '@/components/providers/preferences-provider'
 import { Brand, BrandMark } from './brand'
@@ -14,7 +16,18 @@ import { AppUsageTracker } from '@/features/profile/progress-analytics'
 import { AppMotion } from './app-motion'
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { t } = usePreferences()
+  const { t, locale } = usePreferences()
+  const [isOnline, setIsOnline] = useState(true)
+  useEffect(() => {
+    const update = () => setIsOnline(navigator.onLine)
+    update()
+    window.addEventListener('online', update)
+    window.addEventListener('offline', update)
+    return () => {
+      window.removeEventListener('online', update)
+      window.removeEventListener('offline', update)
+    }
+  }, [])
   return (
     <div className="nafas-pattern min-h-dvh flex">
       <AppMotion />
@@ -30,6 +43,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <div className="border-t border-border pt-3"><SignOutButton /></div>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
+        {!isOnline ? <div role="status" aria-live="polite" className="flex items-center justify-center gap-2 border-b border-amber-300/20 bg-amber-500/10 px-4 py-2 text-center text-xs text-amber-100"><WifiOff className="size-4 shrink-0" aria-hidden="true"/><span>{locale === 'ar' ? 'لا يوجد اتصال بالإنترنت. نعرض البيانات المحفوظة، وستتم مزامنة الرسائل عند عودة الاتصال.' : 'You are offline. Cached content stays available and pending messages will sync when you reconnect.'}</span></div> : null}
         <header className="nafas-topbar pt-safe sticky top-0 z-30 border-b md:hidden" data-app-topbar>
           <div className="flex h-14 items-center gap-3 px-4">
             <div className="flex shrink-0 items-center gap-3"><MobileAccountMenu /><XpNavIndicator compact /></div>
