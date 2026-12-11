@@ -1019,3 +1019,18 @@ button:not(:disabled), [role="button"], a { cursor: pointer; }
   .nafas-profile-sheet-backdrop, .nafas-profile-sheet { animation: none !important; transition: none !important; }
   .nafas-pattern::before, .nafas-pattern::after { animation: none !important; }
 }
+
+
+.nafas-profile-cover {
+  -webkit-mask-image: radial-gradient(ellipse 112% 118% at 50% 44%, #000 68%, rgb(0 0 0 / .82) 84%, transparent 100%);
+  mask-image: radial-gradient(ellipse 112% 118% at 50% 44%, #000 68%, rgb(0 0 0 / .82) 84%, transparent 100%);
+}
+.nafas-profile-cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(to bottom, rgb(10 14 30 / .08), transparent 28%, transparent 60%, rgb(10 14 30 / .5)),
+    linear-gradient(90deg, rgb(10 14 30 / .26), transparent 14%, transparent 86%, rgb(10 14 30 / .26));
+}
